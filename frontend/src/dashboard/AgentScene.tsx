@@ -1,11 +1,10 @@
 /* T-089 Which agent is working, drawn in the live processing view. Each agent has its own animation and the stage
  * moves between them smoothly as the live socket reports steps:
- *   Manager  — the supervisor: a shielded core with its workers in orbit, reporting back to it, under a radar sweep.
+ *   Manager  — the supervisor: dispatches work to each worker lane, receives the result back and acknowledges it.
  *   Analysis — scoring: a risk gauge filling from low to high while a scanner reads the changed lines.
  *   Test     — finding defects and executing: test cases run one by one, one fails and a target locks on to it.
  * The agent shown is read from the real event name, never guessed. The Test agent's scene shows once it sends steps.
  */
-import type { CSSProperties } from 'react';
 import type { LiveEvent } from './api';
 
 export type AgentName = 'manager' | 'analysis' | 'test';
@@ -25,34 +24,22 @@ export function agentOf(m: LiveEvent | undefined): AgentName {
   return 'manager';
 }
 
-// The supervisor as a control hub: three workers on a ring report in along their spokes; each report lands as a soft
-// beat from the core (validation); one arc scans the ring. Node i sits at angle -90 + 120*i on radius 78; spokes end at 40, outside the core.
-const HUB = [-90, 30, 150].map(deg => {
-  const a = (deg * Math.PI) / 180;
-  return { x: 100 + 78 * Math.cos(a), y: 100 + 78 * Math.sin(a), dx: -38 * Math.cos(a), dy: -38 * Math.sin(a) };
-});
+// The supervisor as an orchestration flow: the core dispatches a task down a connector to each worker lane in turn, the
+// lane works (fills), the result travels back in the worker's colour, the core acknowledges it, and the lane is ticked.
+const LANES: [string, number][] = [['Analysis', 31], ['Test', 75], ['Report', 119]];  // lane name, centre y in the 196x150 flow
+const wire = (y: number) => `M48 75 C76 75 72 ${y} 100 ${y}`;
 
 function Manager() {
   return (
-    <>
-      <svg className="ag-mgr" viewBox="0 0 200 200">
-        <circle className="ring-o" cx="100" cy="100" r="95" />
-        <circle className="ring-m" cx="100" cy="100" r="78" />
-        <circle className="scan" cx="100" cy="100" r="78" pathLength={100} />
-        <circle className="beat" cx="100" cy="100" r="40" />
-        {HUB.map((n, i) => (
-          <g key={i} className={'hub n' + i}>
-            <line className="spoke" x1={n.x} y1={n.y} x2={n.x + n.dx} y2={n.y + n.dy} />
-            <circle className="pulse" cx={n.x} cy={n.y} r="2.4" style={{ '--dx': `${n.dx}px`, '--dy': `${n.dy}px` } as CSSProperties} />
-            <circle className="node" cx={n.x} cy={n.y} r="8.5" />
-            <circle className="node-in" cx={n.x} cy={n.y} r="3" />
-          </g>
-        ))}
-      </svg>
+    <div className="ag-flow">
+      <svg viewBox="0 0 196 150">{LANES.map(([n, y]) => <path key={n} className="wire" d={wire(y)} />)}</svg>
+      {LANES.map(([n, y], i) => <span key={n} className={'packet p' + i} style={{ offsetPath: `path('${wire(y)}')` }}></span>)}
+      <span className="ack"></span>
       <span className="ag-core mgr">
         <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z" /><path d="M9 12l2 2 4-4" /></svg>
       </span>
-    </>
+      {LANES.map(([n, y], i) => <span key={n} className={'lane l' + i} style={{ top: y - 14 }}><i></i>{n}<b></b></span>)}
+    </div>
   );
 }
 
