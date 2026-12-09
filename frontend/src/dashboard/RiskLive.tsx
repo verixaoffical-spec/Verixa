@@ -146,7 +146,8 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
     if (key === 'received' && cls === 'n' && shown.length) ({ cls, status } = { cls: 'd', status: time(seen.received ?? null) });
     const optional = key === 'history' || key === 'ci';
     const passed = cls === 'w' && reach > i;  // the run is past this stage and it sent nothing
-    if (optional && shown.length && cls !== 'x' && cls !== 'c' && (cls === 'n' || passed || (cls === 'd' && !covered(key)))) {
+    // a done stage turns grey only once the run is over: while it goes, a lookup that ran is done (T-099)
+    if (optional && shown.length && cls !== 'x' && cls !== 'c' && (cls === 'n' || passed || (cls === 'd' && !running && !covered(key)))) {
       cls = 'n';
       status = 'not covered';
     }

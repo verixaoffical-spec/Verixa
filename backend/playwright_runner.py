@@ -165,7 +165,9 @@ const test = real.test.extend({
     page.on('framenavigated', f => { if (f === page.mainFrame()) log.navigations.push(f.url()); });
     page.on('load', () => {
       const file = testInfo.outputPath(`page-${String(++shots).padStart(2, '0')}.png`);
-      pending.push(page.screenshot({ path: file }).then(() => log.screenshots.push(file), () => {}));
+      // T-087: a page that navigates away while it is captured (a form that redirects at once) can leave a screenshot
+      // waiting for ever, and the teardown below with it, so each evidence screenshot gets its own time limit
+      pending.push(page.screenshot({ path: file, timeout: 5000 }).then(() => log.screenshots.push(file), () => {}));
     });
     page.on('console', m => {
       if (log.console_all.length < 300) log.console_all.push(`${m.type()}: ${m.text()}`);
@@ -181,7 +183,9 @@ const test = real.test.extend({
     try {
       await use(page);
     } finally {
-      while (pending.length) await Promise.allSettled(pending.splice(0));  // also what finished while waiting
+      const until = Date.now() + 10000;  // T-087: evidence never holds a finished test past 10 s
+      while (pending.length && Date.now() < until)  // also what finished while waiting
+        await Promise.race([Promise.allSettled(pending.splice(0)), new Promise(r => setTimeout(r, Math.max(0, until - Date.now())))]);
       log.url = page.url();
       const file = testInfo.outputPath('verixa-log.json');
       fs.writeFileSync(file, JSON.stringify(log, null, 1));
@@ -281,7 +285,7 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
         return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
 
     real = NODE_MODULES / "@playwright" / "test"
-    with tempfile.TemporaryDirectory(prefix="verixa-pw-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="verixa-pw-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         (work / "specs").mkdir()
         for name, text in specs.items():

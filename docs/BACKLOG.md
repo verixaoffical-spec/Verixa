@@ -6,7 +6,7 @@ Dep = task that must be DONE **and verified** first. Claude Code blocks work on 
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
 **Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
 
-Last updated: 2026-11-14
+Last updated: 2026-12-10
 Weights used for the fairness check are in CONTRIBUTIONS.md.
 
 **2026-11-02 consolidation.** D1 (official_ui-main) and the completed part of D2 (multi-agents)
@@ -56,7 +56,7 @@ unchanged. See "Consolidation status" below for exactly what was verified and wh
 | T-033 | New-module size-based scoring | Farheen | | T-031 | DONE |
 | T-034 | Yes/no risk questions + majority vote of 3 | Farheen | | T-031 | DONE |
 | T-036 | PR and risk dashboard screen | Arisha | Farheen | T-031 | DONE |
-| T-037 | Analysis eval set (20-30 cases) | Arisha | Farheen | T-031 | TODO |
+| T-037 | Analysis eval set (20-30 cases) | Arisha | Farheen | T-031 | IN REVIEW |
 | T-038 | PR file graph + per-file risk + past-log endpoints, live stage view (prompt §8, P-D8) | Arisha | Farheen | T-036 | DONE |
 | T-039 | Manager judgment check: model asked twice if a claim is supported by evidence, disagreement -> human review (D-012) | Farheen | Arisha | T-035 | DONE |
 
@@ -139,7 +139,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 ## Phase 4: D3 Test execution + gap drafting (wk 9-11)
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
-| T-040 | Test selection from risk output | Farheen | Arisha | T-031, T-025 | TODO |
+| T-040 | Test selection from risk output | Farheen | Arisha | T-031, T-025 | DONE |
 | T-041 | Playwright runner (subprocess, timeout) | Arisha | Farheen | T-018 | DONE |
 | T-042 | Newman runner | Arisha | | T-018 | DONE |
 | T-043 | deployment_pending check | Arisha | | T-041 | DONE |
@@ -167,7 +167,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 |---|---|---|---|---|---|
 | T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | DONE |
 | T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | TODO |
-| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | TODO |
+| T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | IN REVIEW |
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | TODO |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
@@ -193,11 +193,11 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-099 | Defect history shown as "No defect history" (not "Waiting") when a module has none, kept apart from the agent's run status; source and target branch of every pull request saved in Neon (pull_requests), Pull Requests filtered by branch in the API and the UI (Farheen's prompt, 2026-11-16) | Farheen | Arisha | T-098 | DONE |
 | T-083 | Analysis speed and Overview clarity: agents loaded in the background (no event-loop freeze on the first run), pooled connections for the ADK session store on Neon, agent activity log only on the Pull Requests page, Overview shows what is happening and a clear error while a pull request is analysed (Farheen's prompt, 2026-11-16) | Farheen | Arisha | T-099 | DONE |
 | T-084 | Overview analytics from saved data only: risk by developer (stacked bars, sort, filter, click through), risk trends over 7/30/90 days, module and file risk, risk score distribution, analysis status with success rate and duration, high-risk leaderboard; one backend aggregation endpoint; no test execution analytics until the Test Agent exists (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-083 | DONE |
-| T-085 | Analyse box removed from the Overview; Re-Analyze on each pull request of the Pull Requests board, reusing the analyse API, one request at a time per pull request, status and results refreshed, errors shown (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-084 | IN PROGRESS |
+| T-085 | Analyse box removed from the Overview; Re-Analyze on each pull request of the Pull Requests board, reusing the analyse API, one request at a time per pull request, status and results refreshed, errors shown (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-084 | DONE |
 | T-086 | Agent workflow visualization driven by real agent events: Analysis Agent, Manager Agent reviewing, agents exchanging results and risk scoring, final report, success and failure with the failed stage and a retry; CSS 3D, no new libraries, reduced motion respected (Farheen's prompt, 2026-11-17) | Farheen | Arisha | T-085 | TODO |
-| T-087 | Startup demo app on staging (Fernway, staging/startup, port 8040): landing with pricing and FAQ, sign up and log in, catalog with search, categories, sorting and pages, product pages with reviews, cart with coupons, multi-step checkout with shipping and tax, account with orders and plan; JSON API and Postman collection; Playwright journeys run through Verixa's own runner and failure classification, with switchable known bugs; the T-018 Demo Shop stays as it is (Farheen's prompt, 2026-11-20) | Arisha | Farheen | T-044 | TODO |
+| T-087 | Startup demo app on staging (Fernway, staging/startup, port 8040): landing with pricing and FAQ, sign up and log in, catalog with search, categories, sorting and pages, product pages with reviews, cart with coupons, multi-step checkout with shipping and tax, account with orders and plan; JSON API and Postman collection; Playwright journeys run through Verixa's own runner and failure classification, with switchable known bugs; the T-018 Demo Shop stays as it is (Farheen's prompt, 2026-11-20) | Arisha | Farheen | T-044 | DONE |
 | T-088 | Analysis Agent code-impact evidence: compares each changed file at base and head (a file that parsed and no longer does; names removed from a file that other files still use; deleted files still referenced), a breakage question in the vote, and an "impact check incomplete" note when files could not be read. Found when FoodLife #9 (HTML that app.js needs deleted, page crashes) scored Low | Farheen | Arisha | T-031, T-034 | DONE |
-| T-089 | Premium Risk screens: smooth two-series area chart on Overview like the reference (hover to compare), share rings on the risk tiles; pull request detail on the page background and Dependency graph on white in the light theme; each agent (Manager, Analysis, Test) gets its own animation in the live processing view with smooth transitions between them; Analysis stages follow the live socket, turn green one after another with an animated track, Defect history and CI grey when not covered (2026-11-21 prompt); then: Analyse now inside a pull request that was not analysed, a warning when GitHub has commits Verixa never received (webhook pointing elsewhere) and the last run time on the webhook chip, a toast when a run finishes, skeleton loading, per-day bars in the hero while there is under two weeks of data (2026-11-21 follow-up) | Arisha | Farheen | T-099 | IN PROGRESS |
+| T-089 | Premium Risk screens: smooth two-series area chart on Overview like the reference (hover to compare), share rings on the risk tiles; pull request detail on the page background and Dependency graph on white in the light theme; each agent (Manager, Analysis, Test) gets its own animation in the live processing view with smooth transitions between them; Analysis stages follow the live socket, turn green one after another with an animated track, Defect history and CI grey when not covered (2026-11-21 prompt); then: Analyse now inside a pull request that was not analysed, a warning when GitHub has commits Verixa never received (webhook pointing elsewhere) and the last run time on the webhook chip, a toast when a run finishes, skeleton loading, per-day bars in the hero while there is under two weeks of data (2026-11-21 follow-up) | Arisha | Farheen | T-099 | DONE |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
 
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)

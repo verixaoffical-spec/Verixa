@@ -2,6 +2,12 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-10 T-073 Jira filing: official Atlassian OAuth filer and an .env API-token fallback behind one interface; nothing filed without an approved gate-3 approval, secrets hidden first, description as an Atlassian Document, 5xx retried once, Jira's errors passed on; verified on a local Jira-compatible server, live check by a human pending (Arisha, via Claude)
+- 2026-12-10 T-040 Test selection from the risk output: High risk, no analysis or no match run the whole library, Medium/Low only the spec files and collection that match the change, every choice with its reason; Run Now uses it and shows it in its steps (Farheen's task, done by Arisha via Claude; Farheen to review)
+- 2026-12-10 T-037 Analysis eval set verified: 30 cases, rules 86.7% (target 80%), 4 known misses, recorded in TESTING.md; labels await the team's review (Arisha, via Claude)
+- 2026-12-10 T-087 Fernway startup demo store finished and verified: Postman collection (22 requests), 29 journeys through Verixa's Playwright runner, bugs caught and classified by rules, deployment check on its commit; found and fixed a runner hang (evidence screenshots now time-limited) and a Windows temp-folder race; T-041 and T-060 re-verified (Arisha, via Claude)
+- 2026-12-10 T-089 Premium Risk screens merged from front-end-code-update onto T-083..T-085 and verified (D-025): one set of stage signs, Re-Analyze as the only in-PR analyse control, step log off the Overview (Arisha, via Claude)
+- 2026-12-10 T-085 Re-Analyze verified again on the merged code (Farheen's task, closed by Arisha via Claude)
 - 2026-12-10 T-021 Automatic webhook provisioning closed on Farheen's manual check (repository connected, webhook created on GitHub) after code review: idempotent create/update, old hook removed on repository switch, delivery confirmed by GitHub's ping (Arisha, via Claude)
 - 2026-11-24 T-020 GitHub + Jira one login closed on Farheen's manual check on the real app (Farheen)
 - 2026-11-24 T-025 Test Library storage and listing verified: revisions, conflicts, limits and ownership (85 unit tests) and stored files listed after a reload in the browser (Farheen, via Claude)

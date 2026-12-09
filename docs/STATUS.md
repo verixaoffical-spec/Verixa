@@ -1,9 +1,10 @@
 # Project Status
 
-Last updated: 2026-11-14 by: Farheen (via Claude)
-Version: v0.0 (FYP-1 in progress). **v1.0 = FYP-1 COMPLETE.** Check with /version.
-Phase: D1 built, D2 risk scoring built and consolidated. Next: a verification run with real
-credentials, then the T-037 eval set.
+Last updated: 2026-12-10 by: Arisha (via Claude)
+Version: v0.2 (FYP-1 in progress, 55 of 72 FYP-1 tasks done and verified). **v1.0 = FYP-1 COMPLETE.** Check with /version.
+Phase: D1, D4 complete; D2 waits only on T-037's label review; D3 has selection, runners, classification and Run Now,
+with coverage-gap drafting (T-047..T-049) next; D5 has redaction and the Report Agent, with the ticket draft (T-072)
+and gate 3 (T-074) next. What was done on 2026-12-10 and what is left: docs/sessions/2026-12-10.md.
 
 ## State legend
 - NOT STARTED
@@ -86,15 +87,19 @@ Live checks run on 2026-11-02 from `mid/`:
 | LLM router + fallback + model_calls | WORKING | T-026 | 2026-11-14 | `python3 scripts/verify/run.py T-026` | Chains in backend/llm/config.yaml (D-010), live fallback verified, one model_calls row per attempt (tokens, latency, errors masked) |
 | D2 Analysis Agent (risk) | BUILT, UNVERIFIED | T-030..T-037 | 2026-11-02 live | mid: scripts/live_check.py | T-030..T-033 built and verified live against real GitHub. T-034 and T-037 not implemented. T-036 still Arisha's |
 | Manager Agent (built in wk 5-6) | BUILT, UNVERIFIED | T-035 | 2026-11-02 live | mid: tests/test_analysis_integration.py | Validation, feedback retry, cap at 3, escalation asserted end to end; a live run was accepted on attempt 1 |
-| D3 Test selection | NOT STARTED | T-040 | | | |
+| D3 Test selection from the risk output | WORKING | T-040 | 2026-12-10 | `python3 scripts/verify/run.py T-040` | backend/test_selection.py, rules only: High risk, no analysis or an unscored one run the whole library; Medium/Low run the spec files and collection that share a word with the changed modules, test areas or title; nothing matched falls back to everything (never silently skipped). Run Now (T-046) uses it and shows the choice and reasons in its steps. The select model chain is unused for now (ranking later) |
 | D3 Runners (Playwright, Newman) | IN PROGRESS | T-041, T-042 | 2026-11-19 | | Playwright runner done (T-041, row above); Newman runner (T-042) waits for approval of the newman dependency |
 | D3 Failure classification | WORKING | T-043..T-045 | 2026-11-21 | `python3 scripts/verify/run.py T-045` | deployment_pending, rules-first classification and the timeout retry are each verified; not yet wired into Run Now (T-046) |
-| D3 One-click run (gate 1) | NOT STARTED | T-046 | | | |
+| D3 One-click run (gate 1) | WORKING | T-046 | 2026-11-24 | `python3 scripts/verify/run.py T-046` | Run Now button and POST /api/runs, approvals row before anything runs; since T-040 it runs only the selected tests |
+| Re-Analyze on the Pull Requests board | WORKING | T-085 | 2026-12-10 | `python3 scripts/verify/run.py T-085` | Analyse box gone from the Overview; Re-Analyze on every pull request (analysed or not), one request at a time per pull request (409 for a second), status and results refreshed, errors shown on the pull request. Re-verified on the merged T-089 code (D-025) |
+| Premium Risk screens | WORKING | T-089 | 2026-12-10 | `python3 scripts/verify/run.py T-089` | Arisha's branch front-end-code-update merged onto T-083..T-085 (D-025): trend chart and rings on the Overview, light-theme surfaces, per-agent scenes, live stages on a segment track (grey for not covered, red for a failed step), run-finished toast, missed-commit notice, skeletons |
+| Fernway startup demo store | WORKING | T-087 | 2026-12-10 | `python3 scripts/verify/run.py T-087` | staging/startup, port 8040: landing, pricing, sign up/in, catalog (search, category, sort, pages), reviews, cart with coupons, 3-step checkout with shipping and tax, account with orders and plan; JSON API; 29 Playwright journeys and a 22-request Postman collection run through Verixa's own runners; 4 switchable bugs, each caught and classified real_bug by a rule. Exposed and fixed a runner hang (see Known issues) |
+| Analysis eval set (rules) | VERIFIED, labels await team review | T-037 | 2026-12-10 | `python3 scripts/verify/run.py T-037` | 30 cases (12 Low / 9 Medium / 9 High), rules 26/30 = 86.7% against an 80% target, 4 documented misses; recorded in TESTING.md Eval log. Labels are a draft: Arisha to confirm, then /finish-task. Model-side eval needs provider keys |
 | D3 Coverage gap drafting + gate 2 | NOT STARTED | T-047..T-049 | | | |
 | D4 Evidence capture + view | WORKING | T-060..T-064 | 2026-11-21 | | Capture (T-060), storage (T-061), results screen (T-062), Trace Viewer (T-063) and Report bundles (T-064) done |
 | Redaction (built in wk 12-13) | WORKING | T-070, T-076 | 2026-11-22 | `python3 scripts/verify/run.py T-070`, `python3 scripts/verify/run.py T-076` | agents/redact.py: hide_secrets finds API keys of 14 providers, bearer, basic and token auth, cookies, session ids, secrets in web addresses, JWTs, private keys, connection strings and passwords; since T-076 also unquoted YAML/.env passwords (export, set and list lines, Windows line ends; not paths or hash fields), psql --password and mysql -p (quoted too), Slack, Discord and Teams webhooks, URL passwords holding an @, and keys disguised with a zero-width space, a JSON escape or URL encoding (undone before matching; only key characters are decoded, so cleaned JSON logs stay JSON). hide_personal finds emails, international phone numbers and Luhn-valid card numbers; redact does both for every model call and the Report Agent's bundles, and counts only secrets. Linear on 1 MB logs, under 1.5 s per MB on the worst adversarial input (name patterns run only when a name such as password or token is in the text; digit lookaheads bounded). Each real bug's console and network log gets a whole cleaned copy (<file>.redacted). Known gaps: a secret with no known format and no telling name, base64-wrapped keys, local phone formats and CNICs |
-| D5 Report Agent | NOT STARTED | T-071, T-072 | | | |
-| D5 Jira filing + gate 3 | NOT STARTED | T-073, T-074 | | | |
+| D5 Report Agent | WORKING (root cause); ticket draft NOT STARTED | T-071, T-072 | 2026-11-22 | `python3 scripts/verify/run.py T-071` | Root cause with log citations verified; ticket schema and draft (T-072, Farheen) next |
+| D5 Jira filing + gate 3 | BUILT, VERIFIED ON A LOCAL JIRA-COMPATIBLE SERVER; live check pending | T-073, T-074 | 2026-12-10 | `python3 scripts/verify/run.py T-073` | backend/jira_filing.py: official Atlassian OAuth filer and the .env API-token fallback behind one interface; files only for an approved gate-3 approval, secrets hidden first, 5xx retried once. Needs a human `run.py T-073 --manual` against the real Jira site. Gate 3 UI/backend (T-074) not started, waits on T-072 |
 | Full loop PR -> ticket | NOT STARTED | T-080 | | | |
 
 ## Components health
@@ -114,10 +119,15 @@ Live checks run on 2026-11-02 from `mid/`:
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
-DONE and verified: T-001, T-002, T-010, T-011, T-012, T-013, T-016, T-017, T-022, T-026, T-030, T-031, T-032, T-033, T-034, T-035, T-019, T-036, T-038, T-094, T-095, T-096, T-097, T-098, T-099, T-018, T-041, T-043 (2026-11-14/19, `python3 scripts/verify/run.py T-xxx`). Thirteen are IN REVIEW
-(code exists in mid, awaiting /verify and /finish-task); the rest are TODO.
+On 2026-12-10: 55 of 72 FYP-1 tasks DONE and verified (v0.2). IN REVIEW, waiting on a person: T-037 (label review),
+T-073 (one live Jira filing, --manual). The full list of what is left is in docs/sessions/2026-12-10.md.
 
 ## Known issues
+- Fixed 2026-12-10 (found by T-087): the Playwright runner's evidence wrapper could hang a finished test for its whole 30 s limit. A screenshot taken on a page load never completed when the page navigated away at once (a form that redirects), and the teardown waited for it for ever. Each evidence screenshot now has a 5 s limit and the teardown waits at most 10 s. Fernway went from 22/29 (246 s) to 29/29 (73 s). T-041 and T-060 re-verified.
+- Fixed 2026-12-10: on Windows a killed browser can hold the runner's temp folder for a moment, and removing it raised and lost the whole run (T-041's timeout check). Temp folders are now removed with ignore_cleanup_errors.
+- Open (2026-12-10): agents.spec.ts AT-09 is timing-sensitive. The scripted server gives fake/one a 1 s model timeout (tests/e2e/server.py), so on a busy machine fake/two answers and "explained by fake/one" is not shown. Run T-085 with nothing else heavy running. Owner: Farheen (harness).
+- Open (2026-12-10): T-083 was not re-run after the T-089 merge because its script also reads Neon (needs the team .env). Its browser spec (speed_overview.spec.ts) passes 3/3 on the merged code. Run `python3 scripts/verify/run.py T-083` with the Neon .env.
+- Open (2026-12-10, this laptop only): `localhost` resolves to IPv6 first and the local servers listen on IPv4, so every request to localhost waits about 2 s. Use 127.0.0.1 in scripts (T-018 and T-087 do).
 - Uploaded Playwright specs are not sandboxed yet (D-018): they run as the server's user with a bare environment, but could still read files on this machine. Run only trusted specs until the runner moves into a container or a separate user (PRODUCTION_PLAN P2). Specs can also open absolute addresses; only the base address is checked as staging.
 - Run evidence (traces, console text, request URLs, verixa-log.json) is kept raw in data/evidence. Since T-070 a model or ticket gets only redacted text (bundles, <file>.redacted copies of real bugs' logs); traces and screenshots cannot be redacted and must not be attached as they are.
 - PLAYWRIGHT_NODE_MODULES (optional, T-041) is not in .env.example yet: Claude is not allowed to read that file. Add a commented line: where @playwright/test is installed, default tests/e2e/node_modules.

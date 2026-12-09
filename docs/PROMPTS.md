@@ -19,7 +19,7 @@ One entry per prompt. Change a prompt = bump the version and add a one-line reas
 - Prompt file path: agents/risk_questions.py (SYSTEM, user_prompt)
 - Eval result: T-034 live checks 2026-11-14, removed admin check -> auth yes majority; typo fix -> no raise
 - Changelog: v1 2026-11-14, first version (T-034)
-- test/select-tests (TODO)
+- test/select-tests (not used yet: T-040 selects by rules in backend/test_selection.py; a model may rank later)
 - test/draft-test (TODO) : Playwright TS or Postman
 - report/ticket-draft (TODO) : ticket schema
 

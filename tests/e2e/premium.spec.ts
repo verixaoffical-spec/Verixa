@@ -91,7 +91,7 @@ test('light theme: pull request detail on the page background, Dependency graph 
   await openRisk(page, 'Pull Requests');
   const section = page.getByRole('tabpanel', { name: 'Pull Requests' });
   await section.locator('tr.risk-row').first().click();
-  const detail = section.locator('td.rdetail');
+  const detail = section.locator('td.rdetail').last();  // under the Re-Analyze row (T-085, D-025)
   await expect(detail).toBeVisible();
 
   await theme(page, 'light');
@@ -164,18 +164,22 @@ test('a live run: each agent has its own scene, Live runs follows it, stages fil
   const counts = await page.evaluate(() => (window as unknown as { counts: number[] }).counts);
   const rising = counts.filter(n => n > 0 && n < 8);
   expect(rising.length, `green stage counts seen: ${counts.join(',')}`).toBeGreaterThanOrEqual(2);
-  // finished: six stages green; history reported but had nothing to cover and CI sent no step (AGENT_CI_CHECK=0): both grey
-  await expect(live.locator('.stepper .step.d')).toHaveCount(6);
+  // finished: five stages green; history reported but had nothing to cover and CI sent no step (AGENT_CI_CHECK=0): both
+  // grey; every scripted model hangs on #106, so the Model stage went wrong (T-083's red cross, D-025)
+  await expect(live.locator('.stepper .step.d')).toHaveCount(5);
 
-  // finished: history and CI grey "not covered", every other stage green with its time, the track full.
-  // Grey is n, the skipped sign (D-025); x is kept for a step that went wrong (T-083), which none did here
+  // finished: history and CI grey "not covered", Model a red failure with its message, every other stage green with its
+  // time, the track full. Grey is n, the skipped sign; x is only for a step that went wrong (D-025)
   const step = (name: string) => live.locator('.stepper .step', { hasText: name });
   await expect(step('Defect history')).toHaveClass(/\bn\b/);
   await expect(step('Defect history').locator('.t')).toHaveText('not covered');
   await expect(step('CI')).toHaveClass(/\bn\b/);
   await expect(step('CI').locator('.t')).toHaveText('not covered');
-  await expect(live.locator('.stepper .step.x')).toHaveCount(0);
-  for (const name of ['Received', 'Read changes', 'Rules', 'Model', 'Manager', 'Saved']) {
+  await expect(live.locator('.stepper .step.x')).toHaveCount(1);
+  await expect(step('Model')).toHaveClass(/\bx\b/);
+  await expect(step('Model').locator('.e')).toContainText('No AI model could answer');
+  await expect(live.locator('.stepper-seg.bad')).toHaveCount(1);  // the line into Model is red, not green
+  for (const name of ['Received', 'Read changes', 'Rules', 'Manager', 'Saved']) {
     await expect(step(name)).toHaveClass(/\bd\b/);
     await expect(step(name)).not.toHaveClass(/\bx\b/);
     await expect(step(name).locator('.t')).toHaveText(/^\d\d:\d\d:\d\d$/);
@@ -234,7 +238,7 @@ test('follow-up: Re-Analyze inside a never-analysed pull request, the last run o
   const row = section.locator('tr.risk-row', { hasText: 'Not analysed' }).first();
   await row.click();
   await expect(section.locator('td.rdetail').getByRole('button', { name: /^Re-Analyze pull request \d+$/ })).toBeEnabled();
-  await expect(section.locator('td.rdetail')).toContainText('or with Re-Analyze above');
+  await expect(section.locator('td.rdetail').last()).toContainText('or with Re-Analyze above');
   await expect(section.getByRole('button', { name: 'Analyse now' })).toHaveCount(0);
 
   // negative: the seed's pull requests were all updated days ago, so no "commits Verixa did not receive" notice

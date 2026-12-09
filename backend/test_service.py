@@ -18,12 +18,13 @@ from sqlalchemy import select
 from agents.trace import mask, trace
 
 from . import evidence_bundle, run_store
-from .agent_db import Approval, TestRun, _iso
+from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import run_against_staging
 from .failure_classifier import classify_run
 from .newman_runner import run_newman
 from .playwright_runner import PlaywrightRun
+from .test_selection import risk_of, select as select_tests
 from .timeout_retry import retry_timeouts
 
 log = logging.getLogger(__name__)
@@ -63,6 +64,14 @@ def library(project_id: int) -> tuple[dict[str, str], tuple[str, str] | None]:
         return specs, (col.name, col.content) if col else None
 
 
+def risk_for(project_id: int, pr_number: int, head_sha: str):
+    """T-040: the newest saved analysis of this commit (or, failing that, of the pull request) as selection input."""
+    with SessionLocal() as db:
+        q = select(RiskAssessment).where(RiskAssessment.project_id == project_id, RiskAssessment.pr_number == pr_number)
+        row = db.scalar(q.where(RiskAssessment.head_sha == head_sha).order_by(RiskAssessment.id.desc()))             or db.scalar(q.order_by(RiskAssessment.id.desc()))
+        return risk_of(row)
+
+
 def _finish(approval_id: int, state: str, note: str | None) -> None:
     with SessionLocal() as db:
         row = db.get(Approval, approval_id)
@@ -79,9 +88,18 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
     try:
         await set_state(project_id, pr_number, "running", approval_id=approval_id)
         specs, collection = await asyncio.to_thread(library, project_id)
+        # T-040: only what the risk output points at (High risk, no analysis or no match: everything), with the reason
+        risk = await asyncio.to_thread(risk_for, project_id, pr_number, head_sha)
+        selection = select_tests(risk, specs, collection)
+        trace("tests.selected", pr_id, approval_id=approval_id, mode=selection.mode.value,
+              run=[c.name for c in selection.choices if c.run], skipped=[c.name for c in selection.choices if not c.run])
+        specs = selection.specs(specs)
+        if collection and not selection.runs_collection():
+            collection = None
         trace("tests.start", pr_id, approval_id=approval_id, specs=len(specs), collection=bool(collection))
         step(approval_id, f"Run Now pressed for #{pr_number}: {len(specs)} spec file{'' if len(specs) == 1 else 's'}"
                           f"{' and a Postman collection' if collection else ''} to run on {base_url}")
+        step(approval_id, selection.summary())
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:

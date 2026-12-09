@@ -47,7 +47,7 @@ Append results here (date, agent, model, n cases, accuracy, schema validity, lat
 
 | Date | Agent | Model | Cases | Accuracy | Valid schema | Latency | Notes |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2026-12-10 | Analysis (rules) | none (rules decide the label, D-011) | 30 | 86.7% | n/a | < 1 s | T-037, tests/test_risk_eval.py: 12 Low / 9 Medium / 9 High, 26 right. 4 known misses: lock file regenerated (Medium, want Low), container image change (Low, want Medium), password hashing helper and cross-site settings (Low, want High). Labels are a draft for the team to confirm. The model side (risk questions vote, impact review) needs provider keys and is not in this row |
 
 ## Safety checks to test explicitly
 - Retry cap stops at limit and escalates

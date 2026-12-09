@@ -200,3 +200,15 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-201350.log | 0604e15ccf3491a595304e4184e872ec063cb78b0c34063646a167733825768c |
 | T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-204401.log | 20f2f83902ef92af95849cb0acb260afbe1bd81d4c68a372385011c21778c5bc |
 | T-085 | 2026-12-10 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-12-10-011533.log | f60d35f4c13477c8c2a016dbd62ff667376e351085785ccc5d9322c13ecd4ac9 |
+| T-085 | 2026-12-10 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-12-10-012347.log | cc6c4d53f26823d0a9c8c0a039f2b23a53374db38613f05b441c800c69ce788f |
+| T-085 | 2026-12-10 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-12-10-020016.log | 86e81b47f77e302b23b4e6017a4dddd99ba2518d626e622978cd94d48ad6e80a |
+| T-089 | 2026-12-10 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-12-10-020842.log | cade7a5779182350730024a78a85085891d00233b7dc1a4a778a64622f984f99 |
+| T-087 | 2026-12-10 | auto | scripts\verify\T-087.py | FAIL | docs/verification-logs/T-087-2026-12-10-021222.log | f2c1c6192d9dd83624bef28f66454931105c6e9efadb6eae0940965ae441046f |
+| T-037 | 2026-12-10 | auto | scripts\verify\T-037.py | PASS | docs/verification-logs/T-037-2026-12-10-022429.log | 907350937c1ae58b38dc151d6c82f2460c94ba3df6a41daa77927e23fda3fdf5 |
+| T-041 | 2026-12-10 | auto | scripts\verify\T-041.py | FAIL | docs/verification-logs/T-041-2026-12-10-023637.log | 406d94b1b4c40e555da5b2c593e7936f9813bc2c3aaa8477606f105d1048eaae |
+| T-060 | 2026-12-10 | auto | scripts\verify\T-060.py | PASS | docs/verification-logs/T-060-2026-12-10-023736.log | aef43aa57d5109de3c2b7e17b6f9ebd18dd9467a358de8a8d6a62c158cb6b4b7 |
+| T-087 | 2026-12-10 | auto | scripts\verify\T-087.py | PASS | docs/verification-logs/T-087-2026-12-10-023802.log | fbae3e0b8c370c77ab54b6caad5e8f9d0209ca9f8ad89a0dc0e165b977b853e4 |
+| T-085 | 2026-12-10 | auto | scripts\verify\T-085.py | PASS | docs/verification-logs/T-085-2026-12-10-024111.log | f8fdb1cd6bcc770cde465e35f0fc27da73b4b05ace3257652923fd05615d2fee |
+| T-041 | 2026-12-10 | auto | scripts\verify\T-041.py | PASS | docs/verification-logs/T-041-2026-12-10-024945.log | 3ba23efab76025f0c72ca9914d5dcc26f927a34b2857b5d30e15128e2132b816 |
+| T-040 | 2026-12-10 | auto | scripts\verify\T-040.py | PASS | docs/verification-logs/T-040-2026-12-10-025148.log | c5055575c1e8ee2fc74df64f082caf3f41beda461a3079c8e2b54e4d45fdfd09 |
+| T-073 | 2026-12-10 | auto | scripts\verify\T-073.py | PASS | docs/verification-logs/T-073-2026-12-10-025247.log | a604e0b7ade1ff1367b70beff22547cf8fcf87bf5f05f044b74c7a0aae4a8360 |

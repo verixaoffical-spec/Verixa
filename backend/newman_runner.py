@@ -167,7 +167,7 @@ def run_newman(collection_name: str, collection_text: str, base_url: str, *, run
     if problems:
         return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
 
-    with tempfile.TemporaryDirectory(prefix="verixa-newman-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="verixa-newman-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         (work / "collection.json").write_text(json.dumps(collection), encoding="utf-8")  # with the ids prepare() added
         report_path = work / "report.json"

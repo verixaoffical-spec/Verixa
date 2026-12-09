@@ -322,7 +322,8 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
     const all = data?.items ?? [];
     return words ? all.filter(p => `${p.number} ${p.title ?? ''} ${p.author ?? ''}`.toLowerCase().includes(words)) : all;
   }, [data, q]);
-  const shown = useShownRuns(live);  // T-089: a finished run stays a moment with its result, then folds away
+  // T-089's card while the agents work; D-025: once finished the run is in the list below (T-083), not held here too
+  const shown = useShownRuns(live).filter(s => !s.run.done);
   const running = live.filter(r => !r.done);  // T-085: Re-Analyze is off while the agents are on that pull request
   // T-089: open pull requests whose newest commit (from GitHub's list) Verixa never analysed, pushed between 3 minutes and a
   // day ago. A delivery is analysed within seconds, so these mean GitHub's deliveries are not reaching this server.
@@ -338,6 +339,7 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
         <Processing key={run.pr + ':' + run.startedAt} run={run} leaving={leaving} onHide={hide} result={byNumber.get(run.pr) ?? null}
                     title={data?.items.find(p => p.number === run.pr)?.title ?? byNumber.get(run.pr)?.title ?? null} />
       ))}
+      {/* D-025: a finished run moves straight here (with its result), so it is never shown twice */}
       <LivePanel runs={live.filter(r => r.done)} onClose={onCloseRun} />
 
       <section className="rcard rtable" aria-label="Pull Requests on GitHub">
