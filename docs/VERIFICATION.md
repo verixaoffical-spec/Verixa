@@ -187,3 +187,16 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-085 | 2026-11-24 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-11-24-185853.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
 | T-085 | 2026-11-24 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-11-24-191422.log | 965d6364c589fc6fa49e4a625a831cbe6e1991533f6304381d411b4ba31da339 |
 | T-021 | 2026-11-24 | manual | manual by Farheen | PASS | docs/verification-logs/T-021-2026-11-24-192059.log | 08f75cb871288da59b6e9f3f0d79ebf6a8e2399a98cbf8a358a87b3c1912e806 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-003613.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-030002.log | 352f9805dcaaa9da9a600875b41d71ae42b4c06f92f789cb2f475387ee751b21 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-170247.log | 29bd9e102eef6247899e20447db831b91841aee99a1626911d262d9cb8cc78b6 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-172314.log | d7197d4f1310034ba2182b2338be45487c17edbfc8fd40c852b2993a5c06c542 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-173907.log | 186c9296b32c7144456bf18e9d9ce0e55e27d273c6a410705d3512399be22980 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-181312.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-183015.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | FAIL | docs/verification-logs/T-089-2026-11-21-185521.log | 0e7f01a0304d0998f7f13e4ea23c69e67a51c6d5dd378989b7dc14194bae3b0b |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-190231.log | 1664cfceac3e7883e6ea0aa9b207532019cb9a0cada5f1905fff9a703ea3e907 |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-200226.log | 0214537d8f47a95801b094a2f13415c7917b384ebfd8a15319ce749e7b3ef5db |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-201350.log | 0604e15ccf3491a595304e4184e872ec063cb78b0c34063646a167733825768c |
+| T-089 | 2026-11-21 | auto | scripts\verify\T-089.py | PASS | docs/verification-logs/T-089-2026-11-21-204401.log | 20f2f83902ef92af95849cb0acb260afbe1bd81d4c68a372385011c21778c5bc |
+| T-085 | 2026-12-10 | auto | scripts\verify\T-085.py | FAIL | docs/verification-logs/T-085-2026-12-10-011533.log | f60d35f4c13477c8c2a016dbd62ff667376e351085785ccc5d9322c13ecd4ac9 |

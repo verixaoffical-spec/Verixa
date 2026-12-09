@@ -33,6 +33,7 @@ export default defineConfig({
     { name: 'library', testMatch: 'library.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'reanalyze', testMatch: 'reanalyze.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'overview', testMatch: 'speed_overview.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'premium', testMatch: 'premium.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure', viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
     command: `"${python}" tests/e2e/server.py${live ? ' --live' : controlled ? ' --scripted-pulls' : ''}`,
