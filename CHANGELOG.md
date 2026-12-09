@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-10 T-050 Test Agent eval set: 14 failure classifications and 12 test selections on Fernway, 96.2% (target 80%), 1 known miss; recorded in TESTING.md; labels await the team's review (Arisha, via Claude)
 - 2026-12-10 T-073 Jira filing: official Atlassian OAuth filer and an .env API-token fallback behind one interface; nothing filed without an approved gate-3 approval, secrets hidden first, description as an Atlassian Document, 5xx retried once, Jira's errors passed on; verified on a local Jira-compatible server, live check by a human pending (Arisha, via Claude)
 - 2026-12-10 T-040 Test selection from the risk output: High risk, no analysis or no match run the whole library, Medium/Low only the spec files and collection that match the change, every choice with its reason; Run Now uses it and shows it in its steps (Farheen's task, done by Arisha via Claude; Farheen to review)
 - 2026-12-10 T-037 Analysis eval set verified: 30 cases, rules 86.7% (target 80%), 4 known misses, recorded in TESTING.md; labels await the team's review (Arisha, via Claude)

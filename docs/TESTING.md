@@ -47,6 +47,7 @@ Append results here (date, agent, model, n cases, accuracy, schema validity, lat
 
 | Date | Agent | Model | Cases | Accuracy | Valid schema | Latency | Notes |
 |---|---|---|---|---|---|---|---|
+| 2026-12-10 | Test (rules) | none (rules decide; the classify model is asked only when no rule fits) | 26 | 96.2% | n/a | < 1 s | T-050, tests/test_test_agent_eval.py: 14 failure classifications (real_bug / timeout / left to the model) and 12 test selections on the real Fernway tests, 25 right. 1 known miss: a plan price change also runs the catalog sorting spec (one shared word, "price"). Labels are a draft for the team to confirm. The model side of classification needs provider keys and is not in this row |
 | 2026-12-10 | Analysis (rules) | none (rules decide the label, D-011) | 30 | 86.7% | n/a | < 1 s | T-037, tests/test_risk_eval.py: 12 Low / 9 Medium / 9 High, 26 right. 4 known misses: lock file regenerated (Medium, want Low), container image change (Low, want Medium), password hashing helper and cross-site settings (Low, want High). Labels are a draft for the team to confirm. The model side (risk questions vote, impact review) needs provider keys and is not in this row |
 
 ## Safety checks to test explicitly

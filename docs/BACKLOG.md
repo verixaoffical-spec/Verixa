@@ -149,7 +149,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-047 | Coverage gap detection | Farheen | Arisha | T-040 | TODO |
 | T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | TODO |
 | T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | TODO |
-| T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | TODO |
+| T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | IN REVIEW |
 | T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | TODO |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
