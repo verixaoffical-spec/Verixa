@@ -103,6 +103,16 @@ class TicketDraftTests(unittest.TestCase):
         self.assertEqual((t.expected, t.actual), ('"Total: $8.25"', '"Total: $6.75"'))
         self.assertTrue(t.title.endswith('shows "Total: $6.75"'), t.title)
 
+    def test_postman_assertions_state_expected_and_actual(self):
+        from agents.ticket import expected_actual
+        self.assertEqual(expected_actual("total counts the quantity: AssertionError: expected 4.5 to deeply equal 9"), ("9", "4.5"))
+        self.assertEqual(expected_actual("status 200: AssertionError: expected response to have status code 200 but got 500"),
+                         ("200", "500"))
+        self.assertEqual(expected_actual("status 200: AssertionError: expected response to have status code 200 but got 500 "
+                                         "order id: AssertionError: Unexpected token 'I'"), ("200", "500"))
+        self.assertEqual(expected_actual("name: expected 'Mug' to equal 'Blue mug'"), ("'Blue mug'", "'Mug'"))
+        self.assertEqual(expected_actual("Error: something else broke"), (None, None))
+
     def test_the_raw_trace_is_linked_never_attached(self):
         att = {a.kind: a.attach for a in draft(BUNDLE, None, CTX).attachments}
         self.assertEqual(att, {"screenshot": True, "trace": False})
@@ -122,7 +132,8 @@ class TicketDraftTests(unittest.TestCase):
             draft({**BUNDLE, "lines": []}, None, CTX)
 
 
-class TicketServiceTests(RunNowCase):
+class TicketRunCase(RunNowCase):
+    """A connected account with a saved run whose one test is a real bug (or a timeout), evidence on disk."""
     def save_run(self, run_id="a1-ui-1", *, bug=True) -> str:
         folder = Path(tempfile.mkdtemp())
         (folder / "t1").mkdir()
@@ -146,6 +157,8 @@ class TicketServiceTests(RunNowCase):
             db.commit()
         super().tearDown()
 
+
+class TicketServiceTests(TicketRunCase):
     def test_one_draft_per_real_bug_with_the_root_cause_when_the_agent_confirms_it(self):
         run_id = self.save_run()
 

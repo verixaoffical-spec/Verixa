@@ -31,6 +31,10 @@ MAX_CLAIMS = 6
 EXPECTED = re.compile(r"Expected(?: string| pattern| value)?:\s*(.+?)\s+Received(?: string| value)?:\s*(.+?)(?:\s+at\s|\s+Call log|\s+Timeout:|$)",
                       re.I | re.S)
 STATUS = re.compile(r"->\s*(\d{3})\b")
+# Postman (chai) assertions: "expected 4.5 to deeply equal 9", "expected response to have status code 200 but got 500"
+VALUE = r"('[^']*'|\"[^\"]*\"|\[[^\]]*\]|\{[^}]*\}|[^\s,;]+)"  # one quoted string, list, object or word
+CHAI_EQUAL = re.compile(rf"expected {VALUE} to (?:deeply |strictly )?(?:equal|be|eql) {VALUE}", re.I)
+CHAI_BUT = re.compile(rf"expected [^.]*?{VALUE} but got {VALUE}", re.I)
 
 
 class Severity(str, Enum):
@@ -110,10 +114,9 @@ def _evidence_claims(bundle: Bundle) -> list[Claim]:
     for line in by_source.get("error", [])[:1]:
         first = line.text.split(" at ")[0]
         claims.append(Claim(text=_clean(f"The test failed: {first}", 300), cites=[line.ref]))
-        m = EXPECTED.search(line.text)
-        if m:
-            claims.append(Claim(text=_clean(f"Expected {m.group(1)}, but the application showed {m.group(2)}", 300),
-                                cites=[line.ref]))
+        want, got = expected_actual(line.text)
+        if want and got:
+            claims.append(Claim(text=_clean(f"Expected {want}, but the application gave {got}", 300), cites=[line.ref]))
     for line in by_source.get("page_error", [])[:2]:
         claims.append(Claim(text=_clean(f"The page threw an uncaught error: {line.text}", 300), cites=[line.ref]))
     for line in by_source.get("assertion", [])[:2]:
@@ -125,6 +128,16 @@ def _evidence_claims(bundle: Bundle) -> list[Claim]:
     if not claims and bundle.lines:  # nothing recognisable: the first line is still a cited fact
         claims.append(Claim(text=_clean(f"Evidence of the failure: {bundle.lines[0].text}", 300), cites=[bundle.lines[0].ref]))
     return claims[:MAX_CLAIMS]
+
+
+def expected_actual(error: str) -> tuple[str | None, str | None]:
+    """Expected and actual values from a Playwright or Postman assertion message, when it states them."""
+    for pattern, swap in ((EXPECTED, False), (CHAI_BUT, False), (CHAI_EQUAL, True)):
+        m = pattern.search(error)
+        if m:
+            first, second = m.group(1).strip(" .,;"), m.group(2).strip(" .,;")
+            return (second, first) if swap else (first, second)  # chai: "expected <actual> to equal <expected>"
+    return None, None
 
 
 def _severity(bundle: Bundle, risk_label: str | None) -> Severity:
@@ -172,8 +185,8 @@ def draft(bundle_in: dict, report: Report | None, ctx: TicketContext) -> TicketD
     cited = sorted({c for claim in claims for c in claim.cites}, key=lambda r: (r.split(":")[0], int(r.split(":")[1])))
 
     error = next((ln.text for ln in bundle.lines if ln.ref.startswith("error")), "")
-    m = EXPECTED.search(error)
-    expected, actual = (_clean(m.group(1), 300), _clean(m.group(2), 300)) if m else (None, None)
+    want, got = expected_actual(error)
+    expected, actual = (_clean(want, 300), _clean(got, 300)) if want and got else (None, None)
     first_fact = claims[0].text.removeprefix("The test failed: ")
     summary = _clean(rc.summary if rc else f"{bundle.title}: {first_fact}", 300)
     title = _clean(rc.summary if rc else f"{bundle.title} fails: {actual and f'shows {actual}' or first_fact}", 120)

@@ -59,6 +59,13 @@ def build_frontend() -> None:
 def e2e(project: str, label: str, env: dict | None = None) -> None:
     """One Playwright project of tests/e2e against the real app (its own server and throwaway SQLite)."""
     import shutil
+    import socket
+    import time
+    for _ in range(60):  # the previous project's server may still be letting go of its port
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", 8011)) != 0:
+                break
+        time.sleep(1)
     r = subprocess.run([shutil.which("npx") or "npx", "playwright", "test", f"--project={project}", "--reporter=line"],
                        cwd=ROOT / "tests" / "e2e", env={**os.environ, **(env or {})}, capture_output=True, text=True,
                        timeout=1500)
@@ -91,6 +98,31 @@ class DemoShop:
             except httpx.HTTPError:
                 time.sleep(0.5)
         return f"http://localhost:{port}"  # localhost: the app refuses to run tests on an address that is not staging-like
+
+    def __exit__(self, *exc) -> None:
+        self.proc.kill()
+
+
+class FakeJiraServer:
+    """tests/e2e/fake_jira.py on a free port (with: ... as url); the app files to it through the .env fallback."""
+    def __enter__(self) -> str:
+        import socket
+        import time
+
+        import httpx
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        self.proc = subprocess.Popen([PY, str(ROOT / "tests" / "e2e" / "fake_jira.py"), str(port)],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        url = f"http://127.0.0.1:{port}"
+        for _ in range(80):
+            try:
+                httpx.get(f"{url}/_issues", timeout=1)
+                break
+            except httpx.HTTPError:
+                time.sleep(0.25)
+        return url
 
     def __exit__(self, *exc) -> None:
         self.proc.kill()

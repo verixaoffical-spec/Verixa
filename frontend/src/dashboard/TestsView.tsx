@@ -8,12 +8,13 @@ import { icons } from './icons';
 import { keep, peek } from './cache';
 import { Chip, type Link } from './connection';
 import DraftsPanel from './DraftsPanel';
+import TicketsPanel from './TicketsPanel';
 import { ViewTabs } from './RiskView';
 import { ago } from './riskParts';
 import { useToast } from './Toast';
 
-type TestTab = 'runs' | 'results' | 'steps' | 'drafts';
-const TABS: [TestTab, string][] = [['runs', 'Test runs'], ['results', 'Results and evidence'], ['steps', 'Run steps'], ['drafts', 'Drafted tests']];
+type TestTab = 'runs' | 'results' | 'steps' | 'drafts' | 'tickets';
+const TABS: [TestTab, string][] = [['runs', 'Test runs'], ['results', 'Results and evidence'], ['steps', 'Run steps'], ['drafts', 'Drafted tests'], ['tickets', 'Tickets']];
 const POLL_MS = 3000;
 const STATE: Record<TestRunSummary['state'], string> = {
   running: 'Running', results_ready: 'Results ready', failed: 'Could not run', interrupted: 'Interrupted' };
@@ -258,6 +259,10 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
 
       <div className="rcard rpanel" role="tabpanel" aria-label="Drafted tests" hidden={tab !== 'drafts'}>
         {tab === 'drafts' && <DraftsPanel prs={[...new Set((runs ?? []).map(r => r.pr_number))]} hidden={hidden} />}
+      </div>
+
+      <div className="rcard rpanel" role="tabpanel" aria-label="Tickets" hidden={tab !== 'tickets'}>
+        {tab === 'tickets' && <TicketsPanel hidden={hidden} />}
       </div>
 
       <div className="rcard rpanel" role="tabpanel" aria-label="Run steps" hidden={tab !== 'steps'}>

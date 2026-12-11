@@ -410,3 +410,15 @@
   .draft-reject input,.draft-pick input{background:var(--soft);border:1px solid var(--hair);border-radius:8px;color:inherit;padding:5px 9px;font-size:12.5px;width:170px;}
   .draft-pick input{width:72px;}
   .draft-gaps{margin:4px 0 12px;}
+
+  /* T-074 tickets (gate 3) */
+  .ticket h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#9ea0ad;margin:10px 0 6px;}
+  .ticket-basis{font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--hair);display:inline-block;}
+  .ticket-basis.agent_approved{border-color:rgba(60,180,120,.45);}
+  .ticket-basis.needs_human_review{border-color:rgba(230,170,60,.5);}
+  .ticket-edit{display:grid;gap:8px;margin:10px 0;}
+  .ticket-edit label{display:flex;flex-direction:column;gap:4px;}
+  .ticket-edit input,.ticket-edit textarea{background:var(--soft);border:1px solid var(--hair);border-radius:8px;color:inherit;padding:7px 10px;font:inherit;font-size:13px;resize:vertical;}
+  .ticket-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .ticket-cols ol,.ticket-claims{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px;}
+  .cite{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--soft);border:1px solid var(--hair);}

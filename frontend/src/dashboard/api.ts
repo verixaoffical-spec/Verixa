@@ -164,6 +164,22 @@ export interface TestDraftItem {
   decided_at: string | null; note: string | null; created_at: string | null;
 }
 
+// T-072 ticket drafts and T-074 gate 3
+export interface TicketDraftBody {
+  title: string; summary: string; severity: 'high' | 'medium' | 'low'; basis: 'agent_approved' | 'needs_human_review' | 'evidence_only';
+  test: string; environment: Record<string, string>; steps: string[]; expected: string | null; actual: string | null;
+  hypothesis: string | null; confidence: string | null; claims: { text: string; cites: string[] }[];
+  evidence: { ref: string; text: string }[]; attachments: { ref: string; kind: string; path: string; attach: boolean; why: string }[];
+  labels: string[]; review_notes: string[];
+}
+export interface TicketItem {
+  id: number; pr_number: number | null; head_sha: string | null; run_id: string | null; test_id: string; title: string;
+  severity: TicketDraftBody['severity']; basis: TicketDraftBody['basis']; model: string | null;
+  state: 'draft' | 'rejected' | 'approved' | 'filed'; draft: TicketDraftBody; approval_id: number | null;
+  decided_by: number | null; decided_at: string | null; note: string | null; jira_key: string | null; jira_url: string | null;
+  filed_by: string | null; filed_at: string | null; created_at: string | null;
+}
+
 // T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
 export interface TestResultItem {
   test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
@@ -230,6 +246,10 @@ export const api = {
   approveDraft: (id: number, content?: string) =>
     request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
   rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
+  tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
+  approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
+  fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
+  rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),
   evidenceText: async (runId: string, path: string) => {
     const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
     if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
