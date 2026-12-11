@@ -85,6 +85,11 @@ class GapTests(unittest.TestCase):
         r = detect(risk(modules=["wishlist", "Wishlist"], areas=["wishlist"]), LIB, None)
         self.assertEqual(len(r.gaps), 1)
 
+    def test_an_area_with_the_same_words_as_a_gap_is_the_same_gap(self):
+        # found by the T-051 eval: "src/wishlist" and the suggested area "wishlist" gave two drafts of one test
+        r = detect(risk(modules=["src/wishlist"], areas=["wishlist", "wishlist sharing"]), LIB, None)
+        self.assertEqual(sorted(g.area for g in r.gaps), ["src/wishlist", "wishlist sharing"])
+
 
 class GapApiTests(RunNowCase):
     def test_the_endpoint_reads_the_newest_analysis_against_the_library(self):

@@ -116,6 +116,8 @@ def detect(risk: RiskInput | None, specs: dict[str, str], collection: tuple[str,
         if by:
             covered.append(Covered(area=area, source=source, by=by, words=sorted(words)))
             continue
+        if any(set(g.words) == words for g in gaps):  # "src/wishlist" and "wishlist": one untested area, one draft
+            continue
         kind = _kind(area, words)
         gaps.append(Gap(area=area, source=source, kind=kind, priority=_priority(risk.risk_label), words=sorted(words),
                         reason=f"no {'request in the collection' if kind == Kind.api else 'spec'} or test title mentions "

@@ -150,7 +150,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | DONE |
 | T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | DONE |
 | T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | IN REVIEW |
-| T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | TODO |
+| T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | DONE |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
 | ID | Task | Lead | Support | Dep | Status |

@@ -120,6 +120,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | D3 Coverage gap detection | WORKING | T-047 | 2026-12-12 | `python3 scripts/verify/run.py T-047` | backend/coverage_gaps.py, rules only: a gap is an area selection would find no test for; GET /api/runs/gaps?pr_number=; shown in the Run Now steps; feeds T-048 drafting |
 | D3 Draft tests for gaps + TS compile check | WORKING | T-048 | 2026-12-12 | `python3 scripts/verify/run.py T-048` | backend/test_drafts.py, backend/draft_service.py, /api/drafts; migration 0008 test_drafts; the model path (draft chain) needs provider keys, the template path always compiles |
 | D3 Approve drafted tests (gate 2) | WORKING | T-049 | 2026-12-12 | `python3 scripts/verify/run.py T-049` | backend/drafts_api.py, frontend/src/dashboard/DraftsPanel.tsx (Test Runs > Drafted tests); nothing joins the library without an approval; tests/e2e/drafts.spec.ts |
+| D3 Test Agent eval: drafting | WORKING | T-051 | 2026-12-12 | `python3 scripts/verify/run.py T-051` | tests/test_drafting_eval.py, 24/25 = 96.0%; known miss: a test title's verb 'returns' makes a new returns page look covered (word matching); the model drafting path needs provider keys |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
