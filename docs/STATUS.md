@@ -121,6 +121,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | D3 Draft tests for gaps + TS compile check | WORKING | T-048 | 2026-12-12 | `python3 scripts/verify/run.py T-048` | backend/test_drafts.py, backend/draft_service.py, /api/drafts; migration 0008 test_drafts; the model path (draft chain) needs provider keys, the template path always compiles |
 | D3 Approve drafted tests (gate 2) | WORKING | T-049 | 2026-12-12 | `python3 scripts/verify/run.py T-049` | backend/drafts_api.py, frontend/src/dashboard/DraftsPanel.tsx (Test Runs > Drafted tests); nothing joins the library without an approval; tests/e2e/drafts.spec.ts |
 | D3 Test Agent eval: drafting | WORKING | T-051 | 2026-12-12 | `python3 scripts/verify/run.py T-051` | tests/test_drafting_eval.py, 24/25 = 96.0%; known miss: a test title's verb 'returns' makes a new returns page look covered (word matching); the model drafting path needs provider keys |
+| D5 Ticket schema and draft | WORKING | T-072 | 2026-12-12 | `python3 scripts/verify/run.py T-072` | agents/ticket.py, backend/ticket_service.py, /api/tickets; verified live on the Demo Shop's cart_total bug through the real runner; without provider keys the draft is evidence-only |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.

@@ -269,6 +269,37 @@ class TestDraft(AgentBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Ticket(AgentBase):
+    """T-072: the Jira ticket draft for one real bug of a saved run (agents/ticket.py), with the Report Agent's root
+    cause when it had one. Filed only after a person approves it at gate 3 (T-074); jira_key is stored then (T-073)."""
+    __tablename__ = "tickets"
+    __table_args__ = (UniqueConstraint("run_id", "test_id", name="uq_tickets_run_test"),
+                      Index("ix_tickets_pr", "project_id", "pr_number", "created_at"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int | None]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    run_id: Mapped[int] = mapped_column(ForeignKey(TestRun.__table__.c.id, ondelete="CASCADE"), index=True)
+    test_id: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(255))
+    severity: Mapped[str] = mapped_column(String(10))
+    basis: Mapped[str] = mapped_column(String(24))           # agent_approved, needs_human_review, evidence_only
+    draft: Mapped[str] = mapped_column(Text)                  # the TicketDraft as JSON
+    model: Mapped[str | None] = mapped_column(String(120))
+    state: Mapped[str] = mapped_column(String(12), default="draft")  # draft, rejected, approved, filed
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 3
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # a rejection's reason, or the last filing error
+    jira_key: Mapped[str | None] = mapped_column(String(40))
+    jira_url: Mapped[str | None] = mapped_column(String(500))
+    filed_by: Mapped[str | None] = mapped_column(String(20))  # atlassian or api_token
+    filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)
@@ -281,7 +312,7 @@ def init_agent_db() -> None:
 def agent_tables() -> list[str]:
     """The agent-owned tables that exist right now. scripts/check_database.py uses this."""
     present = set(inspect(engine).get_table_names())
-    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts") if t in present]
+    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts", "tickets") if t in present]
 
 
 def _load(raw: str | None, fallback):

@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import coverage_gaps, draft_service, evidence_bundle, run_store
+from . import coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
 from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import run_against_staging
@@ -137,6 +137,16 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                 log.warning("drafting for %s failed: %s", pr_id, type(exc).__name__)
                 step(approval_id, f"Drafting tests stopped: {mask(type(exc).__name__)}", "warn")
         bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
+        if bugs:  # T-072: the Report Agent drafts one ticket per real bug, waiting for a person at gate 3
+            step(approval_id, f"Report Agent is writing the root cause and a ticket for {bugs} real bug{'' if bugs == 1 else 's'}")
+            written = 0
+            for run in runs:
+                try:
+                    written += len(await ticket_service.draft_run(run.run_id))
+                except Exception as exc:  # tickets never cost the run its results
+                    log.warning("tickets for %s failed: %s", run.run_id, type(exc).__name__)
+            step(approval_id, f"{written} ticket draft{'' if written == 1 else 's'} wait{'s' if written == 1 else ''} for "
+                              "your approval before anything is filed in Jira (gate 3)", "ok" if written == bugs else "warn")
         step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
              "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]

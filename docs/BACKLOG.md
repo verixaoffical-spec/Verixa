@@ -166,7 +166,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
 | T-071 | Report Agent: root cause with log citations | Farheen | | T-070, T-026 | DONE |
-| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | TODO |
+| T-072 | Ticket schema and draft | Farheen | Arisha | T-071 | DONE |
 | T-073 | Jira filing via integration + fallback interface | Arisha | Farheen | T-015 | IN REVIEW |
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | TODO |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | TODO |

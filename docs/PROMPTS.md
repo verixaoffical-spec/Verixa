@@ -20,7 +20,7 @@ One entry per prompt. Change a prompt = bump the version and add a one-line reas
 - Eval result: T-034 live checks 2026-11-14, removed admin check -> auth yes majority; typo fix -> no raise
 - Changelog: v1 2026-11-14, first version (T-034)
 - test/select-tests (not used yet: T-040 selects by rules in backend/test_selection.py; a model may rank later)
-- report/ticket-draft (TODO) : ticket schema
+- report/ticket-draft: no prompt. T-072 builds the ticket in code (agents/ticket.py) from report/root-cause v1 and the evidence bundle, so no claim reaches a ticket that the root-cause checks did not see
 
 ### test/classify-failure v1
 - Purpose: classify a failed test that no rule decides (backend/failure_classifier.py rules go first)
