@@ -238,6 +238,37 @@ class EvidenceRow(AgentBase):
     redacted: Mapped[bool] = mapped_column(default=False)
 
 
+class TestDraft(AgentBase):
+    """T-048: a test the Test Agent drafted for a coverage gap (T-047) of one analysed commit, checked before anyone
+    sees it (backend/test_drafts.py: TypeScript compiled, or the Postman request validated). It joins the Test Library
+    only when a person approves it at gate 2 (T-049), which records the approval and the version they approved."""
+    __tablename__ = "test_drafts"
+    __test__ = False
+    __table_args__ = (Index("ix_test_drafts_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    area: Mapped[str] = mapped_column(String(200))            # the gap, as the analysis named it
+    kind: Mapped[str] = mapped_column(String(10))             # ui (Playwright spec) or api (Postman request)
+    priority: Mapped[str] = mapped_column(String(10))         # high, medium, low (from the risk label)
+    name: Mapped[str] = mapped_column(String(255))            # the file name it would have in the Test Library
+    content: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10))           # model or template
+    model: Mapped[str | None] = mapped_column(String(120))
+    compiled: Mapped[bool]
+    errors: Mapped[str | None] = mapped_column(Text)          # JSON list, the checks that failed
+    reason: Mapped[str | None] = mapped_column(Text)          # why it is a gap
+    state: Mapped[str] = mapped_column(String(12), default="pending")  # pending, approved, rejected
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 2
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # the reviewer's reason for a rejection
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)

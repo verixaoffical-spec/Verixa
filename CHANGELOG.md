@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-12 T-048 Draft tests for coverage gaps: a Playwright TypeScript spec per ui gap and a Postman request per api gap, each compiled with tsc --strict against the runner's @playwright/test types (or validated and parsed with node --check) before anyone sees it; model drafts are retried with the compiler's errors (cap 3) then fall back to a template that always compiles; pull request text can never become code; saved pending in test_drafts (migration 0008); /api/drafts; Run Now drafts after its results (Farheen's task). Shared schema change: test_drafts (via Claude)
 - 2026-12-12 T-047 Coverage gap detection: the areas of a change (modules, suggested test areas) that no spec or collection request shares a word with, by the same matching as test selection; ui or api, priority from the risk label, vague folders listed and never drafted; GET /api/runs/gaps and a Run Now step (Farheen's task) (via Claude)
 - 2026-12-10 T-050 Test Agent eval set: 14 failure classifications and 12 test selections on Fernway, 96.2% (target 80%), 1 known miss; recorded in TESTING.md; labels await the team's review (Arisha, via Claude)
 - 2026-12-10 T-073 Jira filing: official Atlassian OAuth filer and an .env API-token fallback behind one interface; nothing filed without an approved gate-3 approval, secrets hidden first, description as an Atlassian Document, 5xx retried once, Jira's errors passed on; verified on a local Jira-compatible server, live check by a human pending (Arisha, via Claude)
