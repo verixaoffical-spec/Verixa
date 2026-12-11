@@ -126,9 +126,6 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                                     head_sha=head_sha, triggered_by=user_id)
             await asyncio.to_thread(_link, run_id, approval_id)
             await asyncio.to_thread(evidence_bundle.write_bundles, run_id)
-        bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
-        step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
-             "warn" if bugs else "ok")
         if gap_report.gaps:  # T-048: a checked draft per gap, waiting for a person at gate 2
             step(approval_id, f"Drafting tests for {len(gap_report.gaps)} coverage gap(s)")
             try:
@@ -139,6 +136,9 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
             except Exception as exc:  # drafting never costs the run its results
                 log.warning("drafting for %s failed: %s", pr_id, type(exc).__name__)
                 step(approval_id, f"Drafting tests stopped: {mask(type(exc).__name__)}", "warn")
+        bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
+        step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
+             "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
         state = "failed" if refused and len(refused) == len(runs) else "results_ready"

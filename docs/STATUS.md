@@ -119,6 +119,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | GitHub / Atlassian OAuth apps | WORKING | GitHub OAuth App (T-014, manual PASS by Farheen 2026-11-21) and Jira Cloud project with API token (T-015, manual PASS 2026-11-14); Farheen tested both connections |
 | D3 Coverage gap detection | WORKING | T-047 | 2026-12-12 | `python3 scripts/verify/run.py T-047` | backend/coverage_gaps.py, rules only: a gap is an area selection would find no test for; GET /api/runs/gaps?pr_number=; shown in the Run Now steps; feeds T-048 drafting |
 | D3 Draft tests for gaps + TS compile check | WORKING | T-048 | 2026-12-12 | `python3 scripts/verify/run.py T-048` | backend/test_drafts.py, backend/draft_service.py, /api/drafts; migration 0008 test_drafts; the model path (draft chain) needs provider keys, the template path always compiles |
+| D3 Approve drafted tests (gate 2) | WORKING | T-049 | 2026-12-12 | `python3 scripts/verify/run.py T-049` | backend/drafts_api.py, frontend/src/dashboard/DraftsPanel.tsx (Test Runs > Drafted tests); nothing joins the library without an approval; tests/e2e/drafts.spec.ts |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.

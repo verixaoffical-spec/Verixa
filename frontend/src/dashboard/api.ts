@@ -151,6 +151,19 @@ export interface TestRunSummary {
   steps: { at: string; text: string; level: 'info' | 'ok' | 'warn' | 'error' }[];
 }
 
+// T-047 coverage gaps and T-048/T-049 drafted tests (gate 2)
+export interface Gap { area: string; source: 'module' | 'test_area'; kind: 'ui' | 'api'; priority: 'high' | 'medium' | 'low'; words: string[]; reason: string }
+export interface GapReport {
+  state: 'checked' | 'no_analysis'; reason: string; gaps: Gap[]; vague: string[]; more: number;
+  covered: { area: string; source: string; by: string[]; words: string[] }[];
+}
+export interface TestDraftItem {
+  id: number; pr_number: number; head_sha: string | null; area: string; kind: 'ui' | 'api'; priority: Gap['priority'];
+  name: string; content: string; source: 'model' | 'template'; model: string | null; compiled: boolean; errors: string[];
+  reason: string | null; state: 'pending' | 'approved' | 'rejected'; approval_id: number | null; decided_by: number | null;
+  decided_at: string | null; note: string | null; created_at: string | null;
+}
+
 // T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
 export interface TestResultItem {
   test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
@@ -211,6 +224,12 @@ export const api = {
   runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
   testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
   allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
+  gaps: (prNumber: number) => request<GapReport & { pr_number: number; head_sha: string | null }>(`/api/runs/gaps?pr_number=${prNumber}`),
+  drafts: (prNumber: number) => request<{ items: TestDraftItem[] }>(`/api/drafts?pr_number=${prNumber}`),
+  draftTests: (prNumber: number) => request<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber }),
+  approveDraft: (id: number, content?: string) =>
+    request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
+  rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
   evidenceText: async (runId: string, path: string) => {
     const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
     if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);

@@ -35,7 +35,7 @@ test('Test Runs: Run Now steps as they happen, then every failed test with its s
   const riskCard = await page.locator('.workspace.risk .rcard').first().evaluate(el => getComputedStyle(el).backgroundColor);
   await page.locator('.rail').getByRole('button', { name: 'Test Runs' }).click();
   const tabs = page.getByRole('tablist', { name: 'Test Runs views' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Test runs', 'Results and evidence', 'Run steps']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Test runs', 'Results and evidence', 'Run steps', 'Drafted tests']);
   await expect(tabs).toHaveClass(/\brnav\b/);
   await expect(page.getByRole('heading', { name: 'Test Runs', level: 1 })).toBeVisible();
   await expect(panel(page, 'Test runs').locator('.risk-stat.rcard')).toHaveCount(4);

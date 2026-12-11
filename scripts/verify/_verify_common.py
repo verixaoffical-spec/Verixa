@@ -47,3 +47,50 @@ def fernway() -> tuple[dict[str, str], tuple[str, str]]:
 def done() -> None:
     print(f"\n{'PASS' if not fails else 'FAIL'}: {len(fails)} failed" + (f" ({', '.join(fails)})" if fails else ""))
     sys.exit(1 if fails else 0)
+
+
+def build_frontend() -> None:
+    import shutil
+    r = subprocess.run([shutil.which("npm") or "npm", "run", "build"], cwd=ROOT / "frontend", capture_output=True, text=True,
+                       timeout=600)
+    check("frontend type-checks and builds (tsc && vite build)", r.returncode == 0, (r.stdout + r.stderr)[-400:])
+
+
+def e2e(project: str, label: str, env: dict | None = None) -> None:
+    """One Playwright project of tests/e2e against the real app (its own server and throwaway SQLite)."""
+    import shutil
+    r = subprocess.run([shutil.which("npx") or "npx", "playwright", "test", f"--project={project}", "--reporter=line"],
+                       cwd=ROOT / "tests" / "e2e", env={**os.environ, **(env or {})}, capture_output=True, text=True,
+                       timeout=1500)
+    out = r.stdout + r.stderr
+    print("     " + " | ".join(ln.strip() for ln in out.splitlines() if re.search(r"\d+ (passed|failed|flaky|skipped)", ln))[:300])
+    check(label, r.returncode == 0 and re.search(r"(\d+) passed", out) is not None
+          and not re.search(r"^\s*\d+ failed", out, re.M), out[-900:])
+
+
+class DemoShop:
+    """The T-018 Demo Shop on a free port, with known bugs, as staging (with: ... as base_url)."""
+    def __init__(self, bugs: str = "cart_total,checkout_500"):
+        self.bugs = bugs
+
+    def __enter__(self) -> str:
+        import socket
+        import time
+
+        import httpx
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        env = {**{k: v for k, v in os.environ.items() if k != "SHOP_COMMIT"}, "SHOP_BUGS": self.bugs}
+        self.proc = subprocess.Popen([PY, "-m", "uvicorn", "app:app", "--app-dir", str(ROOT / "staging" / "shop"),
+                                      "--port", str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(80):
+            try:
+                httpx.get(f"http://127.0.0.1:{port}/api/health", timeout=1)
+                break
+            except httpx.HTTPError:
+                time.sleep(0.5)
+        return f"http://localhost:{port}"  # localhost: the app refuses to run tests on an address that is not staging-like
+
+    def __exit__(self, *exc) -> None:
+        self.proc.kill()

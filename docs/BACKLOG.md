@@ -148,7 +148,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-046 | Run Now endpoint, button, ADK pause/resume (gate 1) | Arisha | Farheen | T-041, T-042 | DONE |
 | T-047 | Coverage gap detection | Farheen | Arisha | T-040 | DONE |
 | T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | DONE |
-| T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | TODO |
+| T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | DONE |
 | T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | IN REVIEW |
 | T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | TODO |
 

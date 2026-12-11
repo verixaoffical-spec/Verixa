@@ -400,3 +400,13 @@
   /* T-096: a test case or request name too long for one line wraps and the row grows, instead of being cut off */
   .cell.wrap{display:block;height:auto;min-height:38px;padding:9px 10px;line-height:1.4;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;}
   .grid td:has(> .cell.wrap){padding-top:5px;padding-bottom:5px;}
+
+  /* T-049 drafted tests (gate 2) */
+  .draft-code{display:flex;flex-direction:column;gap:6px;margin:8px 0;}
+  .draft-code textarea{width:100%;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);color:inherit;border:1px solid var(--hair);border-radius:9px;padding:10px 12px;resize:vertical;tab-size:2;}
+  .draft-code textarea:focus-visible{outline:2px solid hsl(var(--accent));outline-offset:1px;}
+  .draft-acts{flex-wrap:wrap;gap:8px;}
+  .draft-reject{display:inline-flex;gap:6px;align-items:center;}
+  .draft-reject input,.draft-pick input{background:var(--soft);border:1px solid var(--hair);border-radius:8px;color:inherit;padding:5px 9px;font-size:12.5px;width:170px;}
+  .draft-pick input{width:72px;}
+  .draft-gaps{margin:4px 0 12px;}
