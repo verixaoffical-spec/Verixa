@@ -180,6 +180,19 @@ export interface TicketItem {
   filed_by: string | null; filed_at: string | null; created_at: string | null;
 }
 
+// T-086 one pull request's way through the agents and the three gates
+export type StageState = 'done' | 'running' | 'waiting' | 'warn' | 'failed' | 'skipped' | 'pending';
+export interface WorkflowStage {
+  key: 'received' | 'analysis' | 'manager' | 'scored' | 'gate1' | 'test' | 'gate2' | 'report' | 'gate3' | 'jira';
+  agent: 'github' | 'analysis' | 'manager' | 'test' | 'report' | 'person' | 'jira'; label: string; state: StageState; detail: string;
+  retries?: number; keys?: string[]; label_value?: string | null; model?: string | null; bugs?: number; at?: string | null;
+}
+export interface Workflow {
+  pr_number: number; found: boolean; head_sha?: string; title?: string | null;
+  outcome: 'none' | 'running' | 'waiting_for_you' | 'done' | 'failed'; stages: WorkflowStage[];
+  steps: { at: string | null; event: string; stage: string; level: string; text: string }[];
+}
+
 // T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
 export interface TestResultItem {
   test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
@@ -247,6 +260,7 @@ export const api = {
     request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
   rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
   tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
+  workflow: (prNumber: number) => request<Workflow>(`/api/workflow?pr_number=${prNumber}`),
   approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
   fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
   rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),

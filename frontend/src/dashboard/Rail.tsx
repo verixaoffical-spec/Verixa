@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'profile';
 
 interface Props {
   view: View;
@@ -37,7 +37,7 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
         <ComingSoon label="Jira Sync" icon={icons.jiraSync} />
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}
-        <ComingSoon label="Agent Logs" icon={icons.agentLogs} />
+        {item('agents', 'Agent Workflow', icons.agentLogs)}
         {item('connect', 'Integrations', icons.integrations)}
       </nav>
       <AccountMenu account={account} unsavedChanges={unsavedChanges} onIntegrations={() => onView('connect')}

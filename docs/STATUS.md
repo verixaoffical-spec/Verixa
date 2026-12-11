@@ -124,6 +124,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | D5 Ticket schema and draft | WORKING | T-072 | 2026-12-12 | `python3 scripts/verify/run.py T-072` | agents/ticket.py, backend/ticket_service.py, /api/tickets; verified live on the Demo Shop's cart_total bug through the real runner; without provider keys the draft is evidence-only |
 | D5 Ticket approval and Jira filing (gate 3) | WORKING | T-074 | 2026-12-12 | `python3 scripts/verify/run.py T-074` | backend/tickets_api.py, frontend/src/dashboard/TicketsPanel.tsx (Test Runs > Tickets); nothing is filed without an approval; tests/e2e/tickets.spec.ts. The live filing on the team's Jira is T-073's manual check |
 | D5 Report Agent eval | WORKING | T-075 | 2026-12-12 | `python3 scripts/verify/run.py T-075` | tests/test_report_eval.py, 26/26; deterministic side only (checks and evidence-only tickets); a real model's root cause quality needs provider keys |
+| D5 Agent workflow visualization | WORKING | T-086 | 2026-12-12 | `python3 scripts/verify/run.py T-086` | backend/workflow_api.py, frontend/src/dashboard/AgentsView.tsx; drawn from recorded rows only |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
