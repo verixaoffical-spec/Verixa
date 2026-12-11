@@ -15,7 +15,7 @@ from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
 from .settings import settings
 from .run_store import evidence_path
-from . import test_service
+from . import coverage_gaps, test_service
 
 router = APIRouter(prefix="/api/runs")
 FINISHED = ("scored", "needs_human_review")  # an analysis that reached gate 1
@@ -73,6 +73,20 @@ def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = 
         where.append(Approval.pr_number == pr_number)
     rows = db.scalars(select(Approval).where(*where).order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
     return {"items": [test_service.summary(db, r) for r in rows]}
+
+
+@router.get("/gaps")
+def gaps(pr_number: int = Query(ge=1, le=10_000_000), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """T-047: the areas of this pull request's newest analysed change that no test in the Test Library covers."""
+    project = project_of(db, user)
+    if not project:
+        raise HTTPException(409, "Connect a repository first")
+    row = db.scalar(select(RiskAssessment).where(
+        RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
+        RiskAssessment.pr_number == pr_number).order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc()))
+    specs, collection = test_service.library(project.id)
+    report = coverage_gaps.detect(test_service.risk_of(row), specs, collection)
+    return {"pr_number": pr_number, "head_sha": row.head_sha if row else None, **report.model_dump(mode="json")}
 
 
 TEXT_KINDS = ("console", "network")

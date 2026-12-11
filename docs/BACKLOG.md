@@ -6,7 +6,7 @@ Dep = task that must be DONE **and verified** first. Claude Code blocks work on 
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
 **Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
 
-Last updated: 2026-12-10
+Last updated: 2026-12-12
 Weights used for the fairness check are in CONTRIBUTIONS.md.
 
 **2026-11-02 consolidation.** D1 (official_ui-main) and the completed part of D2 (multi-agents)
@@ -146,7 +146,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-044 | Failure classification (rules first, model for ambiguous) | Arisha | Farheen | T-041, T-026 | DONE |
 | T-045 | Timeout retry once | Arisha | | T-044 | DONE |
 | T-046 | Run Now endpoint, button, ADK pause/resume (gate 1) | Arisha | Farheen | T-041, T-042 | DONE |
-| T-047 | Coverage gap detection | Farheen | Arisha | T-040 | TODO |
+| T-047 | Coverage gap detection | Farheen | Arisha | T-040 | DONE |
 | T-048 | Draft Playwright/Postman tests + TS compile check | Farheen | Arisha | T-047 | TODO |
 | T-049 | Approve drafted tests: backend and UI (gate 2) | Farheen | Arisha | T-048 | TODO |
 | T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | IN REVIEW |

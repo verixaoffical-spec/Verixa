@@ -117,6 +117,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | Newman runner | NOT STARTED | |
 | Groq / OpenRouter / Gemini keys | BUILT, UNVERIFIED | Groq and OpenRouter keys are configured in `mid/.env` and a live Groq call succeeded. Free-tier limits still unchecked (INTEGRATIONS.md). Gemini deliberately unset |
 | GitHub / Atlassian OAuth apps | WORKING | GitHub OAuth App (T-014, manual PASS by Farheen 2026-11-21) and Jira Cloud project with API token (T-015, manual PASS 2026-11-14); Farheen tested both connections |
+| D3 Coverage gap detection | WORKING | T-047 | 2026-12-12 | `python3 scripts/verify/run.py T-047` | backend/coverage_gaps.py, rules only: a gap is an area selection would find no test for; GET /api/runs/gaps?pr_number=; shown in the Run Now steps; feeds T-048 drafting |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.

@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import evidence_bundle, run_store
+from . import coverage_gaps, draft_service, evidence_bundle, run_store
 from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import run_against_staging
@@ -93,6 +93,9 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         selection = select_tests(risk, specs, collection)
         trace("tests.selected", pr_id, approval_id=approval_id, mode=selection.mode.value,
               run=[c.name for c in selection.choices if c.run], skipped=[c.name for c in selection.choices if not c.run])
+        # T-047: what the change touches that no test covers, worked out on the whole library before selection trims it
+        gap_report = coverage_gaps.detect(risk, specs, collection)
+        trace("tests.gaps", pr_id, approval_id=approval_id, gaps=[g.area for g in gap_report.gaps], more=gap_report.more)
         specs = selection.specs(specs)
         if collection and not selection.runs_collection():
             collection = None
@@ -100,6 +103,7 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         step(approval_id, f"Run Now pressed for #{pr_number}: {len(specs)} spec file{'' if len(specs) == 1 else 's'}"
                           f"{' and a Postman collection' if collection else ''} to run on {base_url}")
         step(approval_id, selection.summary())
+        step(approval_id, gap_report.summary(), "warn" if gap_report.gaps else "info")
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:
@@ -125,6 +129,16 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
         bugs = sum(1 for r in runs for t in r.tests if t.classification and t.classification.value == "real_bug")
         step(approval_id, f"Results saved; {bugs} real bug{'' if bugs == 1 else 's'} sent to the Report Agent",
              "warn" if bugs else "ok")
+        if gap_report.gaps:  # T-048: a checked draft per gap, waiting for a person at gate 2
+            step(approval_id, f"Drafting tests for {len(gap_report.gaps)} coverage gap(s)")
+            try:
+                _, drafted = await draft_service.draft_pr(project_id, repo, pr_number)
+                ok = sum(1 for d in drafted if d.compiled)
+                step(approval_id, f"Drafted {len(drafted)} test(s), {ok} compiled; they wait for your approval (gate 2)",
+                     "ok" if ok == len(drafted) else "warn")
+            except Exception as exc:  # drafting never costs the run its results
+                log.warning("drafting for %s failed: %s", pr_id, type(exc).__name__)
+                step(approval_id, f"Drafting tests stopped: {mask(type(exc).__name__)}", "warn")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
         state = "failed" if refused and len(refused) == len(runs) else "results_ready"
