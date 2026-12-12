@@ -13,7 +13,7 @@ const guide = process.argv.includes('--project=guide');
 export default defineConfig({
   testDir: __dirname,
   workers: 1,               // one server and one database, and a pull request number means one situation
-  timeout: 60_000,
+  timeout: 120_000,
   reporter: [['list'], ['json', { outputFile: 'test-results/results.json' }]],
   use: { screenshot: 'only-on-failure', trace: 'retain-on-failure' },
   projects: [

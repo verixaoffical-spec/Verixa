@@ -72,7 +72,8 @@ def e2e(project: str, label: str, env: dict | None = None) -> None:
     out = r.stdout + r.stderr
     print("     " + " | ".join(ln.strip() for ln in out.splitlines() if re.search(r"\d+ (passed|failed|flaky|skipped)", ln))[:300])
     check(label, r.returncode == 0 and re.search(r"(\d+) passed", out) is not None
-          and not re.search(r"^\s*\d+ failed", out, re.M), out[-900:])
+          and not re.search(r"^\s*\d+ failed", out, re.M),
+          out[max(out.find("Error:"), 0):][:1500] + "\n" + out[-300:])  # what failed, not only that it did
 
 
 class DemoShop:

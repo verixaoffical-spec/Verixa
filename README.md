@@ -8,7 +8,7 @@ SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Superv
 
 ## Status at a glance (2026-12-12)
 
-**63 of 72 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+**65 of 74 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
 `scripts/verify/run.py`. The 9 tasks left all need a person (see "What is left").
 
 ### What is done
@@ -28,6 +28,8 @@ SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Superv
 | Report Agent | Root cause with log citations; one ticket draft per real bug with expected and actual values | T-071, T-072, T-075 |
 | Gate 3: ticket + Jira filing | A ticket is filed to Jira only after approval. If Jira fails, the approval is kept and "Try filing again" works, with no double filing | T-074 |
 | Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
+| Guide for new users | The Verixa logo as an AI agent walks a first visit through every page, step by step. Shown once per page and account, also after logging out; click the character in the corner to see it again | T-077 |
+| Test Runs tables | Outcome bar, pass rate, outcome filter and expected-against-received for a failed test | T-078 |
 | Dashboard | Overview analytics from saved data, premium risk screens, live agent views, branches, results, tickets | T-084, T-089 |
 | Staging apps | Demo Shop (port 8030) and Fernway startup app (port 8040) with switchable known bugs, for real test runs | T-018, T-087 |
 | Website | Landing, privacy and terms pages tuned for production: self-hosted fonts, gzip, long caching for hashed files, WebP images, strict security headers, SEO (meta, Open Graph, JSON-LD, sitemap, robots.txt), and GEO for AI assistants (FAQ readable without JavaScript, FAQ structured data, `llms.txt`) | web delivery |
@@ -66,7 +68,7 @@ T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
 cp .env.example .env            # fill the values, never commit .env
 python -m venv .venv
 .venv/Scripts/pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/pip
-alembic upgrade head
+alembic upgrade head                                  # again after every update, for new tables
 cd frontend && npm ci && npm run build && cd ..
 .venv/Scripts/python -m uvicorn backend.main:app --port 8000
 ```

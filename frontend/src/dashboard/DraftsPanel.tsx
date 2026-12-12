@@ -157,7 +157,7 @@ export default function DraftsPanel({ prs, hidden }: { prs: number[]; hidden: bo
                         onClick={() => setOpen(isOpen ? null : d.id)}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(isOpen ? null : d.id); } }}>
                       <td><div className="rpr-title">{d.area}</div><div className="rpr-meta">{d.kind === 'ui' ? d.name : 'request in “Verixa drafts”'}</div></td>
-                      <td className="muted">{d.kind === 'ui' ? 'UI' : 'API'}</td>
+                      <td><span className="tr-kind">{d.kind === 'ui' ? 'UI' : 'API'}</span></td>
                       <td><span className={'rbadge ' + PRIORITY[d.priority]}><i></i>{d.priority}</span></td>
                       <td className="muted">{d.compiled ? 'Compiles' : 'Does not compile'} · {d.source === 'model' ? 'model' : 'template'}</td>
                       <td className="ract"><span className={'rstate ' + STATE_CLS[d.state]}>{STATE[d.state]}</span></td>
