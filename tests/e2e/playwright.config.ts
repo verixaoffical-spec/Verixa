@@ -30,7 +30,7 @@ export default defineConfig({
     { name: 'trace', testMatch: 'trace_viewer.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'runnow', testMatch: 'run_now.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'drafts', testMatch: 'drafts.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
-    { name: 'agents', testMatch: 'agents.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'workflow', testMatch: 'agent_workflow.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'tickets', testMatch: 'tickets.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'analytics', testMatch: 'analytics.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'library', testMatch: 'library.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
