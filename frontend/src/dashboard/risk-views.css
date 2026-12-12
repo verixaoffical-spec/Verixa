@@ -92,6 +92,17 @@
 .step .n{font-size:12.5px;font-weight:500;}
 .step .t{font:11px 'JetBrains Mono',monospace;color:hsl(var(--muted-foreground));}
 .step.w .n{color:hsl(var(--muted-foreground));}
+/* T-083: skipped or not run (grey dash), went wrong (red cross with its message) */
+.step.n .b{background:hsl(var(--foreground)/.08);border-color:hsl(var(--foreground)/.22);}
+.step.n .b svg{stroke:hsl(var(--muted-foreground));}
+.step.n .n{color:hsl(var(--muted-foreground));}
+/* a skipped stage (e.g. no defect history) is not on the path: no line into it or out of it */
+.step.n::before,.step.n + .step::before{display:none;}
+.step.x .b{background:var(--g-high);border-color:var(--g-high);}
+.step.x .b svg{stroke:#fff;}
+.step.x::before{background:var(--g-high);}
+.step .e{max-width:100%;font-size:11px;line-height:1.35;color:#f07575;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+:root[data-theme="light"] .step .e{color:#b42323;}
 /* T-099: the defect history result, a small chip under the stage's own status */
 .step .h{font-size:11px;font-weight:500;max-width:100%;overflow-wrap:anywhere;padding:2px 8px;border-radius:999px;line-height:1.4;border:1px solid hsl(var(--foreground)/.12);background:hsl(var(--foreground)/.05);color:hsl(var(--muted-foreground));}
 .step .h.found{color:var(--g-med);border-color:currentColor;background:transparent;}
@@ -143,3 +154,39 @@
 @media (max-width:1100px){.livegrid,.inspect,.liveres{grid-template-columns:1fr;}.livegrid > .rchart.flush:first-child .console{height:auto;max-height:420px;}}
 @media (max-width:760px){.vp{height:480px;}.stepper{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px;}.step:nth-child(5)::before{display:none;}.rg-select,.rg-find{max-width:100%;flex:1 1 100%;}}
 @media (prefers-reduced-motion:reduce){.e-imp.hi,.spin,.cursor,.step.c .b::after,.rlive .pill i.dot.busy{animation:none;}}
+
+/* T-046 Run Now (gate 1) under an analysed pull request */
+.runnow,.reanalyze{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.runnow-status,.reanalyze-status{color:var(--muted,#667);font-size:13px;}
+
+/* T-062 Test Runs evidence: logs and screenshots inside the shared detail panel */
+.ev-log{margin:0;max-height:320px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--hair);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}
+.ev-error{color:var(--bad);}
+.ev-shot{max-width:100%;max-height:360px;border-radius:10px;border:1px solid var(--hair);}
+.ev-block summary{cursor:pointer;font-size:13px;margin-bottom:8px;}
+
+/* T-084 Overview analytics */
+.an{display:grid;gap:14px;}
+.an-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.an-head .rcard-title{margin:0;}
+.an-head select,.an-tools select{margin-left:auto;font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid var(--hair);background:hsl(var(--background));color:inherit;}
+.an-tools{display:flex;gap:8px;margin-left:auto;}
+.an-tools select{margin-left:0;}
+.an-list,.an-lead{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.an-row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,14rem) 1fr auto;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;}
+.an-row:hover,.an-row.on{background:hsl(var(--foreground)/.04);}
+.an-row:focus-visible{outline:2px solid hsl(var(--ring,var(--foreground)));outline-offset:1px;}
+.an-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.an-num{font-variant-numeric:tabular-nums;font-weight:600;}
+.an-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:hsl(var(--foreground)/.05);}
+.an-bar span{background:var(--c);}
+.an-prs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 8px;}
+.an-trend{display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:6px;}
+.an-col{flex:1;min-width:3px;height:100%;display:flex;flex-direction:column-reverse;justify-content:flex-start;position:relative;}
+.an-col i{display:block;background:var(--c);border-radius:2px 2px 0 0;}
+.an-scores{gap:8px;height:110px;padding-bottom:18px;}
+.an-scores .an-col b{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:500;color:hsl(var(--muted-foreground));}
+.an-lead .an-row{grid-template-columns:minmax(0,1fr) auto auto;}
+@media (max-width:640px){.an-row{grid-template-columns:minmax(0,8rem) 1fr auto;}}
+.an-kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}.an-kv div{display:grid;gap:2px;}
+.an-groups .an-num{display:flex;gap:8px;}.an-groups .an-num span{display:inline-flex;align-items:center;gap:3px;}

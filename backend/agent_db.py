@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from .db import Project, engine, now
+from .db import Project, User, engine, now
 
 # How far a pull request has got. `scored` and `needs_human_review` are terminal and come straight
 # from the Analysis Manager's own verdict; `failed` means the agent could not run at all.
@@ -159,6 +159,147 @@ class PullRequest(AgentBase):
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     listed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # last seen in GitHub's list; staleness
 
+class Approval(AgentBase):
+    """T-046: the audit of the three human gates (run, tests, ticket): who approved what, for which pull request and
+    commit, and when. Gate 1 writes one row per Run Now press, before anything runs; its test runs point back at it."""
+    __tablename__ = "approvals"
+    __table_args__ = (Index("ix_approvals_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    gate: Mapped[str] = mapped_column(String(10))            # run, tests, ticket
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))  # the audit outlives the account
+    state: Mapped[str] = mapped_column(String(20), default="running")  # gate 1: running, results_ready, failed
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TestRun(AgentBase):
+    """T-061: one Playwright or Newman run (backend/playwright_runner.py, backend/newman_runner.py). The evidence files
+    stay on disk in evidence_dir; only their paths are in the database (CLAUDE.md)."""
+    __tablename__ = "test_runs"
+    __test__ = False  # not a test class, for pytest
+    __table_args__ = (Index("ix_test_runs_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(64), unique=True)  # the runner's run id, also the evidence folder name
+    project_id: Mapped[int | None] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str | None] = mapped_column(String(200))
+    pr_number: Mapped[int | None]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(20))            # playwright or newman
+    environment: Mapped[str] = mapped_column(String(32))
+    base_url: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20))          # completed, refused, timed_out, error
+    reason: Mapped[str | None] = mapped_column(Text)
+    deployment: Mapped[str | None] = mapped_column(String(20))
+    staging_commit: Mapped[str | None] = mapped_column(String(64))
+    evidence_dir: Mapped[str] = mapped_column(String(500))   # relative to data/evidence when inside it
+    triggered_by: Mapped[int | None]                          # users.id of who pressed Run Now (gate 1), None for scripts
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="CASCADE", name="fk_test_runs_approval_id"), index=True)  # T-046
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class TestResultRow(AgentBase):
+    """T-061: one test (Playwright) or request (Newman) of a run, with its classification (T-043, T-044, T-045)."""
+    __tablename__ = "test_results"
+    __test__ = False
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey(TestRun.__table__.c.id, ondelete="CASCADE"), index=True)
+    test_id: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(500))
+    file: Mapped[str] = mapped_column(String(300))
+    line: Mapped[int]
+    status: Mapped[str] = mapped_column(String(20))
+    classification: Mapped[str | None] = mapped_column(String(24))  # real_bug, timeout, deployment_pending
+    note: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(default=1)
+    duration_ms: Mapped[int] = mapped_column(default=0)
+
+
+class EvidenceRow(AgentBase):
+    """T-061: one evidence file of a result. path is relative to the run's evidence_dir. redacted is set when a copy with
+    secrets removed is made for a model or a ticket (T-064, T-070): console and network logs of a real bug get one beside
+    the raw file, evidence_bundle.redacted_copy(<file>) = <file>.redacted; the file at path stays the raw capture."""
+    __tablename__ = "evidence"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    result_id: Mapped[int] = mapped_column(ForeignKey(TestResultRow.__table__.c.id, ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))   # screenshot, trace, console, network
+    path: Mapped[str] = mapped_column(String(500))
+    redacted: Mapped[bool] = mapped_column(default=False)
+
+
+class TestDraft(AgentBase):
+    """T-048: a test the Test Agent drafted for a coverage gap (T-047) of one analysed commit, checked before anyone
+    sees it (backend/test_drafts.py: TypeScript compiled, or the Postman request validated). It joins the Test Library
+    only when a person approves it at gate 2 (T-049), which records the approval and the version they approved."""
+    __tablename__ = "test_drafts"
+    __test__ = False
+    __table_args__ = (Index("ix_test_drafts_pr", "project_id", "pr_number", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    area: Mapped[str] = mapped_column(String(200))            # the gap, as the analysis named it
+    kind: Mapped[str] = mapped_column(String(10))             # ui (Playwright spec) or api (Postman request)
+    priority: Mapped[str] = mapped_column(String(10))         # high, medium, low (from the risk label)
+    name: Mapped[str] = mapped_column(String(255))            # the file name it would have in the Test Library
+    content: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10))           # model or template
+    model: Mapped[str | None] = mapped_column(String(120))
+    compiled: Mapped[bool]
+    errors: Mapped[str | None] = mapped_column(Text)          # JSON list, the checks that failed
+    reason: Mapped[str | None] = mapped_column(Text)          # why it is a gap
+    state: Mapped[str] = mapped_column(String(12), default="pending")  # pending, approved, rejected
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 2
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # the reviewer's reason for a rejection
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Ticket(AgentBase):
+    """T-072: the Jira ticket draft for one real bug of a saved run (agents/ticket.py), with the Report Agent's root
+    cause when it had one. Filed only after a person approves it at gate 3 (T-074); jira_key is stored then (T-073)."""
+    __tablename__ = "tickets"
+    __table_args__ = (UniqueConstraint("run_id", "test_id", name="uq_tickets_run_test"),
+                      Index("ix_tickets_pr", "project_id", "pr_number", "created_at"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    pr_number: Mapped[int | None]
+    head_sha: Mapped[str | None] = mapped_column(String(64))
+    run_id: Mapped[int] = mapped_column(ForeignKey(TestRun.__table__.c.id, ondelete="CASCADE"), index=True)
+    test_id: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(255))
+    severity: Mapped[str] = mapped_column(String(10))
+    basis: Mapped[str] = mapped_column(String(24))           # agent_approved, needs_human_review, evidence_only
+    draft: Mapped[str] = mapped_column(Text)                  # the TicketDraft as JSON
+    model: Mapped[str | None] = mapped_column(String(120))
+    state: Mapped[str] = mapped_column(String(12), default="draft")  # draft, rejected, approved, filed
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey(Approval.__table__.c.id, ondelete="SET NULL"))  # gate 3
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)            # a rejection's reason, or the last filing error
+    jira_key: Mapped[str | None] = mapped_column(String(40))
+    jira_url: Mapped[str | None] = mapped_column(String(500))
+    filed_by: Mapped[str | None] = mapped_column(String(20))  # atlassian or api_token
+    filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)
@@ -171,7 +312,7 @@ def init_agent_db() -> None:
 def agent_tables() -> list[str]:
     """The agent-owned tables that exist right now. scripts/check_database.py uses this."""
     present = set(inspect(engine).get_table_names())
-    return [t for t in ("risk_assessments", "test_runs", "test_results", "test_drafts") if t in present]
+    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts", "tickets") if t in present]
 
 
 def _load(raw: str | None, fallback):

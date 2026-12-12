@@ -25,9 +25,9 @@ from unittest import mock
 from sqlalchemy import select
 
 from agents.risk_rules import assess
-from backend.agent_db import AgentBase, RiskAssessment, init_agent_db
+from backend.agent_db import RiskAssessment
 from backend.analysis_service import AgentUnavailable
-from backend.db import Base, Project, SessionLocal, engine
+from backend.db import Base, Project, SessionLocal
 from backend.settings import settings
 
 from .test_crud import CrudTestCase, count, row
@@ -86,11 +86,7 @@ def approved_result(pr_id: str, facts: dict) -> dict:
 
 class AnalysisTestCase(CrudTestCase):
     def setUp(self):
-        # risk_assessments points at projects, so it is dropped before the app tables and
-        # recreated after them.
-        AgentBase.metadata.drop_all(engine)
-        super().setUp()           # drops and recreates the five app tables
-        init_agent_db()
+        super().setUp()           # drops and recreates the app and agent tables
 
         # The only fakes: the three calls that would reach github.com.
         self.fetch_pr = mock.patch("agents.analysis.fetch_pr", return_value=(PR_INFO, PR_FILES)).start()
@@ -378,6 +374,28 @@ class AnalysisApiTests(AnalysisTestCase):
         for bad in ({"pr_number": 0}, {"pr_number": -3}, {"pr_number": "abc"}, {}):
             self.assertEqual(self.client.post("/api/analysis/analyse", json=bad).status_code, 422, bad)
 
+    def test_a_second_analysis_of_the_same_pull_request_waits_its_turn(self):
+        # T-085: while #4 is being analysed, another request for #4 is refused; #5 and a later #4 are not
+        from backend import analysis_api
+        user = self.connected_user(repo=REPO)
+        with SessionLocal() as db:
+            project_id = db.scalar(select(Project.id).where(Project.user_id == user))
+        analysis_api._analysing.add((project_id, 4))
+        try:
+            res = self.client.post("/api/analysis/analyse", json={"pr_number": 4})
+            self.assertEqual(res.status_code, 409)
+            self.assertIn("already being analysed", res.json()["detail"])
+            self.assertEqual(count(RiskAssessment), 0)
+            with self.fake_manager():
+                self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 5}).status_code, 200)
+        finally:
+            analysis_api._analysing.discard((project_id, 4))
+        with self.fake_manager():
+            self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 4}).status_code, 200)
+        self.fetch_pr.side_effect = RuntimeError("404 Not Found")
+        self.assertEqual(self.client.post("/api/analysis/analyse", json={"pr_number": 6}).status_code, 502)
+        self.assertNotIn((project_id, 6), analysis_api._analysing)  # a failure frees the pull request too
+
     def test_the_agent_being_unavailable_is_a_503_not_a_crash(self):
         self.connected_user(repo=REPO)
         with mock.patch("backend.analysis_service._load_runner",
@@ -418,9 +436,10 @@ class ScopeTests(unittest.TestCase):
 
         import agents
         names = {p.stem for p in pathlib.Path(agents.__file__).parent.glob("*.py")}
-        # "hello" is the ADK skeleton's smoke agent (T-016); "risk_questions" is the yes/no vote of T-034. Neither is Test Agent code
-        self.assertEqual(names, {"__init__", "analysis", "events", "github_client", "hello", "llm",
-                                 "manager", "models", "redact", "risk_questions", "risk_rules", "runner", "trace"})
+        # "hello" is the ADK skeleton's smoke agent (T-016); "risk_questions" is the yes/no vote of T-034; "code_impact" and
+        # "impact_review" are the Analysis Agent's code-impact evidence and impact vote (T-088); "judgment" is the Manager's judgment check (T-039); "report" is the Report Agent (T-071); "ticket" is its ticket drafts (T-072). None is Test Agent code
+        self.assertEqual(names, {"__init__", "analysis", "code_impact", "events", "github_client", "hello", "impact_review",
+                                 "judgment", "llm", "manager", "models", "redact", "report", "risk_questions", "risk_rules", "runner", "ticket", "trace"})
         for absent in ("steps", "runners", "selector", "classifier", "drafter", "store", "test_phase"):
             self.assertNotIn(absent, names, f"{absent} belongs to the Test Agent, not this scope")
 

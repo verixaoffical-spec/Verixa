@@ -15,6 +15,13 @@ const SECRET = 'e2e-only-webhook-secret-0123456789';
 let page: Page;
 let problems: string[] = [];
 
+
+// T-083: a run's steps are on the Pull Requests page: the processing view while it runs, then the finished-run list
+async function stepsOf(page: Page, pr: number) {
+  await page.locator('.rnav').getByRole('tab', { name: 'Pull Requests', exact: true }).click();
+  return page.getByRole('tabpanel', { name: 'Pull Requests' }).locator('.proc, .live-run').filter({ hasText: `#${pr}` });
+}
+
 test.beforeEach(async ({ browser, baseURL }) => {
   problems = [];
   ({ page, problems } = await signIn(browser, DEMO, baseURL!));
@@ -116,12 +123,10 @@ test.describe('showing what the agents saved', () => {
   });
 });
 
-test.describe('running the agents from the Analyse now box', () => {
-  test('only whole numbers can be entered', async () => {
-    const box = page.getByLabel('Pull request number');
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeDisabled();
-    await box.pressSequentially('abc-1.5e');
-    await expect(box).toHaveValue('15');
+test.describe('running the agents with Re-Analyze on the Pull Requests board (T-085)', () => {
+  test('the Overview has no Analyse box any more', async () => {
+    await expect(page.getByLabel('Pull request number')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Analyse now' })).toHaveCount(0);
   });
 
   test('AT-09 a good answer is approved and shown', async () => {
@@ -132,7 +137,6 @@ test.describe('running the agents from the Analyse now box', () => {
     await expect(detail.getByText('createCharge charges a card once')).toBeVisible();
     await expect(detail.getByText('explained by fake/one')).toBeVisible();
     await expect(rowOf(page, 101).locator('.rstate')).toHaveText('Scored');
-    await expect(page.getByLabel('Pull request number')).toHaveValue('');
   });
 
   test('AT-25 a documentation typo is Low, from the rules', async () => {
@@ -142,11 +146,14 @@ test.describe('running the agents from the Analyse now box', () => {
   });
 
   test('the screen shows it is working, and blocks a second click', async () => {
-    await analyse(page, 112);
-    await expect(page.getByRole('button', { name: 'Analysing…' })).toBeDisabled();
-    await expect(page.getByText('The agent is reading the diff')).toBeVisible();
+    await analyse(page, 112, true);
+    const button = page.getByRole('button', { name: 'Re-Analyze pull request 112', exact: true });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText('Analysing…');
+    await expect(page.getByText('The agents are reading the diff and scoring it again.')).toBeVisible();
     await expect(page.getByText('#112 scored High')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeDisabled();
+    await expect(button).toBeEnabled({ timeout: 10_000 });
+    await expect(button).toHaveText('Re-Analyze');
   });
 
   test('AT-11 three bad answers need a person: the label stays and no explanation is shown', async () => {
@@ -163,12 +170,14 @@ test.describe('running the agents from the Analyse now box', () => {
     await analyse(page, 104);
     await expect(page.getByText('#104 scored High')).toBeVisible({ timeout: 20_000 });
     await expect(detailOf(page, 104).getByText('2 manager attempts')).toBeVisible();
-    // The same run, step by step, as the WebSocket pushed it
-    const run = page.locator('.live-run', { hasText: 'PR #104' });
+    // The same run, step by step, as the WebSocket pushed it (T-083: on the Pull Requests page, not the Overview)
+    await expect(page.getByRole('tabpanel', { name: 'Overview' }).locator('.live-run')).toHaveCount(0);
+    const run = await stepsOf(page, 104);
     await expect(run).toContainText('Manager agent rejected the output (attempt 1 of 3)');
     await expect(run).toContainText('Analysis agent is doing the work again (attempt 2 of 3)');
     await expect(run).toContainText('Manager agent verified the output');
     await expect(run).toContainText('Manager agent approved the result: High risk');
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
   });
 
   test('AT-21 a model that never answers: the next model takes over', async () => {
@@ -208,10 +217,10 @@ test.describe('running the agents from the Analyse now box', () => {
   });
 
   test('AT-18 a pull request GitHub cannot serve gives a message and no row', async () => {
-    await analyse(page, 109);
-    await expect(page.getByText('404 Not Found', { exact: false })).toBeVisible({ timeout: 20_000 });
+    await analyse(page, 109, true);
+    await expect(page.getByRole('tabpanel', { name: 'Pull Requests' }).getByRole('alert').filter({ hasText: '404 Not Found' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Re-Analyze pull request 109', exact: true })).toBeEnabled();
     await expect(rowOf(page, 109)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Analyse now' })).toBeEnabled();
   });
 
   test('AT-22 blocked history lookups are shown as unknown, not as a clean history', async () => {
@@ -270,14 +279,15 @@ test.describe('pull requests arriving by webhook', () => {
     await expect(page.locator('.chip', { hasText: 'Live updates on' })).toBeVisible({ timeout: 15_000 });
     const { body, headers } = delivery(204, '00000cc' + 'a'.repeat(33));
     expect((await page.request.post('/webhooks/github', { data: body, headers })).status()).toBe(202);
-    const run = page.locator('.live-run', { hasText: 'PR #204' });
+    const run = await stepsOf(page, 204);  // while it runs: the processing view; once finished: the run list
     for (const step of ['New pull request received from GitHub', 'Manager agent started', 'Analysis agent is reading the changes',
                         'Risk rules scored it High', 'Analysis agent is asking the AI model', 'Manager agent verified the output',
                         'Manager agent approved the result: High risk', 'Result saved']) {
       await expect(run).toContainText(step, { timeout: 20_000 });
     }
-    await expect(run.locator('.live-status')).toHaveText('Finished');
+    await expect(page.getByRole('tabpanel', { name: 'Pull Requests' }).locator('.live-run', { hasText: 'PR #204' }).locator('.live-status')).toHaveText('Finished');
     // The list refreshes by itself when the run ends, with no click on Refresh
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
     await expect(rowOf(page, 204).locator('.rstate')).toHaveText('Scored');
   });
 
@@ -287,8 +297,10 @@ test.describe('pull requests arriving by webhook', () => {
     await expect(other.page.locator('.chip', { hasText: 'Live updates on' })).toBeVisible({ timeout: 15_000 });
     const { body, headers } = delivery(205, '00000cd' + 'a'.repeat(33));
     await page.request.post('/webhooks/github', { data: body, headers });
-    await expect(page.locator('.live-run', { hasText: 'PR #205' })).toContainText('Result saved', { timeout: 20_000 });
-    await expect(other.page.locator('.live-run')).toHaveCount(0);
+    await expect(await stepsOf(page, 205)).toContainText('Result saved', { timeout: 20_000 });
+    await page.locator('.rnav').getByRole('tab', { name: 'Overview', exact: true }).click();
+    await other.page.locator('.rnav').getByRole('tab', { name: 'Pull Requests', exact: true }).click();
+    await expect(other.page.locator('.live-run, .proc')).toHaveCount(0);
     expect(other.problems).toEqual([]);
   });
 

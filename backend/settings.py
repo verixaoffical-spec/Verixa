@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = ""
 
+    # T-046: where Run Now runs the Test Library. Empty means Run Now is off. Must look like staging (not production).
+    staging_base_url: str = ""
+
+    # T-073: the Jira fallback (one site, an email and an API token) for when no account has Jira linked. Empty is off
+    jira_base_url: str = ""
+    jira_email: str = ""
+    jira_api_token: str = ""
+
     github_client_id: str
     github_client_secret: str
     atlassian_client_id: str

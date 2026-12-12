@@ -1,8 +1,93 @@
 # Verixa
 
-An agentic AI quality engineer. Watches a GitHub PR, scores risk, runs relevant Playwright and Newman tests on staging, collects evidence, and drafts a Jira ticket a human approves.
+An agentic AI QA engineer. Verixa watches a GitHub pull request, scores its risk, runs the right Playwright and
+Newman tests on staging, drafts tests for code nothing covers, collects evidence, and drafts a Jira ticket for each
+real bug. A human approves every step that matters.
 
 SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Supervisor: Asim Riaz.
+
+## Status at a glance (2026-12-12)
+
+**63 of 72 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+`scripts/verify/run.py`. The 9 tasks left all need a person (see "What is left").
+
+### What is done
+| Area | What works | Tasks |
+|---|---|---|
+| Platform | FastAPI backend, Neon PostgreSQL + pgvector, Alembic migrations, ADK agent sessions stored in Postgres, CI (ruff, mypy, unit tests, frontend build) | T-010..T-019 |
+| Sign-in and connections | Sign up, email verification, login, 2FA, password reset, one login for GitHub + Jira, automatic webhook setup, signed webhook receiver | T-020..T-022 |
+| Test Library | Upload Playwright specs and Postman collections with live preview, parsed and stored; LLM router with fallback and logging of every model call | T-023..T-026 |
+| Analysis + Manager Agents | Fetch the PR diff, score risk (rules, defect history, new-module size, code-impact checks, majority vote of 3), list test areas. The Manager validates, retries at most 3 times, and sends disagreements to a human | T-030..T-036, T-038, T-039, T-083, T-088 |
+| Pull Requests page | PR list, risk, reasoning, file graph, Re-Analyze (unchanged in this round) | T-036, T-085 |
+| Gate 1: Run Now | Nothing runs until a person presses Run Now (ADK pause/resume) | T-046 |
+| Test Agent | Picks relevant Playwright and Newman tests, runs them on staging (timeout retry once), and sorts each failure: bug, flaky, environment, or `deployment_pending`, which is never a failure | T-040..T-045 |
+| Evidence | Screenshots, traces, console and network logs stored on disk, Results screen, Playwright Trace Viewer, evidence bundles for the Report Agent | T-060..T-064 |
+| Secret redaction | Keys, tokens, passwords, webhook URLs, card numbers and tricks against them are removed before any model call or ticket | T-070, T-076 |
+| Coverage gaps + drafted tests | Finds changed code no test covers and drafts a test for it. Every draft is compiled before anyone sees it | T-047, T-048, T-051 |
+| Gate 2: drafted tests | A draft enters the Test Library only after a person approves it | T-049 |
+| Report Agent | Root cause with log citations; one ticket draft per real bug with expected and actual values | T-071, T-072, T-075 |
+| Gate 3: ticket + Jira filing | A ticket is filed to Jira only after approval. If Jira fails, the approval is kept and "Try filing again" works, with no double filing | T-074 |
+| Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
+| Dashboard | Overview analytics from saved data, premium risk screens, live agent views, branches, results, tickets | T-084, T-089 |
+| Staging apps | Demo Shop (port 8030) and Fernway startup app (port 8040) with switchable known bugs, for real test runs | T-018, T-087 |
+| Website | Landing, privacy and terms pages tuned for production: self-hosted fonts, gzip, long caching for hashed files, WebP images, strict security headers, SEO (meta, Open Graph, JSON-LD, sitemap, robots.txt), and GEO for AI assistants (FAQ readable without JavaScript, FAQ structured data, `llms.txt`) | web delivery |
+
+Eval results: drafted tests 96% (25 cases), Report Agent 26/26.
+Lighthouse on the landing page, one local run on 2026-12-12: performance 95 on mobile and 98 on desktop (earlier runs on
+the same computer were lower, so expect some spread); accessibility, best practices and SEO all 100.
+
+### What is left
+These tasks cannot be done by code alone. The project rules say a person must do them.
+
+| Task | What is needed | Who |
+|---|---|---|
+| T-037 | Review the labels of the Analysis eval set (code and cases are in, IN REVIEW) | Farheen |
+| T-050 | Review the labels of the Test Agent eval set (IN REVIEW) | Farheen |
+| T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
+| T-080 | End-to-end test of the full loop, once the three above are DONE | Both |
+| T-081 | Documentation and thesis draft (after T-080) | Both |
+| T-082 | Demo script and rehearsal (after T-080) | Both |
+| T-090 | Final model choice per agent from the eval results (needs provider keys) | Farheen |
+| T-091 | Align proposal section 5.2 with the chosen models | Farheen |
+| T-092 | Confirm the three gates with the supervisor | Both |
+
+FYP-2 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
+T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
+
+### Before going live
+- Set `PUBLIC_URL` in `.env` to the real https address. The sitemap, canonical links, social previews and HSTS use it.
+- Set a strong `SECRET_KEY` (the app refuses a weak one) and `TOTP_ENCRYPTION_KEY`.
+- Fill `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` to file tickets, and at least one of `GROQ_API_KEY`,
+  `OPENROUTER_API_KEY`, `GEMINI_API_KEY` for model-written explanations (the agents work rules-first without them).
+- Build the frontend (`cd frontend && npm ci && npm run build`); the backend serves the build.
+
+## Quick start
+```bash
+cp .env.example .env            # fill the values, never commit .env
+python -m venv .venv
+.venv/Scripts/pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/pip
+alembic upgrade head
+cd frontend && npm ci && npm run build && cd ..
+.venv/Scripts/python -m uvicorn backend.main:app --port 8000
+```
+Open http://localhost:8000. On Windows, `start.bat` starts the app and the staging apps. Full steps: `docs/SETUP.md`.
+
+## Checks
+```bash
+ruff check . && mypy
+python -m unittest discover -s tests -t .
+cd frontend && npm run typecheck && npm run build
+cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test --project=<name>
+python scripts/verify/run.py T-xxx      # the proof for one task
+```
+
+## Hard rules the product keeps
+- Three human gates: Run Now, drafted tests, ticket.
+- The Manager retries at most 3 times.
+- `deployment_pending` is never reported as a failure.
+- Secrets are stripped before any model call or ticket.
+- Every ticket claim cites a log line.
+- Model names live only in `backend/llm/config.yaml`.
 
 ## Where things are
 | Need | File |
@@ -11,10 +96,9 @@ SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Superv
 | What is left to do | docs/BACKLOG.md |
 | Who owns what | docs/CONTRIBUTIONS.md |
 | Proof a task works | docs/VERIFICATION.md |
-| Current version (v1.0 = FYP-1 done) | docs/VERSIONS.md, run /version |
+| Latest session notes | docs/sessions/2026-12-12.md |
+| Security | docs/SECURITY.md |
+| Testing and evals | docs/TESTING.md |
 | Set up your machine | docs/SETUP.md |
 | How we use git and Claude Code | CONTRIBUTING.md |
 | Why we chose X | docs/DECISIONS.md |
-
-## Quick start
-See docs/SETUP.md.

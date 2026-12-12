@@ -41,6 +41,17 @@ export interface ConnectResult {
 // One assessment, exactly as backend/agent_db.py writes it. Every field comes from the Analysis
 // Agent: the label and score from its rules, the reasoning and test areas from its model call.
 export type RiskLabel = 'Low' | 'Medium' | 'High';
+// T-084 /api/analysis/overview
+export interface OverviewGroup { name: string; High: number; Medium: number; Low: number; total: number; prs: number[] }
+export interface Overview {
+  days: number;
+  trend: { day: string; High: number; Medium: number; Low: number }[];
+  developers: OverviewGroup[]; modules: OverviewGroup[]; files: OverviewGroup[];
+  scores: { score: number; count: number }[];
+  status: Partial<Record<'total' | 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed', number>>
+    & { success_rate?: number | null; median_seconds?: number | null };
+  leaderboard: { id: number; pr_number: number; title: string | null; author: string | null; score: number | null; module: string | null }[];
+}
 export type RiskState = 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed';
 
 export interface Assessment {
@@ -127,6 +138,74 @@ export class ApiError extends Error {
   }
 }
 
+export interface TestRunSummary {
+  approval_id: number;
+  pr_number: number;
+  head_sha: string | null;
+  state: 'running' | 'results_ready' | 'failed' | 'interrupted';
+  note: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  counts: { passed: number; failed: number; skipped: number; deployment_pending: number; real_bug: number };
+  runs: { run_id: string; kind: string; status: string; reason: string | null; deployment: string | null; results: TestResultItem[] }[];
+  steps: { at: string; text: string; level: 'info' | 'ok' | 'warn' | 'error' }[];
+}
+
+// T-047 coverage gaps and T-048/T-049 drafted tests (gate 2)
+export interface Gap { area: string; source: 'module' | 'test_area'; kind: 'ui' | 'api'; priority: 'high' | 'medium' | 'low'; words: string[]; reason: string }
+export interface GapReport {
+  state: 'checked' | 'no_analysis'; reason: string; gaps: Gap[]; vague: string[]; more: number;
+  covered: { area: string; source: string; by: string[]; words: string[] }[];
+}
+export interface TestDraftItem {
+  id: number; pr_number: number; head_sha: string | null; area: string; kind: 'ui' | 'api'; priority: Gap['priority'];
+  name: string; content: string; source: 'model' | 'template'; model: string | null; compiled: boolean; errors: string[];
+  reason: string | null; state: 'pending' | 'approved' | 'rejected'; approval_id: number | null; decided_by: number | null;
+  decided_at: string | null; note: string | null; created_at: string | null;
+}
+
+// T-072 ticket drafts and T-074 gate 3
+export interface TicketDraftBody {
+  title: string; summary: string; severity: 'high' | 'medium' | 'low'; basis: 'agent_approved' | 'needs_human_review' | 'evidence_only';
+  test: string; environment: Record<string, string>; steps: string[]; expected: string | null; actual: string | null;
+  hypothesis: string | null; confidence: string | null; claims: { text: string; cites: string[] }[];
+  evidence: { ref: string; text: string }[]; attachments: { ref: string; kind: string; path: string; attach: boolean; why: string }[];
+  labels: string[]; review_notes: string[];
+}
+export interface TicketItem {
+  id: number; pr_number: number | null; head_sha: string | null; run_id: string | null; test_id: string; title: string;
+  severity: TicketDraftBody['severity']; basis: TicketDraftBody['basis']; model: string | null;
+  state: 'draft' | 'rejected' | 'approved' | 'filed'; draft: TicketDraftBody; approval_id: number | null;
+  decided_by: number | null; decided_at: string | null; note: string | null; jira_key: string | null; jira_url: string | null;
+  filed_by: string | null; filed_at: string | null; created_at: string | null;
+}
+
+// T-086 one pull request's way through the agents and the three gates
+export type StageState = 'done' | 'running' | 'waiting' | 'warn' | 'failed' | 'skipped' | 'pending';
+export interface WorkflowStage {
+  key: 'received' | 'analysis' | 'manager' | 'scored' | 'gate1' | 'test' | 'gate2' | 'report' | 'gate3' | 'jira';
+  agent: 'github' | 'analysis' | 'manager' | 'test' | 'report' | 'person' | 'jira'; label: string; state: StageState; detail: string;
+  retries?: number; keys?: string[]; label_value?: string | null; model?: string | null; bugs?: number; at?: string | null;
+}
+export interface Workflow {
+  pr_number: number; found: boolean; head_sha?: string; title?: string | null;
+  outcome: 'none' | 'running' | 'waiting_for_you' | 'done' | 'failed'; stages: WorkflowStage[];
+  steps: { at: string | null; event: string; stage: string; level: string; text: string }[];
+}
+
+// T-062: one test (Playwright) or request (Newman) of a run, with its evidence files
+export interface TestResultItem {
+  test_id: string; title: string; file: string; line: number; status: 'passed' | 'failed' | 'skipped' | string;
+  classification: 'real_bug' | 'timeout' | 'deployment_pending' | null; note: string | null; error: string | null;
+  attempts: number; duration_ms: number; evidence: { kind: 'screenshot' | 'trace' | 'console' | 'network'; path: string }[];
+}
+
+export const evidenceUrl = (runId: string, path: string) =>
+  `/api/runs/${encodeURIComponent(runId)}/evidence?path=${encodeURIComponent(path)}`;
+// T-063: Playwright's Trace Viewer served by Verixa; it fetches the trace from the evidence route, same origin and session
+export const traceViewerUrl = (runId: string, path: string) =>
+  `/trace-viewer/index.html?trace=${encodeURIComponent(new URL(evidenceUrl(runId, path), location.href).href)}`;
+
 // Called on a 401, which only ever means the session is gone. App.tsx decides what to do.
 let onSessionLost = () => {};
 export function whenSessionLost(handler: () => void) {
@@ -158,6 +237,7 @@ export const api = {
 
   // Risk Analysis. The feed is polled while anything is still being scored.
   riskFeed: () => request<RiskFeed>('/api/analysis/pull-requests?limit=200'),  // the charts read up to 200 rows
+  overview: (days: number) => request<Overview>(`/api/analysis/overview?days=${days}`),
   // Scores a pull request now instead of waiting for GitHub. Runs the agent and answers when done,
   // so it can take as long as the model chain takes.
   analysePr: (prNumber: number) => request<Assessment>('/api/analysis/analyse', { pr_number: prNumber }),
@@ -168,6 +248,27 @@ export const api = {
   // Reads GitHub's list again when the saved one is stale, or always with force
   syncPulls: (force = false, branch = '') => request<RepoPulls>(`/api/analysis/repo-pulls/sync?${new URLSearchParams({
     ...(force ? { force: 'true' } : {}), ...(branch ? { branch } : {}) })}`, {}),
+
+  // T-046 Run Now (gate 1): starts the Test Library on staging for one pull request; results are read with testRuns
+  runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
+  testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
+  allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
+  gaps: (prNumber: number) => request<GapReport & { pr_number: number; head_sha: string | null }>(`/api/runs/gaps?pr_number=${prNumber}`),
+  drafts: (prNumber: number) => request<{ items: TestDraftItem[] }>(`/api/drafts?pr_number=${prNumber}`),
+  draftTests: (prNumber: number) => request<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber }),
+  approveDraft: (id: number, content?: string) =>
+    request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
+  rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
+  tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
+  workflow: (prNumber: number) => request<Workflow>(`/api/workflow?pr_number=${prNumber}`),
+  approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
+  fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
+  rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),
+  evidenceText: async (runId: string, path: string) => {
+    const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
+    if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
+    return res.text();
+  },
 
   // Two-step verification. Changing it asks for the password again, and turning it off also asks for a code.
   twoFactor: () => request<TwoFactorStatus>('/auth/2fa'),

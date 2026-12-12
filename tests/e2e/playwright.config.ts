@@ -3,6 +3,9 @@ import path from 'node:path';
 
 const python = path.resolve(__dirname, '../../.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const live = process.argv.includes('--project=live');
+// T-085: the scripted pull requests of agents.spec.ts are on the Pull Requests board (Re-Analyze) only for that project,
+// so the other specs keep their nine
+const controlled = ['--project=controlled', '--project=reanalyze'].some(arg => process.argv.includes(arg));
 
 export default defineConfig({
   testDir: __dirname,
@@ -23,9 +26,20 @@ export default defineConfig({
     { name: 'ui', testMatch: 'ui_consistency.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'refine', testMatch: 'refinements.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'branches', testMatch: 'branches_history.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'results', testMatch: 'run_results.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'trace', testMatch: 'trace_viewer.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'runnow', testMatch: 'run_now.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'drafts', testMatch: 'drafts.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'workflow', testMatch: 'agent_workflow.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'tickets', testMatch: 'tickets.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'analytics', testMatch: 'analytics.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'library', testMatch: 'library.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'reanalyze', testMatch: 'reanalyze.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'overview', testMatch: 'speed_overview.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'premium', testMatch: 'premium.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure', viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: `"${python}" tests/e2e/server.py${live ? ' --live' : ''}`,
+    command: `"${python}" tests/e2e/server.py${live ? ' --live' : controlled ? ' --scripted-pulls' : ''}`,
     cwd: path.resolve(__dirname, '../..'),
     url: `http://localhost:${live ? 8012 : 8011}/login`,
     reuseExistingServer: false,

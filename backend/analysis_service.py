@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import re
+import threading
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -49,23 +50,42 @@ class AgentUnavailable(RuntimeError):
 
 def _load_runner():
     """Imported late and on purpose. The agent pulls in google-adk and litellm, which are heavy and
-    may be missing; the dashboard, auth and the Test Library must still work without them."""
+    may be missing; the dashboard, auth and the Test Library must still work without them.
+    T-083: the import takes 10 s or more, so async callers use load_runner(), which does it off the event loop."""
     global _sessions_ready
-    try:
-        from agents import runner
-    except Exception as exc:  # ImportError, or a provider SDK blowing up at import time
-        raise AgentUnavailable(f"Analysis Agent is unavailable: {type(exc).__name__}: {exc}") from exc
-    if not _sessions_ready:  # T-016: agent session state lives in the app's PostgreSQL database
-        from .settings import settings
+    with _load_lock:  # the startup warm-up and a first delivery may both get here
         try:
-            runner.use_database(settings.database_url)
-        except Exception as exc:  # missing asyncpg/greenlet or a bad URL: the caller marks the row failed
-            raise AgentUnavailable(f"Agent session store is unavailable: {type(exc).__name__}") from exc
-        _sessions_ready = True
-    return runner.run_manager
+            from agents import runner
+        except Exception as exc:  # ImportError, or a provider SDK blowing up at import time
+            raise AgentUnavailable(f"Analysis Agent is unavailable: {type(exc).__name__}: {exc}") from exc
+        if not _sessions_ready:  # T-016: agent session state lives in the app's PostgreSQL database
+            from .settings import settings
+            try:
+                runner.use_database(settings.database_url)
+            except Exception as exc:  # missing asyncpg/greenlet or a bad URL: the caller marks the row failed
+                raise AgentUnavailable(f"Agent session store is unavailable: {type(exc).__name__}") from exc
+            _sessions_ready = True
+        return runner.run_manager
 
 
 _sessions_ready = False
+_load_lock = threading.Lock()
+
+
+async def load_runner():
+    """T-083: _load_runner in a worker thread. Done on the event loop, the first analysis after a start froze the
+    whole server (pages, the API and the live socket) for as long as the import took."""
+    return await asyncio.to_thread(_load_runner)
+
+
+def warm_up() -> None:
+    """T-083: loads the agents in a background thread when the server starts, so the first delivery does not wait."""
+    def load():
+        try:
+            _load_runner()
+        except AgentUnavailable as exc:
+            log.warning("%s", exc)  # the first analysis reports it on its row
+    threading.Thread(target=load, name="agents-warm-up", daemon=True).start()
 
 
 def _dict(value) -> dict:
@@ -205,7 +225,7 @@ def mark_failed(row_id: int, message: str) -> None:
 async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:
     """Runs the manager -> Analysis Agent loop for one row and saves whatever comes back."""
     try:
-        run_manager = _load_runner()
+        run_manager = await load_runner()
     except AgentUnavailable as exc:
         log.warning("%s", exc)
         mark_failed(row_id, str(exc))
@@ -230,9 +250,15 @@ async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:
     try:
         with SessionLocal() as db:
             store_result(db, row_id, result, facts)
+            row = db.get(RiskAssessment, row_id)
+            where = (row.project_id, row.pr_number) if row and row.state in ("scored", "needs_human_review") else None
     except Exception as exc:
         log.exception("could not save the analysis for %s", pr_id)
         mark_failed(row_id, f"Saving the result failed: {type(exc).__name__}: {exc}")
+        return
+    if where:  # T-046: the run pauses at gate 1 until a tester presses Run Now
+        from .test_service import set_state
+        await set_state(*where, "awaiting_run", head_sha=facts.get("head_sha") if facts else None)
 
 
 async def analyse_pull_request(payload: dict, delivery_id: str | None = None) -> None:
@@ -279,13 +305,10 @@ async def analyse_pull_request(payload: dict, delivery_id: str | None = None) ->
 
 
 async def analyse_now(project: Project, pr_number: int, token: str | None) -> int | None:
-    """Scores a pull request on demand, for the dashboard's "Analyse" button and for testing
+    """Scores a pull request on demand, for Re-Analyze on the Pull Requests board (T-085) and for testing
     without waiting for GitHub to deliver an event. Returns the row id, or None if nothing ran."""
     pr_id = f"{project.repo}#{pr_number}"
-    try:
-        run_manager = _load_runner()
-    except AgentUnavailable:
-        raise
+    run_manager = await load_runner()  # raises AgentUnavailable
 
     # The head commit is not known yet, so the agent fetches the pull request first and the row is
     # keyed on the sha it actually read.
@@ -293,7 +316,9 @@ async def analyse_now(project: Project, pr_number: int, token: str | None) -> in
 
     scored = await asyncio.to_thread(score_pr, pr_id, True, token)
     if scored.get("status") != "ok":
-        raise ValueError(scored.get("message") or "Could not read the pull request from GitHub")
+        message = scored.get("message") or "Could not read the pull request from GitHub"
+        trace("service.failed", pr_id, error=message[:300])  # T-085: ends the live run, or its Re-Analyze stays locked
+        raise ValueError(message)
 
     facts = {
         "repo": project.repo,
