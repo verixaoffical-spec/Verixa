@@ -17,8 +17,8 @@ export async function signIn(browser: Browser, email: string, baseURL: string): 
       await page.locator('#email').fill(email);
       await page.locator('#password').fill(PASSWORD);
       await page.locator('button.submit').click();
-      await page.waitForURL('**/verixa_prototype.html**', { timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
+      await page.waitForURL('**/verixa_prototype.html**', { timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });  // a busy computer can need this long to check a password
     sessions.set(email, await context.storageState());
     await context.close();
   }

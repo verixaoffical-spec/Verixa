@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, signOut, whenSessionLost, type Account, type Session } from './api';
 import ConnectView from './ConnectView';
+import Guide from './Guide';
 import LibraryView from './LibraryView';
 import Rail, { type View } from './Rail';
 import RiskView from './RiskView';
@@ -38,6 +39,7 @@ export default function App() {
   const [atlassian, setAtlassian] = useState<Session['atlassian']>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [hook, setHook] = useState<HookState>('off');
+  const [guidesSeen, setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
 
   // The view is kept in the address (#connect or #library), so a refresh or a shared link reopens it
   function show(next: View) {
@@ -79,6 +81,7 @@ export default function App() {
     setGithub(s.github);
     setAtlassian(s.atlassian);
     await loader.hide();
+    setGuidesSeen(s.guides_seen);
     if (error) toast(urlError(error));
 
     // Security settings and the profile open whatever is linked. The address is read now: it may have changed while loading.
@@ -174,6 +177,8 @@ export default function App() {
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
         <SecurityView hidden={view !== 'security'} onAccount={setAccount} onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
       </main>
+      <Guide view={view} linked={!!link} seen={guidesSeen} onView={show}
+             onSeen={v => setGuidesSeen(pages => [...(pages ?? []), v])} />
     </div>
   );
 }

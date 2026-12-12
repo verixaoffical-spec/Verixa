@@ -20,6 +20,7 @@ export interface Session {
   account: Account | null;
   github: { login: string; name: string } | null;
   atlassian: { site: string } | null;
+  guides_seen: string[];          // pages whose guide this account has already seen
   project: { repo: string; jira_key: string; jira_name: string; webhook_verified: boolean } | null;
   specs: SavedFile[];
   collection: SavedFile | null;
@@ -278,6 +279,7 @@ export const api = {
   newRecoveryCodes: (password: string, code: string) => request<{ recovery_codes: string[] }>('/auth/2fa/recovery-codes', { password, code }),
 
   // Profile. Deleting asks for the password again, and a code when two-step verification is on.
+  guideSeen: (page: string) => request<null>('/api/account/guides', { page }),  // T-077
   renameAccount: (name: string) => request<{ account: Account }>('/api/account/name', { name }),
   deleteAccount: (password: string, code: string) => request<null>('/api/account/delete', { password, code }),
 };
