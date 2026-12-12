@@ -185,6 +185,16 @@ def sitemap():
                     f"{urls}</urlset>\n", media_type="application/xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.get("/llms.txt", include_in_schema=False)
+def llms():
+    """A plain summary of Verixa for AI assistants (llmstxt.org)."""
+    file = FRONTEND / "llms.txt"
+    if not file.exists():
+        raise HTTPException(404, "Not Found")
+    return PlainTextResponse(file.read_text(encoding="utf-8").replace("__PUBLIC_URL__", settings.public_url.rstrip("/")),
+                             headers={"Cache-Control": "public, max-age=86400"})
+
+
 PUBLIC_PAGE_HEADERS = {"Cache-Control": "no-cache"}  # always checked again, so a new build is seen at once
 # Small stylesheets every public page needs before its first paint: put in the page itself, one round trip fewer each
 INLINE_CSS = {"/assets/loader.css": "/assets/", "/assets/fonts/fonts.css": "/assets/fonts/"}

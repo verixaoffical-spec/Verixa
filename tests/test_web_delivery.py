@@ -74,9 +74,25 @@ class WebDeliveryTests(unittest.TestCase):
         self.assertIn('name="twitter:card" content="summary_large_image"', html)
         self.assertRegex(html, r'<meta name="description" content="[^"]{80,160}">')
         data = json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>', html).group(1))
-        self.assertEqual({n["@type"] for n in data["@graph"]}, {"SoftwareApplication", "Organization"})
+        self.assertEqual({n["@type"] for n in data["@graph"]}, {"SoftwareApplication", "Organization", "FAQPage"})
         self.assertEqual(self.client.get("/assets/og-image.jpg").status_code, 200)
         self.assertEqual(json.loads(self.client.get("/site.webmanifest").text)["name"], "Verixa")
+
+    def test_ai_assistants_can_read_the_product_without_javascript(self):
+        with mock.patch.object(settings, "public_url", "https://verixa.example"):
+            html = self.client.get("/").text
+            llms = self.client.get("/llms.txt")
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>', html).group(1))
+        questions = next(n for n in data["@graph"] if n["@type"] == "FAQPage")["mainEntity"]
+        self.assertGreaterEqual(len(questions), 5)
+        plain = re.search(r"<noscript>(.+?)</noscript>", html, re.S).group(1)
+        for q in questions:
+            self.assertIn(q["name"], plain)
+            self.assertIn(q["acceptedAnswer"]["text"], plain)
+        self.assertTrue(llms.headers["content-type"].startswith("text/plain"))
+        self.assertTrue(llms.text.startswith("# Verixa"))
+        self.assertIn("https://verixa.example/privacy", llms.text)
+        self.assertNotIn("__PUBLIC_URL__", llms.text)
 
     def test_critical_css_is_in_the_page_and_no_third_party_is_contacted(self):
         html = self.client.get("/").text

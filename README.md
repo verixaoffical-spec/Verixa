@@ -30,11 +30,11 @@ SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Superv
 | Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
 | Dashboard | Overview analytics from saved data, premium risk screens, live agent views, branches, results, tickets | T-084, T-089 |
 | Staging apps | Demo Shop (port 8030) and Fernway startup app (port 8040) with switchable known bugs, for real test runs | T-018, T-087 |
-| Website | Landing, privacy and terms pages tuned for production: self-hosted fonts, gzip, long caching for hashed files, WebP images, strict security headers, SEO (meta, Open Graph, JSON-LD, sitemap, robots.txt) | web delivery |
+| Website | Landing, privacy and terms pages tuned for production: self-hosted fonts, gzip, long caching for hashed files, WebP images, strict security headers, SEO (meta, Open Graph, JSON-LD, sitemap, robots.txt), and GEO for AI assistants (FAQ readable without JavaScript, FAQ structured data, `llms.txt`) | web delivery |
 
 Eval results: drafted tests 96% (25 cases), Report Agent 26/26.
-Lighthouse on the landing page, measured locally: desktop performance 89–96, mobile about 82–85,
-accessibility, best practices and SEO all 100.
+Lighthouse on the landing page, one local run on 2026-12-12: performance 95 on mobile and 98 on desktop (earlier runs on
+the same computer were lower, so expect some spread); accessibility, best practices and SEO all 100.
 
 ### What is left
 These tasks cannot be done by code alone. The project rules say a person must do them.
