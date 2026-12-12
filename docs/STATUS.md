@@ -1,10 +1,11 @@
 # Project Status
 
-Last updated: 2026-12-10 by: Arisha (via Claude)
-Version: v0.2 (FYP-1 in progress, 55 of 72 FYP-1 tasks done and verified). **v1.0 = FYP-1 COMPLETE.** Check with /version.
-Phase: D1, D4 complete; D2 waits only on T-037's label review; D3 has selection, runners, classification and Run Now,
-with coverage-gap drafting (T-047..T-049) next; D5 has redaction and the Report Agent, with the ticket draft (T-072)
-and gate 3 (T-074) next. What was done on 2026-12-10 and what is left: docs/sessions/2026-12-10.md.
+Last updated: 2026-12-12 by: Arisha (via Claude)
+Version: v0.2 (FYP-1 in progress, 63 of 72 FYP-1 tasks done and verified). **v1.0 = FYP-1 COMPLETE.** Check with /version.
+Phase: D1, D4 complete. D3 and D5 are built and verified: coverage gaps, drafted tests and gate 2 (T-047..T-049, T-051),
+ticket drafts, gate 3 and Jira filing (T-072, T-074, T-075), and the Agent Workflow page (T-086). What is left waits on
+people: label reviews (T-037, T-050), one real Jira filing (T-073), then T-080..T-082 and the model choice (T-090/T-091).
+The website was tuned for production (performance, SEO, headers). Details: docs/sessions/2026-12-12.md.
 
 ## State legend
 - NOT STARTED

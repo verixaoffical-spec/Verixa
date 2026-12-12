@@ -277,3 +277,11 @@
     .review-fill{animation:none;transform:scaleX(1);}  /* no auto-play: the pills still switch reviews */
     .mock-dot-live.pulse,.mock-event.live i,.mock-progress.live span{animation:none;}
   }
+
+/* Below the first screen the browser skips style, layout and paint of a section until it nears the viewport; the size
+   it last had is remembered, so the scrollbar and #anchors stay right. Not the closing curtain: its inner part is
+   position:fixed, and containment would pin it to the curtain instead of the screen. */
+.section{content-visibility:auto;contain-intrinsic-size:auto 900px;}
+/* The closing curtain's fixed layer (blurred aurora, marquee) is not drawn or animated while the page is far from it */
+.curtain:not(.near) .curtain-inner{visibility:hidden;}
+.curtain:not(.near) .curtain-aurora,.curtain:not(.near) .curtain-track{animation-play-state:paused;}

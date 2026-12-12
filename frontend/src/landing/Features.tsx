@@ -73,7 +73,7 @@ export default function Features() {
                  text="Most teams are set up in a few minutes. There is nothing to install in your pipeline." />
         <ol className="steps">
           {STEPS.map((s, i) => (
-            <Reveal key={s.title} delay={i as 0 | 1 | 2} className="step">
+            <Reveal as="li" key={s.title} delay={i as 0 | 1 | 2} className="step">
               <span className="step-num">0{i + 1}</span>
               <h3>{s.title}</h3>
               <p>{s.text}</p>

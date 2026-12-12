@@ -29,7 +29,7 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
   return (
     <aside className="rail">
       <a className="logo" href="/" aria-label="Back to the Verixa website" data-tip="Back to website">
-        <img src="/assets/verixa-logo.png" alt="Verixa" />
+        <img src="/assets/verixa-logo.webp" width="192" height="192" alt="Verixa" />
       </a>
       <nav className="rail-nav" aria-label="Main">
         {item('risk', 'Risk Analysis', icons.pullRequests)}
