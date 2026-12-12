@@ -11,7 +11,7 @@ Asserts:
      Playwright runner, saved, bundled, and drafted (no provider key here, so evidence only): one ticket for the cart
      total bug, every claim cites a line that exists, the expected and actual totals are stated, nothing secret leaks.
      Uses a throwaway SQLite file, never the database in .env.
-  3. Run Now, bundle and Report Agent tests still pass; the migration chain ends at 0009; ruff and mypy are clean.
+  3. Run Now, bundle and Report Agent tests still pass; migration 0009 follows 0008; ruff and mypy are clean.
 """
 import asyncio
 import os
@@ -69,8 +69,8 @@ if rows:
             t["basis"] == "evidence_only" and t["review_notes"])
     v.check("live: the state is draft: nothing is filed before gate 3", all(r.state == "draft" and not r.jira_key for r in rows))
 
-heads = subprocess.run([v.PY, "-m", "alembic", "heads"], cwd=v.ROOT, capture_output=True, text=True, timeout=120)
-v.check("migration 0009 is the head", "0009" in heads.stdout, heads.stdout + heads.stderr[-300:])
+heads = subprocess.run([v.PY, "-m", "alembic", "history"], cwd=v.ROOT, capture_output=True, text=True, timeout=120)
+v.check("migration 0009 follows 0008", "0008 -> 0009" in heads.stdout, heads.stdout + heads.stderr[-300:])
 v.lint(["agents/ticket.py", "backend/ticket_service.py", "backend/tickets_api.py", "backend/agent_db.py",
         "backend/test_service.py", "backend/main.py", "tests/test_tickets.py", "scripts/verify/T-072.py",
         "backend/migrations/versions/0009_tickets_t_072.py"],

@@ -52,6 +52,14 @@ class RecoveryCode(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class GuideSeen(Base):
+    """A page whose guide this account has already seen, so it is not shown there again on its own (T-077)."""
+    __tablename__ = "guides_seen"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    page: Mapped[str] = mapped_column(String(20), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class PasswordReset(Base):
     """A forgot password link. Only a hash of its token is stored, so a copy of the database cannot reset anyone."""
     __tablename__ = "password_resets"

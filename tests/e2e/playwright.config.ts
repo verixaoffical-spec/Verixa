@@ -7,6 +7,9 @@ const live = process.argv.includes('--project=live');
 // so the other specs keep their nine
 const controlled = ['--project=controlled', '--project=reanalyze'].some(arg => process.argv.includes(arg));
 
+// T-077: accounts whose guides are all unseen, for the guide's own spec
+const guide = process.argv.includes('--project=guide');
+
 export default defineConfig({
   testDir: __dirname,
   workers: 1,               // one server and one database, and a pull request number means one situation
@@ -36,10 +39,11 @@ export default defineConfig({
     { name: 'library', testMatch: 'library.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'reanalyze', testMatch: 'reanalyze.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'overview', testMatch: 'speed_overview.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'guide', testMatch: 'guide.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'premium', testMatch: 'premium.spec.ts', use: { baseURL: 'http://localhost:8011', browserName: 'chromium', screenshot: 'only-on-failure', viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: `"${python}" tests/e2e/server.py${live ? ' --live' : controlled ? ' --scripted-pulls' : ''}`,
+    command: `"${python}" tests/e2e/server.py${live ? ' --live' : controlled ? ' --scripted-pulls' : guide ? ' --show-guide' : ''}`,
     cwd: path.resolve(__dirname, '../..'),
     url: `http://localhost:${live ? 8012 : 8011}/login`,
     reuseExistingServer: false,

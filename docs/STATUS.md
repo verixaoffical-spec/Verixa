@@ -126,6 +126,7 @@ Live checks run on 2026-11-02 from `mid/`:
 | D5 Ticket approval and Jira filing (gate 3) | WORKING | T-074 | 2026-12-12 | `python3 scripts/verify/run.py T-074` | backend/tickets_api.py, frontend/src/dashboard/TicketsPanel.tsx (Test Runs > Tickets); nothing is filed without an approval; tests/e2e/tickets.spec.ts. The live filing on the team's Jira is T-073's manual check |
 | D5 Report Agent eval | WORKING | T-075 | 2026-12-12 | `python3 scripts/verify/run.py T-075` | tests/test_report_eval.py, 26/26; deterministic side only (checks and evidence-only tickets); a real model's root cause quality needs provider keys |
 | D5 Agent workflow visualization | WORKING | T-086 | 2026-12-12 | `python3 scripts/verify/run.py T-086` | backend/workflow_api.py, frontend/src/dashboard/AgentsView.tsx; drawn from recorded rows only |
+| New user guide | WORKING | T-077 | 2026-12-12 | `python3 scripts/verify/run.py T-077` | First visit per page, per account, survives logout; Next/Back/Skip; character gives way to controls on phone and desktop |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
