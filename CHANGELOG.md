@@ -2,6 +2,8 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-13 T-079 Typing is never interrupted: the sign-up and login page's delayed focus moved the cursor from Full name to Work email, and the new-user guide took it from the Profile name; three browser tests added (Arisha, via Claude)
+- 2026-12-13 docs: REVIEW_PACK.md with every step left for a person (label reviews, Jira filing, supervisor note); outdated STATUS rows corrected (Arisha, via Claude)
 - 2026-12-12 T-078 Test Runs tables redesigned: outcome bar, pass rate, outcome filter, duration, expected against received; runs, results, drafts and tickets share one look in both themes and on phones (Arisha, (via Claude)
 - 2026-12-12 T-077 Guide for new users: the Verixa logo as an AI agent walks a first visit through Integrations, Test Library, Risk Analysis, Test Runs and Agent Workflow; seen pages kept per account (guides_seen, migration 0010); replay from the corner (Arisha, (via Claude)
 - 2026-12-12 T-086 Agent Workflow page (rail, was 'Agent Logs, coming soon'): a pull request's way through the Analysis Agent, Manager review (retries drawn as a loop), Test Agent, Report Agent and the three gates up to Jira, built only from recorded rows by GET /api/workflow and refreshed by the live socket; failed stages carry the reason; CSS 3D, no new libraries, reduced motion stills it (Farheen) (via Claude)

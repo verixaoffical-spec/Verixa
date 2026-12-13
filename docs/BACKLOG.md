@@ -6,7 +6,7 @@ Dep = task that must be DONE **and verified** first. Claude Code blocks work on 
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
 **Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 Weights used for the fairness check are in CONTRIBUTIONS.md.
 
 **2026-11-02 consolidation.** D1 (official_ui-main) and the completed part of D2 (multi-agents)
@@ -200,6 +200,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-089 | Premium Risk screens: smooth two-series area chart on Overview like the reference (hover to compare), share rings on the risk tiles; pull request detail on the page background and Dependency graph on white in the light theme; each agent (Manager, Analysis, Test) gets its own animation in the live processing view with smooth transitions between them; Analysis stages follow the live socket, turn green one after another with an animated track, Defect history and CI grey when not covered (2026-11-21 prompt); then: Analyse now inside a pull request that was not analysed, a warning when GitHub has commits Verixa never received (webhook pointing elsewhere) and the last run time on the webhook chip, a toast when a run finishes, skeleton loading, per-day bars in the hero while there is under two weeks of data (2026-11-21 follow-up) | Arisha | Farheen | T-099 | DONE |
 | T-077 | Guide for new users: a character made of the Verixa logo walks a first visit through every page (Next, Back, Skip, the part it talks about highlighted); kept per account on the server, so it never starts again on a page, also after logging out; the character waits in the corner to play it again and gives way to controls; phone and desktop (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-086 | DONE |
 | T-078 | Test Runs tables: outcome bar and duration per run, pass rate and outcome filter on the results, expected against received for a failed test, one table look for runs, results, drafts and tickets on desktop, phone and light theme; Pull Requests unchanged (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-074 | DONE |
+| T-079 | Focus stays where the person is typing: the sign-up and login page's delayed focus moved the cursor from Full name to Work email while typing, and the new-user guide took it from the Profile name (found by the browser tests, 2026-12-13) | Arisha | Farheen | T-077 | IN REVIEW |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
 
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)

@@ -6,10 +6,10 @@ real bug. A human approves every step that matters.
 
 SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Supervisor: Asim Riaz.
 
-## Status at a glance (2026-12-12)
+## Status at a glance (2026-12-13)
 
-**65 of 74 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
-`scripts/verify/run.py`. The 9 tasks left all need a person (see "What is left").
+**65 of 75 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+`scripts/verify/run.py`. The 10 tasks left all need a person (see "What is left").
 
 ### What is done
 | Area | What works | Tasks |
@@ -40,11 +40,13 @@ the same computer were lower, so expect some spread); accessibility, best practi
 
 ### What is left
 These tasks cannot be done by code alone. The project rules say a person must do them.
+`docs/REVIEW_PACK.md` has every label to review, the Jira filing steps and the note for the supervisor, ready to fill in.
 
 | Task | What is needed | Who |
 |---|---|---|
 | T-037 | Review the labels of the Analysis eval set (code and cases are in, IN REVIEW) | Farheen |
 | T-050 | Review the labels of the Test Agent eval set (IN REVIEW) | Farheen |
+| T-079 | Review the typing fix on sign-up and Profile (verified, IN REVIEW) | Farheen |
 | T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
 | T-080 | End-to-end test of the full loop, once the three above are DONE | Both |
 | T-081 | Documentation and thesis draft (after T-080) | Both |
@@ -98,7 +100,7 @@ python scripts/verify/run.py T-xxx      # the proof for one task
 | What is left to do | docs/BACKLOG.md |
 | Who owns what | docs/CONTRIBUTIONS.md |
 | Proof a task works | docs/VERIFICATION.md |
-| Latest session notes | docs/sessions/2026-12-12.md |
+| Latest session notes | docs/sessions/2026-12-13.md |
 | Security | docs/SECURITY.md |
 | Testing and evals | docs/TESTING.md |
 | Set up your machine | docs/SETUP.md |
