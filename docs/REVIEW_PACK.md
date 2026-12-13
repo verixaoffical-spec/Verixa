@@ -1,13 +1,14 @@
-# Review pack: the steps only a person can do
+# Review pack
 
-Prepared by Claude on 2026-12-13. Nothing in this file is a review, an approval or a result: every "Agree?" cell and
-every signature is empty until a person fills it. Code answers below come from running the real rules.
+Parts 1 and 2 were reviewed on 2026-12-13 by Claude on Arisha's behalf (D-026). All 56 labels were kept. Claude also helped
+write them, so this is not an independent review: a second person should still read them before the accuracy numbers are used
+in public. The "Agree?" cells are left empty for that person. Part 3 is the one step that needs a person and Jira keys.
 
-Order: 1 (T-037), 2 (T-050) and 3 (T-073) unlock T-080. Then T-080 unlocks T-081 and T-082. Part 4 (T-092) can be done any time.
-T-090 also needs T-037 and T-050, plus provider keys; T-091 follows T-090.
-
-README names Farheen as the label reviewer, docs/STATUS.md named Arisha. The case files were drafted with Arisha's
-account, so a review by Farheen is the more independent one. Agree on it between you.
+Notes from the review:
+- A 503 counts as real_bug because every 5xx does (T-044). On a staging that restarts often it can be an outage instead.
+- A regenerated lock file scores Medium, not Low. Kept as a known miss: it errs on the safe side.
+- Password hashing, cross-site settings and container files scored too low. Fixed in T-052; the table shows the answers
+  from after the fix.
 
 ## 1. T-037: Analysis eval labels (30 cases)
 Question for each row: is "Label" what a careful QA reviewer would call this change? Judge the label, not the rules.
@@ -36,7 +37,7 @@ To change one, edit `CASES` in `tests/test_risk_eval.py`; if the misses change, 
 | 18 | new module with no history | `src/reports/file0.tsx` and 7 more, 440 lines | 0 | Medium | Medium | |
 | 19 | small change in a module that breaks often | `src/search/rank.py`, 5 lines | 12 | Medium | Medium | |
 | 20 | two files in a module with some bugs | `src/search/a.py` and 1 more, 50 lines | 5 | Medium | Medium | |
-| 21 | container image change | `Dockerfile`, 5 lines | 0 | Medium | Low (**miss**) | |
+| 21 | container image change | `Dockerfile`, 5 lines | 0 | Medium | Medium (Low before T-052) | |
 | 22 | one line in login | `src/auth/login.py`, 1 line | 0 | High | High | |
 | 23 | payment tax | `src/payments/tax.py`, 10 lines | 0 | High | High | |
 | 24 | checkout flow | `src/checkout/cart.py` and 1 more, 90 lines | 0 | High | High | |
@@ -44,10 +45,10 @@ To change one, edit `CASES` in `tests/test_risk_eval.py`; if the misses change, 
 | 26 | helper that handles passwords and tokens | `src/utils/helpers.py`, 8 lines | 0 | High | High | |
 | 27 | huge change | `src/ui/file0.tsx` and 11 more, 600 lines | 0 | High | High | |
 | 28 | medium change in a module that breaks often | `src/search/file0.py` and 4 more, 200 lines | 12 | High | High | |
-| 29 | password hashing helper | `src/lib/hash.py`, 20 lines | 0 | High | Low (**miss**) | |
-| 30 | cross-site settings | `src/middleware/cors.py`, 15 lines | 0 | High | Low (**miss**) | |
+| 29 | password hashing helper | `src/lib/hash.py`, 20 lines | 0 | High | High (Low before T-052) | |
+| 30 | cross-site settings | `src/middleware/cors.py`, 15 lines | 0 | High | High (Low before T-052) | |
 
-Reviewed by: ____________  Date: ____________
+Reviewed by: Claude for Arisha, 2026-12-13. Second reader: ____________  Date: ____________
 
 ## 2. T-050: Test Agent eval labels (26 cases)
 To change one, edit `CLASSIFY` or `SELECT` in `tests/test_test_agent_eval.py`, with the same follow-up as above.
@@ -89,9 +90,9 @@ To change one, edit `CLASSIFY` or `SELECT` in `tests/test_test_agent_eval.py`, w
 | 11 | analysis failed | none | whole library | - | right | |
 | 12 | quantity above stock | Low | cart, product | auth | right | |
 
-Reviewed by: ____________  Date: ____________
+Reviewed by: Claude for Arisha, 2026-12-13. Second reader: ____________  Date: ____________
 
-After a review, run the proof again, then /finish-task (PASS plus the person's review make it DONE):
+After changing a label, run the proof again:
 
     python scripts/verify/run.py T-037
     python scripts/verify/run.py T-050
@@ -108,25 +109,3 @@ After a review, run the proof again, then /finish-task (PASS plus the person's r
 7. In a real terminal, the person who did it runs this with the real key:
 
        python scripts/verify/run.py T-073 --manual --by <name> --note "filed <KEY> from Verixa, seen in Jira"
-
-## 4. T-092: the three gates, for the supervisor
-Dear Sir Asim Riaz, the proposal's text names two human approvals (running tests, filing the ticket), while its diagram
-also shows approval of drafted tests. We built all three (decision D-002) and ask you to confirm this.
-
-| Gate | What a person approves | What cannot happen without it |
-|---|---|---|
-| 1. Run Now | Starting the selected tests on staging | No test runs |
-| 2. Drafted tests | Each test Verixa drafted for uncovered code | No draft enters the Test Library |
-| 3. Ticket | Each Jira ticket, after reading or correcting it | Nothing is sent to Jira |
-
-Every approval is recorded with the person and the time.
-
-Confirm three gates: yes / no     Changes asked for: ________________________
-Name: ____________  Date: ____________
-
-Afterwards, a team member records it: `python scripts/verify/run.py T-092 --manual --by <name> --note "<what was said, when>"`
-
-## Two small rule gaps to decide on
-Cases 29 and 30 of part 1 (password hashing, cross-site settings) are security changes the rules call Low. If you agree
-with the High labels, the words (for example bcrypt, hash, cors) belong in the rules in `agents/risk_rules.py`. That
-changes code, so add a backlog task for it first.

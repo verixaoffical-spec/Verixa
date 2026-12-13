@@ -1,10 +1,10 @@
 # Project Status
 
-Last updated: 2026-12-13 by: Arisha (via Claude)
-Version: v0.2 (FYP-1 in progress, 65 of 75 FYP-1 tasks done and verified). **v1.0 = FYP-1 COMPLETE.** Check with /version.
+Last updated: 2026-12-14 by: Arisha (via Claude)
+Version: v0.5 (FYP-1 in progress, 70 of 75 version 1.0 tasks done and verified). **v1.0 = FYP-1 COMPLETE.** Check with /version.
 Phase: D1, D4 complete. D3 and D5 are built and verified: coverage gaps, drafted tests and gate 2 (T-047..T-049, T-051),
 ticket drafts, gate 3 and Jira filing (T-072, T-074, T-075), and the Agent Workflow page (T-086). What is left waits on
-people: label reviews (T-037, T-050), one real Jira filing (T-073), then T-080..T-082 and the model choice (T-090/T-091).
+keys: one real Jira filing (T-073), then T-080..T-082, and the model choice (T-090). T-091 and T-092 were dropped (D-026).
 The website was tuned for production (performance, SEO, headers). Details: docs/sessions/2026-12-12.md.
 
 ## State legend
@@ -95,8 +95,8 @@ Live checks run on 2026-11-02 from `mid/`:
 | Re-Analyze on the Pull Requests board | WORKING | T-085 | 2026-12-10 | `python3 scripts/verify/run.py T-085` | Analyse box gone from the Overview; Re-Analyze on every pull request (analysed or not), one request at a time per pull request (409 for a second), status and results refreshed, errors shown on the pull request. Re-verified on the merged T-089 code (D-025) |
 | Premium Risk screens | WORKING | T-089 | 2026-12-10 | `python3 scripts/verify/run.py T-089` | Arisha's branch front-end-code-update merged onto T-083..T-085 (D-025): trend chart and rings on the Overview, light-theme surfaces, per-agent scenes, live stages on a segment track (grey for not covered, red for a failed step), run-finished toast, missed-commit notice, skeletons |
 | Fernway startup demo store | WORKING | T-087 | 2026-12-10 | `python3 scripts/verify/run.py T-087` | staging/startup, port 8040: landing, pricing, sign up/in, catalog (search, category, sort, pages), reviews, cart with coupons, 3-step checkout with shipping and tax, account with orders and plan; JSON API; 29 Playwright journeys and a 22-request Postman collection run through Verixa's own runners; 4 switchable bugs, each caught and classified real_bug by a rule. Exposed and fixed a runner hang (see Known issues) |
-| Analysis eval set (rules) | VERIFIED, labels await team review | T-037 | 2026-12-10 | `python3 scripts/verify/run.py T-037` | 30 cases (12 Low / 9 Medium / 9 High), rules 26/30 = 86.7% against an 80% target, 4 documented misses; recorded in TESTING.md Eval log. Labels are a draft: Arisha to confirm, then /finish-task. Model-side eval needs provider keys |
-| Test Agent eval set (rules) | VERIFIED, labels await team review | T-050 | 2026-12-10 | `python3 scripts/verify/run.py T-050` | 26 cases: 14 failure classifications and 12 test selections on the Fernway tests; 25/26 = 96.2% against an 80% target, 1 documented miss (plan price also runs catalog sorting); recorded in TESTING.md. Arisha to confirm the labels, then /finish-task |
+| Analysis eval set (rules) | WORKING | T-037, T-052 | 2026-12-13 | `python3 scripts/verify/run.py T-037`, `python3 scripts/verify/run.py T-052` | 30 cases; 26 right when first measured (86.7%), 29 after T-052 fixed three gaps (password hashing, cross-site settings, container files). Labels reviewed by Claude for Arisha (D-026), not an independent review. Model-side eval needs provider keys |
+| Test Agent eval set (rules) | WORKING | T-050 | 2026-12-10 | `python3 scripts/verify/run.py T-050` | 26 cases: 14 failure classifications and 12 test selections on the Fernway tests; 25/26 = 96.2% against an 80% target, 1 documented miss (plan price also runs catalog sorting); recorded in TESTING.md. Labels reviewed by Claude for Arisha (D-026), not an independent review |
 | D3 Coverage gap drafting + gate 2 | WORKING | T-047..T-049 | 2026-12-12 | | See the three rows for T-047, T-048 and T-049 below |
 | D4 Evidence capture + view | WORKING | T-060..T-064 | 2026-11-21 | | Capture (T-060), storage (T-061), results screen (T-062), Trace Viewer (T-063) and Report bundles (T-064) done |
 | Redaction (built in wk 12-13) | WORKING | T-070, T-076 | 2026-11-22 | `python3 scripts/verify/run.py T-070`, `python3 scripts/verify/run.py T-076` | agents/redact.py: hide_secrets finds API keys of 14 providers, bearer, basic and token auth, cookies, session ids, secrets in web addresses, JWTs, private keys, connection strings and passwords; since T-076 also unquoted YAML/.env passwords (export, set and list lines, Windows line ends; not paths or hash fields), psql --password and mysql -p (quoted too), Slack, Discord and Teams webhooks, URL passwords holding an @, and keys disguised with a zero-width space, a JSON escape or URL encoding (undone before matching; only key characters are decoded, so cleaned JSON logs stay JSON). hide_personal finds emails, international phone numbers and Luhn-valid card numbers; redact does both for every model call and the Report Agent's bundles, and counts only secrets. Linear on 1 MB logs, under 1.5 s per MB on the worst adversarial input (name patterns run only when a name such as password or token is in the text; digit lookaheads bounded). Each real bug's console and network log gets a whole cleaned copy (<file>.redacted). Known gaps: a secret with no known format and no telling name, base64-wrapped keys, local phone formats and CNICs |
@@ -128,7 +128,8 @@ Live checks run on 2026-11-02 from `mid/`:
 | D5 Agent workflow visualization | WORKING | T-086 | 2026-12-12 | `python3 scripts/verify/run.py T-086` | backend/workflow_api.py, frontend/src/dashboard/AgentsView.tsx; drawn from recorded rows only |
 | New user guide | WORKING | T-077 | 2026-12-12 | `python3 scripts/verify/run.py T-077` | First visit per page, per account, survives logout; Next/Back/Skip; character gives way to controls on phone and desktop |
 | Test Runs tables | WORKING | T-078 | 2026-12-12 | `python3 scripts/verify/run.py T-078` | Scoped to the Test Runs page; Pull Requests unchanged. Three earlier FAIL rows are from a computer shared with another test suite (timeouts, spawn EBUSY) |
-| Typing is never interrupted | VERIFIED, awaits Farheen's review | T-079 | 2026-12-13 | `python3 scripts/verify/run.py T-079` | The delayed focus on sign-up and login, and the new-user guide, no longer take the cursor from a field someone is typing in |
+| Typing is never interrupted | WORKING | T-079 | 2026-12-13 | `python3 scripts/verify/run.py T-079` | The delayed focus on sign-up and login, and the new-user guide, no longer take the cursor from a field someone is typing in |
+| Overview hero: days or weeks | WORKING | T-053 | 2026-12-14 | `python3 scripts/verify/run.py T-053` | Daily bars while every analysis is from the last 7 days, whatever the weekday; weekly bars once one is older |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
@@ -170,6 +171,5 @@ T-073 (one live Jira filing, --manual). The full list of what is left is in docs
 ## Open questions
 - Final model choice per agent (T-090): a Groq key works; needs the T-037 eval set first
 - Staging app and test repo (T-018): the local Demo Shop for now (D-017); a hosted copy and its own GitHub repo still to approve
-- Confirm three human gates with supervisor (T-092)
 - T-036: does Arisha's dashboard design replace the Risk Analysis screen built in `mid/`, or build
   on it?

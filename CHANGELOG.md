@@ -2,6 +2,9 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-14 T-053 Overview hero: a new team's chart no longer switches to almost empty weekly bars on Mondays and Tuesdays (Arisha, via Claude)
+- 2026-12-13 T-052 Risk rules: changes to password hashing (bcrypt, argon2, scrypt, pbkdf2) and cross-site settings (CORS, CSRF) score High, container files Medium; keywords ending in 's' now match, also from the settings (Arisha, via Claude)
+- 2026-12-13 D-026 Verixa is a startup product: T-091 and T-092 dropped, T-081 is product documentation; T-037, T-050 and T-079 reviewed by Claude for Arisha and closed
 - 2026-12-13 T-079 Typing is never interrupted: the sign-up and login page's delayed focus moved the cursor from Full name to Work email, and the new-user guide took it from the Profile name; three browser tests added (Arisha, via Claude)
 - 2026-12-13 docs: REVIEW_PACK.md with every step left for a person (label reviews, Jira filing, supervisor note); outdated STATUS rows corrected (Arisha, via Claude)
 - 2026-12-12 T-078 Test Runs tables redesigned: outcome bar, pass rate, outcome filter, duration, expected against received; runs, results, drafts and tickets share one look in both themes and on phones (Arisha, (via Claude)

@@ -4,12 +4,12 @@ An agentic AI QA engineer. Verixa watches a GitHub pull request, scores its risk
 Newman tests on staging, drafts tests for code nothing covers, collects evidence, and drafts a Jira ticket for each
 real bug. A human approves every step that matters.
 
-SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Supervisor: Asim Riaz.
+A startup product by Farheen Imam and Arisha Mumtaz.
 
-## Status at a glance (2026-12-13)
+## Status at a glance (2026-12-14)
 
-**65 of 75 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
-`scripts/verify/run.py`. The 10 tasks left all need a person (see "What is left").
+**70 of 75 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+`scripts/verify/run.py`. The 5 tasks left wait for Jira and AI provider keys (see "What is left").
 
 ### What is done
 | Area | What works | Tasks |
@@ -39,23 +39,18 @@ Lighthouse on the landing page, one local run on 2026-12-12: performance 95 on m
 the same computer were lower, so expect some spread); accessibility, best practices and SEO all 100.
 
 ### What is left
-These tasks cannot be done by code alone. The project rules say a person must do them.
-`docs/REVIEW_PACK.md` has every label to review, the Jira filing steps and the note for the supervisor, ready to fill in.
+Everything left waits for two sets of keys in `.env`: Jira (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) and at least one AI
+provider (`GROQ_API_KEY`, `OPENROUTER_API_KEY`). `docs/REVIEW_PACK.md` has the Jira steps and the label reviews.
 
 | Task | What is needed | Who |
 |---|---|---|
-| T-037 | Review the labels of the Analysis eval set (code and cases are in, IN REVIEW) | Farheen |
-| T-050 | Review the labels of the Test Agent eval set (IN REVIEW) | Farheen |
-| T-079 | Review the typing fix on sign-up and Profile (verified, IN REVIEW) | Farheen |
 | T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
-| T-080 | End-to-end test of the full loop, once the three above are DONE | Both |
-| T-081 | Documentation and thesis draft (after T-080) | Both |
-| T-082 | Demo script and rehearsal (after T-080) | Both |
+| T-080 | End-to-end test of the full loop, once T-073 is DONE | Both |
+| T-081 | Product documentation: user guide, deployment, operations (after T-080) | Both |
+| T-082 | Product demo script and rehearsal (after T-080) | Both |
 | T-090 | Final model choice per agent from the eval results (needs provider keys) | Farheen |
-| T-091 | Align proposal section 5.2 with the chosen models | Farheen |
-| T-092 | Confirm the three gates with the supervisor | Both |
 
-FYP-2 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
+Version 2.0 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
 T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
 
 ### Before going live
