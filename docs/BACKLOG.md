@@ -152,6 +152,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-050 | Test Agent eval set: selection + classification | Arisha | Farheen | T-044 | DONE |
 | T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | DONE |
 | T-052 | Risk rules: password hashing and cross-site settings score High, container files Medium, plural keywords match (gaps found in the T-037 label review) | Farheen | Arisha | T-037 | DONE |
+| T-054 | Customer acceptance: a fresh install by the written steps works, and Run Now is measured against known answers on a real app (no bugs, each bug alone, staging down, not deployed yet), as a company that bought Verixa would check it; defects found are fixed | Arisha | Farheen | T-046, T-074 | DONE |
 | T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)

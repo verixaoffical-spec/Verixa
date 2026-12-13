@@ -2,6 +2,9 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-14 T-054 Customer acceptance: results are compared with plain Playwright and Newman on a shop with known bugs (scripts/verify/T-054.py). Fixed: a spec that cannot load no longer hides the whole run; API tests wait for the pull request to be deployed, like UI tests; crashed Postman scripts and unchecked 5xx answers no longer pass; test.fail() bugs are not filed again; negated assertions are recognised; a run that reaches its time limit keeps its results; staging being down is said plainly; the retry keeps its network log (Arisha, via Claude)
+- 2026-12-14 T-054 Installation: alembic finds the app and makes the SQLite folder, EVIDENCE_DIR works, RUN_TIME_LIMIT_MINUTES is new (default 30, was 10), .env.example explains every value, specs that import missing files are refused at upload (Arisha, via Claude)
+- 2026-12-14 T-081, T-082 docs: user guide, installation and operations guide, live demo script; stale README, SETUP and STATUS text corrected (Arisha, via Claude)
 - 2026-12-14 demo: the investor demo video's source in demo/ (the real app recorded from pull request to Jira ticket, sample company) (Arisha, via Claude)
 - 2026-12-14 T-086, T-053, T-085 Dashboard fixes found while filming: four Agent Workflow cards were blurred and two had a stray box (shared style names), the edge cards were clipped, Re-Analyze and Run Now were stretched across the row, and the Overview and Live runs still said the Test Agent was not built (Arisha, via Claude)
 - 2026-12-14 T-053 Overview hero: a new team's chart no longer switches to almost empty weekly bars on Mondays and Tuesdays (Arisha, via Claude)

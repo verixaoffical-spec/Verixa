@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -7,6 +8,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from .settings import settings
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
+if engine.dialect.name == "sqlite" and engine.url.database not in (None, "", ":memory:"):
+    Path(engine.url.database or "").parent.mkdir(parents=True, exist_ok=True)  # SQLite does not make the folder itself
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
