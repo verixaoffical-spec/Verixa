@@ -2,6 +2,8 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-14 demo: the investor demo video's source in demo/ (the real app recorded from pull request to Jira ticket, sample company) (Arisha, via Claude)
+- 2026-12-14 T-086, T-053, T-085 Dashboard fixes found while filming: four Agent Workflow cards were blurred and two had a stray box (shared style names), the edge cards were clipped, Re-Analyze and Run Now were stretched across the row, and the Overview and Live runs still said the Test Agent was not built (Arisha, via Claude)
 - 2026-12-14 T-053 Overview hero: a new team's chart no longer switches to almost empty weekly bars on Mondays and Tuesdays (Arisha, via Claude)
 - 2026-12-13 T-052 Risk rules: changes to password hashing (bcrypt, argon2, scrypt, pbkdf2) and cross-site settings (CORS, CSRF) score High, container files Medium; keywords ending in 's' now match, also from the settings (Arisha, via Claude)
 - 2026-12-13 D-026 Verixa is a startup product: T-091 and T-092 dropped, T-081 is product documentation; T-037, T-050 and T-079 reviewed by Claude for Arisha and closed
