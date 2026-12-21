@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-21 T-087 Fernway demo store redesigned: drawn product pictures, a product page for the Felt Desk Mat with colours and sizes; new price and stock filters, save for later, order cancel and buy again, profile and password, back-in-stock emails, help form; three more switchable bugs; 44 journeys and 36 API requests
 - 2026-12-12 T-078 Test Runs tables redesigned: outcome bar, pass rate, outcome filter, duration, expected against received; runs, results, drafts and tickets share one look in both themes and on phones (Arisha, (via Claude)
 - 2026-12-12 T-077 Guide for new users: the Verixa logo as an AI agent walks a first visit through Integrations, Test Library, Risk Analysis, Test Runs and Agent Workflow; seen pages kept per account (guides_seen, migration 0010); replay from the corner (Arisha, (via Claude)
 - 2026-12-12 T-086 Agent Workflow page (rail, was 'Agent Logs, coming soon'): a pull request's way through the Analysis Agent, Manager review (retries drawn as a loop), Test Agent, Report Agent and the three gates up to Jira, built only from recorded rows by GET /api/workflow and refreshed by the live socket; failed stages carry the reason; CSS 3D, no new libraries, reduced motion stills it (Farheen) (via Claude)
