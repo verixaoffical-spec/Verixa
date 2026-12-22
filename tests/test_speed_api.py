@@ -67,6 +67,11 @@ class BatchedRuns(unittest.TestCase):
         self.assertEqual(len(seen), 2)
         self.assertEqual([e["path"] for e in batched[0]["results"][0]["evidence"]], ["t0.png", "t0.zip"])
         self.assertEqual(run_store.load_runs([], SessionLocal()), [])
+        # fixed expectations too, since load_run itself now goes through load_runs
+        self.assertEqual([b["run_id"] for b in batched], ["r1-0", "r2-0", "r2-1"])
+        for b in batched:
+            self.assertEqual([(r["test_id"], r["status"]) for r in b["results"]], [("t0", "failed"), ("t1", "passed"), ("t2", "passed")])
+            self.assertEqual([len(r["evidence"]) for r in b["results"]], [2, 2, 2])
 
     def test_summaries_match_summary_with_a_fixed_number_of_queries(self):
         with SessionLocal() as db:
@@ -78,6 +83,9 @@ class BatchedRuns(unittest.TestCase):
         self.assertEqual(len(seen), 3)  # runs, results, evidence, whatever the number of presses and runs
         self.assertEqual([len(s["runs"]) for s in batched], [0, 1, 2])
         self.assertEqual(batched[2]["counts"]["real_bug"], 2)
+        # fixed expectations too, since summary itself now goes through summaries
+        self.assertEqual([[r["run_id"] for r in s["runs"]] for s in batched], [[], ["r1-0"], ["r2-0", "r2-1"]])
+        self.assertEqual([(s["counts"]["passed"], s["counts"]["failed"]) for s in batched], [(0, 0), (2, 1), (4, 2)])
         self.assertEqual(test_service.summaries(SessionLocal(), []), [])
 
 
