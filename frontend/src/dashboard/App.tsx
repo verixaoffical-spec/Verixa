@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, signOut, whenSessionLost, type Account, type Session } from './api';
 import ConnectView from './ConnectView';
 import Guide from './Guide';
@@ -32,6 +32,20 @@ const RiskView = lazy(later.risk);
 const TestsView = lazy(later.tests);
 const AgentsView = lazy(later.agents);
 const prefetch = () => Object.values(later).forEach(load => load().catch(() => {}));  // a failed fetch retries on open
+
+// A lazy view whose code cannot be downloaded (flaky network, or a new release replaced the files under an open tab)
+// would otherwise unmount the whole app: show a message with Reload in its place instead.
+class ViewError extends Component<{ children: ReactNode; hidden?: boolean }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed && this.props.hidden) return null;
+    return this.state.failed
+      ? <section className="workspace" role="alert"><p>This page could not load. Check your connection and reload.</p>
+          <button type="button" className="btn" onClick={() => location.reload()}>Reload</button></section>
+      : this.props.children;
+  }
+}
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'profile'];
@@ -184,15 +198,15 @@ export default function App() {
                      onChangeRepo={() => { setLink(null); setHook('off'); }}
                      onOpenLibrary={() => show('library')} />
         <LibraryView hidden={view !== 'library'} link={link} hook={hook} library={library} onGoConnect={() => show('connect')} />
-        <Suspense fallback={waiting('risk')}>
+        <ViewError hidden={view !== 'risk'}><Suspense fallback={waiting('risk')}>
           {/* mounted once linked even while hidden: its live socket says "PR analysed" wherever the person is */}
           {(link || opened.current.has('risk')) && <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />}
-        </Suspense>
-        <Suspense fallback={waiting(['tests', 'agents'])}>
+        </Suspense></ViewError>
+        <ViewError><Suspense fallback={waiting(['tests', 'agents'])}>
           {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
           {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
           {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
-        </Suspense>
+        </Suspense></ViewError>
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
