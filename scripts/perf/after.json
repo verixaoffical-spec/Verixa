@@ -1,0 +1,315 @@
+{
+  "built": "2026-12-22T21:20:42.417Z",
+  "pages": {
+    "auth.html": {
+      "js": {
+        "raw": 183577,
+        "gzip": 58763
+      },
+      "css": {
+        "raw": 29185,
+        "gzip": 7767
+      },
+      "files": {
+        "/assets/theme-init.js": {
+          "raw": 317,
+          "gzip": 242
+        },
+        "/assets/fonts/fonts.css": {
+          "raw": 3004,
+          "gzip": 445
+        },
+        "/assets/auth-BOzAODX8.js": {
+          "raw": 31944,
+          "gzip": 9120
+        },
+        "/assets/theme-CxA5Pm6h.js": {
+          "raw": 919,
+          "gzip": 495
+        },
+        "/assets/vendor-DBoTRrZA.js": {
+          "raw": 142787,
+          "gzip": 45642
+        },
+        "/assets/site-fyyn_H_8.js": {
+          "raw": 4672,
+          "gzip": 1841
+        },
+        "/assets/urlError-BWLsbV2k.js": {
+          "raw": 2938,
+          "gzip": 1423
+        },
+        "/assets/site-y0NrSdH_.css": {
+          "raw": 8478,
+          "gzip": 2516
+        },
+        "/assets/auth-D8BKuX2P.css": {
+          "raw": 17703,
+          "gzip": 4806
+        }
+      },
+      "total": {
+        "raw": 212762,
+        "gzip": 66530
+      }
+    },
+    "index.html": {
+      "js": {
+        "raw": 170734,
+        "gzip": 55987
+      },
+      "css": {
+        "raw": 41311,
+        "gzip": 10717
+      },
+      "files": {
+        "/assets/theme-init.js": {
+          "raw": 317,
+          "gzip": 242
+        },
+        "/assets/fonts/fonts.css": {
+          "raw": 3004,
+          "gzip": 445
+        },
+        "/assets/loader.css": {
+          "raw": 6292,
+          "gzip": 2056
+        },
+        "/assets/landing-XXSWvgsM.js": {
+          "raw": 20879,
+          "gzip": 7170
+        },
+        "/assets/theme-CxA5Pm6h.js": {
+          "raw": 919,
+          "gzip": 495
+        },
+        "/assets/vendor-DBoTRrZA.js": {
+          "raw": 142787,
+          "gzip": 45642
+        },
+        "/assets/cards-BcRUOhxN.js": {
+          "raw": 1160,
+          "gzip": 597
+        },
+        "/assets/site-fyyn_H_8.js": {
+          "raw": 4672,
+          "gzip": 1841
+        },
+        "/assets/cards-Cyjj9W6-.css": {
+          "raw": 687,
+          "gzip": 282
+        },
+        "/assets/site-y0NrSdH_.css": {
+          "raw": 8478,
+          "gzip": 2516
+        },
+        "/assets/landing-BFN6Arim.css": {
+          "raw": 22850,
+          "gzip": 5418
+        }
+      },
+      "total": {
+        "raw": 212045,
+        "gzip": 66704
+      }
+    },
+    "privacy.html": {
+      "js": {
+        "raw": 317,
+        "gzip": 242
+      },
+      "css": {
+        "raw": 5679,
+        "gzip": 1484
+      },
+      "files": {
+        "/assets/fonts/fonts.css": {
+          "raw": 3004,
+          "gzip": 445
+        },
+        "/assets/theme-init.js": {
+          "raw": 317,
+          "gzip": 242
+        },
+        "/assets/legal.css": {
+          "raw": 2675,
+          "gzip": 1039
+        }
+      },
+      "total": {
+        "raw": 5996,
+        "gzip": 1726
+      }
+    },
+    "terms.html": {
+      "js": {
+        "raw": 317,
+        "gzip": 242
+      },
+      "css": {
+        "raw": 5679,
+        "gzip": 1484
+      },
+      "files": {
+        "/assets/fonts/fonts.css": {
+          "raw": 3004,
+          "gzip": 445
+        },
+        "/assets/theme-init.js": {
+          "raw": 317,
+          "gzip": 242
+        },
+        "/assets/legal.css": {
+          "raw": 2675,
+          "gzip": 1039
+        }
+      },
+      "total": {
+        "raw": 5996,
+        "gzip": 1726
+      }
+    },
+    "verixa_prototype.html": {
+      "js": {
+        "raw": 236445,
+        "gzip": 77469
+      },
+      "css": {
+        "raw": 136746,
+        "gzip": 28570
+      },
+      "files": {
+        "/assets/fonts/fonts.css": {
+          "raw": 3004,
+          "gzip": 445
+        },
+        "/assets/theme-init.js": {
+          "raw": 317,
+          "gzip": 242
+        },
+        "/assets/loader.css": {
+          "raw": 6292,
+          "gzip": 2056
+        },
+        "/assets/dashboard-CADJe_cn.js": {
+          "raw": 88324,
+          "gzip": 29070
+        },
+        "/assets/theme-CxA5Pm6h.js": {
+          "raw": 919,
+          "gzip": 495
+        },
+        "/assets/vendor-DBoTRrZA.js": {
+          "raw": 142787,
+          "gzip": 45642
+        },
+        "/assets/cards-BcRUOhxN.js": {
+          "raw": 1160,
+          "gzip": 597
+        },
+        "/assets/urlError-BWLsbV2k.js": {
+          "raw": 2938,
+          "gzip": 1423
+        },
+        "/assets/cards-Cyjj9W6-.css": {
+          "raw": 687,
+          "gzip": 282
+        },
+        "/assets/dashboard-BkFhQGSr.css": {
+          "raw": 126763,
+          "gzip": 25787
+        }
+      },
+      "total": {
+        "raw": 373191,
+        "gzip": 106039
+      }
+    }
+  },
+  "chunks": {
+    "AgentsView-h-HIdQdT.js": {
+      "raw": 5930,
+      "gzip": 2307
+    },
+    "RiskView-sxkip4Ph.js": {
+      "raw": 69199,
+      "gzip": 21513
+    },
+    "TestsView-Bz2BQ-Kx.js": {
+      "raw": 28784,
+      "gzip": 8379
+    },
+    "auth-BOzAODX8.js": {
+      "raw": 31944,
+      "gzip": 9120
+    },
+    "auth-D8BKuX2P.css": {
+      "raw": 17703,
+      "gzip": 4806
+    },
+    "cards-BcRUOhxN.js": {
+      "raw": 1160,
+      "gzip": 597
+    },
+    "cards-Cyjj9W6-.css": {
+      "raw": 687,
+      "gzip": 282
+    },
+    "dashboard-BkFhQGSr.css": {
+      "raw": 126763,
+      "gzip": 25787
+    },
+    "dashboard-CADJe_cn.js": {
+      "raw": 88324,
+      "gzip": 29070
+    },
+    "landing-BFN6Arim.css": {
+      "raw": 22850,
+      "gzip": 5418
+    },
+    "landing-XXSWvgsM.js": {
+      "raw": 20879,
+      "gzip": 7170
+    },
+    "legal.css": {
+      "raw": 2675,
+      "gzip": 1039
+    },
+    "loader.css": {
+      "raw": 6292,
+      "gzip": 2056
+    },
+    "riskParts-xIzYEUqM.js": {
+      "raw": 15326,
+      "gzip": 5174
+    },
+    "site-fyyn_H_8.js": {
+      "raw": 4672,
+      "gzip": 1841
+    },
+    "site-y0NrSdH_.css": {
+      "raw": 8478,
+      "gzip": 2516
+    },
+    "theme-CxA5Pm6h.js": {
+      "raw": 919,
+      "gzip": 495
+    },
+    "theme-init.js": {
+      "raw": 317,
+      "gzip": 242
+    },
+    "urlError-BWLsbV2k.js": {
+      "raw": 2938,
+      "gzip": 1423
+    },
+    "vendor-DBoTRrZA.js": {
+      "raw": 142787,
+      "gzip": 45642
+    }
+  },
+  "allChunks": {
+    "raw": 598627,
+    "gzip": 174877
+  }
+}

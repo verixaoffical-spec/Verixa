@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api, signOut, whenSessionLost, type Account, type Session } from './api';
 import ConnectView from './ConnectView';
 import Guide from './Guide';
 import LibraryView from './LibraryView';
 import Rail, { type View } from './Rail';
-import RiskView from './RiskView';
-import TestsView from './TestsView';
-import AgentsView from './AgentsView';
 import ProfileView from './ProfileView';
 import SecurityView from './SecurityView';
 import type { HookState, Link } from './connection';
@@ -22,6 +19,19 @@ function leave(url: string) {
   location.replace(url);
 }
 const goLogin = (flag: string) => leave(`/login?${flag}&next=${encodeURIComponent(location.pathname)}${location.hash}`);
+
+// T-079: the three heavy views (charts, graph, logs, tables) load their code on first open; once the page is idle they
+// are fetched ahead, so switching to them stays instant. Risk Analysis mounts once a repository is linked (its live
+// socket toasts anywhere) or on its first visit, and stays mounted, as before. Profile and Security are small: eager.
+const later = {
+  risk: () => import('./RiskView'),
+  tests: () => import('./TestsView'),
+  agents: () => import('./AgentsView'),
+};
+const RiskView = lazy(later.risk);
+const TestsView = lazy(later.tests);
+const AgentsView = lazy(later.agents);
+const prefetch = () => Object.values(later).forEach(load => load().catch(() => {}));  // a failed fetch retries on open
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'profile'];
@@ -40,6 +50,11 @@ export default function App() {
   const [link, setLink] = useState<Link | null>(null);
   const [hook, setHook] = useState<HookState>('off');
   const [guidesSeen, setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
+  const opened = useRef(new Set<View>());
+  opened.current.add(view);
+  // Shown only if the open view's code is still on its way (a slow network before the idle prefetch finished)
+  const waiting = (v: View | View[]) => ([] as View[]).concat(v).includes(view)
+    ? <section className="workspace" role="status" aria-label="Loading"><span className="spin" aria-hidden="true"></span></section> : null;
 
   // The view is kept in the address (#connect or #library), so a refresh or a shared link reopens it
   function show(next: View) {
@@ -82,6 +97,7 @@ export default function App() {
     setAtlassian(s.atlassian);
     await loader.hide();
     setGuidesSeen(s.guides_seen);
+    (window.requestIdleCallback ?? setTimeout)(prefetch);
     if (error) toast(urlError(error));
 
     // Security settings and the profile open whatever is linked. The address is read now: it may have changed while loading.
@@ -168,10 +184,15 @@ export default function App() {
                      onChangeRepo={() => { setLink(null); setHook('off'); }}
                      onOpenLibrary={() => show('library')} />
         <LibraryView hidden={view !== 'library'} link={link} hook={hook} library={library} onGoConnect={() => show('connect')} />
-        <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />
-        {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
-        {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
-        {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        <Suspense fallback={waiting('risk')}>
+          {/* mounted once linked even while hidden: its live socket says "PR analysed" wherever the person is */}
+          {(link || opened.current.has('risk')) && <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />}
+        </Suspense>
+        <Suspense fallback={waiting(['tests', 'agents'])}>
+          {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
+          {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+          {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        </Suspense>
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}
                      onSignInAgain={() => signOut().then(() => goLogin('reauth'))} />
