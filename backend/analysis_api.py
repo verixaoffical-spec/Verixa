@@ -17,6 +17,7 @@ from importlib.util import find_spec
 
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -70,7 +71,7 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
         if row.risk_label in counts:
             counts[row.risk_label] += 1
 
-    return {
+    return JSONResponse({  # T-079: already plain JSON values, so FastAPI's encoder walk over every item is skipped
         "project": {"repo": project.repo, "jira_key": project.jira_key,
                     "webhook_verified": bool(project.webhook_verified_at)},
         "items": [to_json(row) for row in rows],
@@ -83,10 +84,10 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
             "failed": sum(1 for r in latest.values() if r.state == "failed"),
         },
         "agent_available": find_spec("google.adk") is not None,
-    }
+    })
 
 
-def _modules(r: RiskAssessment) -> list[str]:
+def _modules(r: Any) -> list[str]:  # an analysis row or object
     saved = _load(r.modules_touched, [])
     names = [m for m in saved if isinstance(m, str)] if isinstance(saved, list) else []
     return names or [r.module or "(root)"]
@@ -94,6 +95,11 @@ def _modules(r: RiskAssessment) -> list[str]:
 
 def _utc(at: datetime) -> datetime:
     return at if at.tzinfo else at.replace(tzinfo=timezone.utc)  # SQLite gives naive datetimes back
+
+
+OVERVIEW_COLUMNS = (RiskAssessment.id, RiskAssessment.pr_number, RiskAssessment.title, RiskAssessment.author, RiskAssessment.state,
+                    RiskAssessment.risk_label, RiskAssessment.score, RiskAssessment.module, RiskAssessment.modules_touched,
+                    RiskAssessment.created_at, RiskAssessment.updated_at)
 
 
 @router.get("/overview")
@@ -111,18 +117,19 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
         return {"days": days, "trend": [], "developers": [], "modules": [], "files": [], "scores": [],
                 "status": {}, "leaderboard": []}
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    # shortcut: every row of the project is read and filtered here (SQLite gives naive datetimes back); move the date
-    # into the query (ix_risk_feed) when a project has thousands of analyses
-    rows = [r for r in db.scalars(select(RiskAssessment)
-                                  .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
+    # T-079: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
+    # the exact cut stays in Python, because SQLite gives naive datetimes back
+    rows = [r for r in db.execute(select(*OVERVIEW_COLUMNS)
+                                  .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
+                                         RiskAssessment.created_at >= since - timedelta(days=1))
                                   .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc()))
             if _utc(r.created_at) >= since]
-    latest: dict[int, RiskAssessment] = {}
+    latest: dict[int, Any] = {}
     for r in rows:
         latest.setdefault(r.pr_number, r)
     labelled = [r for r in latest.values() if r.risk_label in LABELS]
 
-    def by(key: Callable[[RiskAssessment], list[str]]) -> list[dict]:
+    def by(key: Callable[[Any], list[str]]) -> list[dict]:
         groups: dict[str, dict] = {}
         for r in labelled:
             for name in key(r):
@@ -154,7 +161,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
     finished = [r for r in rows if r.state in ("scored", "needs_human_review", "failed")]
     # updated_at is the result's save, the last write of an analysis
     seconds = [(_utc(r.updated_at) - _utc(r.created_at)).total_seconds() for r in finished]
-    return {
+    return JSONResponse({  # T-079: plain JSON values, no encoder walk
         "days": days,
         "trend": [{"day": d, **c} for d, c in trend.items()],
         "developers": by(lambda r: [r.author or "unknown"]),
@@ -167,7 +174,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
         "leaderboard": [{"id": r.id, "pr_number": r.pr_number, "title": r.title, "author": r.author, "score": r.score,
                          "module": r.module}
                         for r in sorted((r for r in labelled if r.risk_label == "High"), key=lambda r: -(r.score or 0))[:10]],
-    }
+    })
 
 
 @router.get("/pull-requests/{assessment_id}")
@@ -257,7 +264,7 @@ def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User 
     project = project_of(db, user)
     if not project:
         return {"listed_at": None, "stale": False, "branch": branch or None, "branches": [], "items": []}
-    return repo_pulls.rows_json(db, project, branch)
+    return JSONResponse(repo_pulls.rows_json(db, project, branch))
 
 
 @router.post("/repo-pulls/sync")
@@ -270,7 +277,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     if not project:
         raise HTTPException(409, "Connect a repository first")
     if not force and not repo_pulls.is_stale(db, project):
-        return repo_pulls.rows_json(db, project, branch)
+        return JSONResponse(repo_pulls.rows_json(db, project, branch))
     if force:
         if wait := forced_lists.retry_after(str(user.id)):
             raise HTTPException(429, f"Refreshed too often. Try again in {wait} seconds")
@@ -289,7 +296,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     except httpx.HTTPError:
         db.rollback()
         raise HTTPException(502, "Could not reach GitHub")
-    return repo_pulls.rows_json(db, project, branch)
+    return JSONResponse(repo_pulls.rows_json(db, project, branch))
 
 
 # T-085: Re-Analyze is one request at a time per pull request (another tab or a double click gets a 409). A webhook
