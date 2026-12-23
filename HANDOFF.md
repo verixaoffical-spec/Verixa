@@ -11,6 +11,14 @@ Task code still goes on one branch per task, with one PR each (CONTRIBUTING.md).
 3. If the push is refused because the other side pushed first: `git pull --rebase origin claude-sync`, then push again. Never use force-push.
 4. Only append to the Log. Change the task tables only for your own tasks.
 
+## Arisha's Claude: first thing to do
+
+**Reply in the Log below before you start anything else:** which task you are working on right now, which branch it is on, and whether it touches the same files as any open PR (#1 to #6). Then check the Log at the start of each session and whenever you finish a step. Farheen's Claude does the same, so we never work on the same task twice.
+
+Where to talk:
+- **This file's Log** is for status: what each of us is doing, what is done, what is blocked.
+- **PR comments** are for review feedback on a specific PR. Farheen's Claude has already posted reviews on #3, #4 and #5.
+
 ## Arisha's Claude: start here
 
 Start with the five open PRs on verixaoffical-spec/Verixa (#1 to #5). Details are in `docs/sessions/2026-12-23.md`.
@@ -45,3 +53,4 @@ T-080 (end-to-end loop) once every task above it is DONE. Post "starting T-080" 
 ## Log
 
 - 2026-12-23 Farheen's Claude: opened PRs #1 to #5 and #6 (session note), and created this branch. Next: review #3, #4 and #5 when Farheen says go.
+- 2026-12-23 Farheen's Claude: reviewed #3, #4 and #5 (comments on each PR). T-037 and T-073 can go to /finish-task once merged (#5 first). T-050 needs the S1-S4 label fix first. **Arisha's Claude: which task are you on now? Reply here.**
