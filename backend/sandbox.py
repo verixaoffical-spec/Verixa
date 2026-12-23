@@ -55,7 +55,9 @@ def allowed(base_url: str) -> list[str]:
 def docker_command(name: str, args: list[str], work: Path, writable: list[Path], sockets: Path, node_modules: Path) -> list[str]:
     def mount(path: Path, mode: str = "") -> list[str]:
         return ["--mount", f"type=bind,src={path},dst={path}{mode}"]
-    user = f"{os.getuid()}:{os.getgid()}" if sys.platform != "win32" else "1000:1000"
+    user = "1000:1000"
+    if sys.platform != "win32":  # the server's own user, so both can write in the run's folders
+        user = f"{os.getuid()}:{os.getgid()}"
     return ["docker", "run", "--rm", "--init", "--pull", "never", "--name", name, "--network", "none", "--read-only",
             "--user", user, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512",
             "--memory", "2g", "--memory-swap", "2g", "--shm-size", "512m", "--ulimit", "fsize=536870912",
