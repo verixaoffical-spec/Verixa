@@ -1,4 +1,4 @@
-"""T-079: times the dashboard's main read endpoints on a seeded local SQLite database, and counts SQL per request.
+"""T-057: times the dashboard's main read endpoints on a seeded local SQLite database, and counts SQL per request.
 
 Run with:  python scripts/perf/api_bench.py [--out file.json] [--runs N]
 Never touches the database in .env: DATABASE_URL is set to a SQLite file in a temp folder before backend is imported.

@@ -72,7 +72,7 @@ def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = 
     if pr_number is not None:
         where.append(Approval.pr_number == pr_number)
     rows = db.scalars(select(Approval).where(*where).order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
-    return JSONResponse({"items": test_service.summaries(db, list(rows))})  # T-079: plain JSON, no encoder walk
+    return JSONResponse({"items": test_service.summaries(db, list(rows))})  # T-057: plain JSON, no encoder walk
 
 
 @router.get("/gaps")

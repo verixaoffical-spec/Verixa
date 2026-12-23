@@ -84,11 +84,11 @@ def save_run(run: PlaywrightRun, *, project_id: int | None = None, repo: str | N
 
 
 def load_runs(rows: list[TestRun], db: Session) -> list[dict]:
-    """T-079: load_run for many runs in two queries (results, then evidence), whatever the number of runs."""
+    """T-057: load_run for many runs in two queries (results, then evidence), whatever the number of runs."""
     ids = [r.id for r in rows]
     results: dict[int, list[Any]] = {}
     by_result: dict[int, list[dict]] = {}
-    if ids:  # plain rows, not ORM objects: building thousands of objects was most of the time (T-079)
+    if ids:  # plain rows, not ORM objects: building thousands of objects was most of the time (T-057)
         for t in db.execute(select(TestResultRow.__table__).where(TestResultRow.run_id.in_(ids)).order_by(TestResultRow.id)):
             results.setdefault(t.run_id, []).append(t)
         for e in db.execute(select(EvidenceRow.result_id, EvidenceRow.kind, EvidenceRow.path, EvidenceRow.redacted)

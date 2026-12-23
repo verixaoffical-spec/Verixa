@@ -20,7 +20,7 @@ function leave(url: string) {
 }
 const goLogin = (flag: string) => leave(`/login?${flag}&next=${encodeURIComponent(location.pathname)}${location.hash}`);
 
-// T-079: the three heavy views (charts, graph, logs, tables) load their code on first open; once the page is idle they
+// T-057: the three heavy views (charts, graph, logs, tables) load their code on first open; once the page is idle they
 // are fetched ahead, so switching to them stays instant. Risk Analysis mounts once a repository is linked (its live
 // socket toasts anywhere) or on its first visit, and stays mounted, as before. Profile and Security are small: eager.
 const later = {

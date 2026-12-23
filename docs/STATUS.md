@@ -113,7 +113,6 @@ Run /status to compute from BACKLOG.md.
 See the top of this page.
 
 ## Known issues
-- Open (2026-12-23): two tasks carry the ID T-079: "Focus stays where the person is typing" (Arisha, DONE) and "Speed" (Farheen, IN REVIEW). The version script only sees the second. One needs a new ID, agreed by both.
 - Open (2026-12-23): the landing page's three reviews (frontend/src/landing/Testimonials.tsx) name people and companies nobody on the team has confirmed. Replace them with real ones, or take them out, before the site is public.
 - Open (2026-12-14, T-054): a spec cannot import a helper file or an npm package, and a customer's
   `playwright.config.ts` is not used. Uploads that need a missing file are refused with the reason. Teams with page objects must put them in each spec.

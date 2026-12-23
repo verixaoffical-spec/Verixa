@@ -139,7 +139,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
 
 def _analytics(db: Session, project: Project, days: int) -> dict:
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    # T-079: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
+    # T-057: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
     # the exact cut stays in Python, because SQLite gives naive datetimes back
     rows = [r for r in db.execute(select(*OVERVIEW_COLUMNS)
                                   .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
