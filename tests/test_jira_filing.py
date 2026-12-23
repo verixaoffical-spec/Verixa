@@ -1,5 +1,6 @@
 """T-073 Jira filing: both filers against a local HTTP server that answers like Jira Cloud's REST API v3 (create issue),
 with real requests over a socket. The live check against a real Jira site is a human's: run.py T-073 --manual."""
+import asyncio
 import base64
 import socket
 import threading
@@ -26,9 +27,13 @@ class FakeJira:
         self.got: list[dict] = []
         self.fail_next: list[int] = []  # statuses to answer before succeeding
         self.seq = 100
+        self.slow_next = 0.0  # seconds to wait before answering the next request (it still files)
 
         async def create(request: Request, cloud: str | None = None):
             body = await request.json()
+            if self.slow_next:
+                pause, self.slow_next = self.slow_next, 0.0
+                await asyncio.sleep(pause)
             auth = request.headers.get("authorization", "")
             self.got.append({"cloud": cloud, "auth": auth, "body": body, "path": request.url.path})
             if self.fail_next:
@@ -92,6 +97,7 @@ class JiraFilingTests(unittest.TestCase):
     def setUp(self):
         self.jira.got.clear()
         self.jira.fail_next.clear()
+        self.jira.slow_next = 0.0
 
     def token_filer(self, token="api-token"):
         return jf.ApiTokenFiler(self.base, "qa@team.test", token)
@@ -161,6 +167,14 @@ class JiraFilingTests(unittest.TestCase):
         with self.assertRaises(jf.JiraError) as caught:
             jf.file_approved(approved(), ISSUE, jf.ApiTokenFiler(dead, "qa@team.test", "api-token"))
         self.assertIn("Could not reach Jira", str(caught.exception))
+
+    def test_negative_no_answer_after_sending_is_not_retried_so_nothing_is_filed_twice(self):
+        self.jira.slow_next = 1.0
+        with mock.patch.object(jf, "TIMEOUT", 0.3), self.assertRaises(jf.JiraError) as caught:
+            jf.file_approved(approved(), ISSUE, self.token_filer())
+        self.assertIn("check Jira before filing again", str(caught.exception))
+        time.sleep(1.0)  # let the slow request finish on the server
+        self.assertEqual(len(self.jira.got), 1)  # one request: the issue it filed is not filed again
 
     def test_issue_fields_are_checked_before_anything_is_sent(self):
         for bad in ({"project_key": "vx"}, {"summary": ""}, {"summary": "x" * 256}):

@@ -142,19 +142,21 @@ def rows_json(db: Session, project: Project, branch: str | None = None) -> dict:
     if branch:
         query = query.where(or_(PullRequest.head_ref == branch, PullRequest.base_ref == branch))
     prs = db.scalars(query.order_by(PullRequest.gh_updated_at.desc(), PullRequest.number.desc())).all()
-    latest: dict[int, RiskAssessment] = {}
-    for a in db.scalars(select(RiskAssessment).where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
-                        .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc())):
-        latest.setdefault(a.pr_number, a)
+    latest: dict[int, int] = {}  # pull request number -> id of its latest analysis (two columns, not whole rows: T-057)
+    for number, analysis_id in db.execute(select(RiskAssessment.pr_number, RiskAssessment.id)
+                                          .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
+                                          .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc())):
+        latest.setdefault(number, analysis_id)
+    last = listed_at(db, project)
     return {
-        "listed_at": _iso(listed_at(db, project)),
-        "stale": is_stale(db, project),
+        "listed_at": _iso(last),
+        "stale": last is None or now() - last > LIST_TTL,  # is_stale() without reading listed_at a second time
         "branch": branch or None,
         "branches": branches(db, project),
         "items": [{
             "number": p.number, "title": p.title, "author": p.author, "state": p.state,
             "draft": p.draft, "url": p.html_url, "head_sha": p.head_sha, "head_ref": p.head_ref, "base_ref": p.base_ref, "created_at": _iso(p.gh_created_at),
             "updated_at": _iso(p.gh_updated_at),
-            "analysis_id": latest[p.number].id if p.number in latest else None,
+            "analysis_id": latest.get(p.number),
         } for p in prs],
     }
