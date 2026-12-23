@@ -2,7 +2,10 @@
 rules), scored by the real code, with a recorded accuracy.
 
 The expected answers are what a QA engineer would say, written down BEFORE running the code, and the code was not
-changed to fit them. They are a draft for the team to review. Selection cases use the real Fernway test content
+changed to fit them. Reviewed for Arisha by Claude (2026-12-23), so not an independent review. On
+2026-12-23 the selection answers were rewritten for the 14 Fernway specs, again before running the code, and the 503 case
+stayed a real_bug: the rule counts every 5xx as the server breaking (T-044). On a staging that
+restarts often it can be an outage instead. Selection cases use the real Fernway test content
 (staging/startup/tests). Classification "model" means no rule should decide: the case is ambiguous and goes to the
 model (or a person), never guessed by a rule.
 
@@ -49,18 +52,19 @@ CLASSIFY = [
 SELECT = [
     ("High risk login change", RiskInput(risk_label="High", modules_touched=["src/auth"], title="New login"), ALL, set()),
     ("checkout shipping change", RiskInput(risk_label="Medium", modules_touched=["src/checkout"], test_areas=["shipping and tax at checkout"],
-                                           title="Charge express shipping"), {"checkout.spec.ts"}, {"auth.spec.ts", "catalog.spec.ts"}),
+                                           title="Charge express shipping"), {"checkout.spec.ts", "deskmat.spec.ts"},
+     {"auth.spec.ts", "catalog.spec.ts", "profile.spec.ts", "support.spec.ts"}),
     ("coupon rules in the cart", RiskInput(risk_label="Low", modules_touched=["src/cart"], test_areas=["coupon codes"], title="Stack coupons"),
-     {"cart.spec.ts"}, {"auth.spec.ts"}),
+     {"cart.spec.ts", "saved.spec.ts"}, {"auth.spec.ts", "profile.spec.ts", "support.spec.ts", "landing.spec.ts"}),
     ("search ranking", RiskInput(risk_label="Low", modules_touched=["src/catalog"], test_areas=["search results"], title="Search ignores accents"),
-     {"catalog.spec.ts"}, {"checkout.spec.ts", "auth.spec.ts"}),
+     {"catalog.spec.ts"}, {"checkout.spec.ts", "auth.spec.ts", "profile.spec.ts", "orders.spec.ts", "saved.spec.ts"}),
     ("remember me on login", RiskInput(risk_label="Medium", modules_touched=["src/auth"], title="Remember me on login"),
      {"auth.spec.ts"}, {"catalog.spec.ts", "cart.spec.ts"}),
     ("a README typo", RiskInput(risk_label="Low", modules_touched=["docs"], title="Fix typo"), ALL, set()),
     ("star rating rounding", RiskInput(risk_label="Low", modules_touched=["src/reviews"], title="Round the star rating"),
      {"product.spec.ts"}, {"auth.spec.ts"}),
     ("order history", RiskInput(risk_label="Medium", modules_touched=["src/orders"], title="Order history paging"),
-     {"account.spec.ts", COL[0]}, {"catalog.spec.ts"}),
+     {"account.spec.ts", "orders.spec.ts", COL[0]}, {"catalog.spec.ts"}),
     ("team plan price", RiskInput(risk_label="Low", modules_touched=["src/billing"], test_areas=["plan changes"], title="Team plan price"),
      {"account.spec.ts"}, {"catalog.spec.ts"}),
     ("newsletter sign up", RiskInput(risk_label="Medium", modules_touched=["src/newsletter"], title="Double opt-in for the newsletter"),
@@ -72,6 +76,7 @@ SELECT = [
 
 # What the code gets wrong today: (case, what it answered)
 KNOWN_MISSES: dict[str, str] = {
+    "coupon rules in the cart": "ran landing.spec.ts",  # one shared word again: "cart" is in its main menu test's title
     "team plan price": "ran catalog.spec.ts",  # one shared word ("price") is enough to match; plan prices are not catalog prices
 }
 TARGET = 0.8
