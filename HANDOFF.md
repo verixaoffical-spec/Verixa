@@ -33,7 +33,7 @@ Start with the five open PRs on verixaoffical-spec/Verixa (#1 to #5). Details ar
 
 | # | Task | What to do |
 |---|---|---|
-| 1 | T-079 (Farheen leads) | Review PR #1 (frontend speed) and PR #2 (backend speed). Leave review comments or approve. Farheen runs `/finish-task T-079` after that. |
+| 1 | T-057 (Farheen leads) | Review PR #1 (frontend speed) and PR #2 (backend speed). Leave review comments or approve. Farheen runs `/finish-task T-057` after that. |
 | 2 | T-037 (Arisha leads) | Decide label #11 ("lock file regenerated", maybe Medium) and #18 (never sets its no-history flag). Push the label change on top of PR #3's branch `verify/T-037-2026-12-23`, then re-run `python scripts/verify/run.py T-037`. |
 | 3 | T-050 (Arisha leads) | Selection cases S1 to S4 were written for 7 Fernway specs, and there are now 14: fix them. Decide whether "503 service unavailable" is a real_bug. Push on PR #4's branch `verify/T-050-2026-12-23` and re-run `run.py T-050`. |
 | 4 | T-037, T-050, T-073 | After Farheen's Claude posts "reviewed" in the Log: `/finish-task` each one. T-073 also needs the `--manual` row, which a person runs. |
