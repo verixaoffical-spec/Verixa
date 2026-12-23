@@ -198,11 +198,23 @@ def start(approval_id: int, project_id: int, repo: str, pr_number: int, head_sha
 
 def summary(db, approval: Approval) -> dict:
     """One Run Now press as the dashboard shows it: state, counts by outcome, and its saved runs."""
-    runs = db.scalars(select(TestRun).where(TestRun.approval_id == approval.id).order_by(TestRun.id)).all()
-    loaded = [run_store.load_run(r.run_id, session=db) for r in runs]
+    return summaries(db, [approval])[0]
+
+
+def summaries(db, approvals: list[Approval]) -> list[dict]:
+    """summary() of many presses in three queries (runs, results, evidence), not three per run (T-057)."""
+    runs = db.scalars(select(TestRun).where(TestRun.approval_id.in_([a.id for a in approvals]))
+                      .order_by(TestRun.id)).all() if approvals else []
+    loaded: dict[int, list[dict]] = {}
+    for row, run in zip(runs, run_store.load_runs(list(runs), db)):
+        loaded.setdefault(row.approval_id or 0, []).append(run)
+    return [_summary(a, loaded.get(a.id, [])) for a in approvals]
+
+
+def _summary(approval: Approval, loaded: list[dict]) -> dict:
     counts = {"passed": 0, "failed": 0, "skipped": 0, "deployment_pending": 0, "real_bug": 0}
     for run in loaded:
-        for t in (run or {}).get("results", []):
+        for t in run["results"]:
             if t["classification"] == "deployment_pending":
                 counts["deployment_pending"] += 1
             else:  # timedOut and interrupted are failures too (a test that timed out twice is a real bug, D-020)
@@ -220,5 +232,5 @@ def summary(db, approval: Approval) -> dict:
         "counts": counts,
         "steps": list(STEPS.get(approval.id, [])),
         "runs": [{"run_id": r["run_id"], "kind": r["kind"], "status": r["status"], "reason": r["reason"],
-                  "deployment": r["deployment"], "results": r["results"]} for r in loaded if r],
+                  "deployment": r["deployment"], "results": r["results"]} for r in loaded],
     }

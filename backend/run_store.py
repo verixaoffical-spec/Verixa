@@ -5,6 +5,7 @@ save_run is called again after a later step changes the run (deployment check, c
 it replaces that run's results and evidence rows, so the database always matches result.json."""
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -82,30 +83,37 @@ def save_run(run: PlaywrightRun, *, project_id: int | None = None, repo: str | N
             db.close()
 
 
+def load_runs(rows: list[TestRun], db: Session) -> list[dict]:
+    """T-057: load_run for many runs in two queries (results, then evidence), whatever the number of runs."""
+    ids = [r.id for r in rows]
+    results: dict[int, list[Any]] = {}
+    by_result: dict[int, list[dict]] = {}
+    if ids:  # plain rows, not ORM objects: building thousands of objects was most of the time (T-057)
+        for t in db.execute(select(TestResultRow.__table__).where(TestResultRow.run_id.in_(ids)).order_by(TestResultRow.id)):
+            results.setdefault(t.run_id, []).append(t)
+        for e in db.execute(select(EvidenceRow.result_id, EvidenceRow.kind, EvidenceRow.path, EvidenceRow.redacted)
+                            .join(TestResultRow, EvidenceRow.result_id == TestResultRow.id)
+                            .where(TestResultRow.run_id.in_(ids)).order_by(EvidenceRow.id)):
+            by_result.setdefault(e.result_id, []).append({"kind": e.kind, "path": e.path, "redacted": e.redacted})
+    return [{
+        "run_id": row.run_id, "kind": row.kind, "status": row.status, "reason": row.reason, "repo": row.repo,
+        "pr_number": row.pr_number, "head_sha": row.head_sha, "deployment": row.deployment,
+        "environment": row.environment, "base_url": row.base_url, "staging_commit": row.staging_commit,
+        "evidence_dir": row.evidence_dir, "started_at": row.started_at.isoformat() if row.started_at else None,
+        "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+        "results": [{"test_id": r.test_id, "title": r.title, "file": r.file, "line": r.line, "status": r.status,
+                     "classification": r.classification, "note": r.note, "error": r.error, "attempts": r.attempts,
+                     "duration_ms": r.duration_ms,
+                     "evidence": by_result.get(r.id, [])} for r in results.get(row.id, [])],
+    } for row in rows]
+
+
 def load_run(run_id: str, session: Session | None = None) -> dict | None:
     """The run as saved, with its results and evidence paths, or None."""
     db = session or SessionLocal()
     try:
         row = db.scalar(select(TestRun).where(TestRun.run_id == run_id))
-        if row is None:
-            return None
-        results = db.scalars(select(TestResultRow).where(TestResultRow.run_id == row.id).order_by(TestResultRow.id)).all()
-        ids = [r.id for r in results]
-        evidence = db.scalars(select(EvidenceRow).where(EvidenceRow.result_id.in_(ids)).order_by(EvidenceRow.id)).all() if ids else []
-        by_result: dict[int, list[dict]] = {}
-        for e in evidence:
-            by_result.setdefault(e.result_id, []).append({"kind": e.kind, "path": e.path, "redacted": e.redacted})
-        return {
-            "run_id": row.run_id, "kind": row.kind, "status": row.status, "reason": row.reason, "repo": row.repo,
-            "pr_number": row.pr_number, "head_sha": row.head_sha, "deployment": row.deployment,
-            "environment": row.environment, "base_url": row.base_url, "staging_commit": row.staging_commit,
-            "evidence_dir": row.evidence_dir, "started_at": row.started_at.isoformat() if row.started_at else None,
-            "finished_at": row.finished_at.isoformat() if row.finished_at else None,
-            "results": [{"test_id": r.test_id, "title": r.title, "file": r.file, "line": r.line, "status": r.status,
-                         "classification": r.classification, "note": r.note, "error": r.error, "attempts": r.attempts,
-                         "duration_ms": r.duration_ms,
-                         "evidence": by_result.get(r.id, [])} for r in results],
-        }
+        return load_runs([row], db)[0] if row else None
     finally:
         if session is None:
             db.close()
