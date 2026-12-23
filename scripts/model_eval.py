@@ -28,10 +28,6 @@ import tests  # noqa: E402,F401  temp database, blank keys and chains; must come
 
 from dotenv import dotenv_values  # noqa: E402
 
-for key, value in dotenv_values(os.getenv("ENV_FILE") or ROOT / ".env").items():  # provider keys only: never DATABASE_URL or the rest
-    if key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY") and value:
-        os.environ[key] = value
-
 OUT = ROOT / "scripts" / "model_eval"
 TASKS = ("classify", "report", "draft")
 
@@ -117,6 +113,9 @@ async def run(task: str, model: str) -> dict:
 def main() -> None:
     task, models = sys.argv[1], sys.argv[2:]
     assert task in TASKS and models, f"usage: model_eval.py {'|'.join(TASKS)} <model> [model ...]"
+    for key, value in dotenv_values(os.getenv("ENV_FILE") or ROOT / ".env").items():  # provider keys only, never DATABASE_URL
+        if key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY") and value:  # here, not on import: tests keep blank keys
+            os.environ[key] = value
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{task}.json"
     results = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
