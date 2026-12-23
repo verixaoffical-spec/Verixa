@@ -219,4 +219,4 @@ if __name__ == "__main__":
     if not LIVE:
         script_github_and_model()
     print(f"e2e server on {PORT}, database {DB}", flush=True)
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run("backend.main:app", host="localhost", port=PORT, log_level="warning")

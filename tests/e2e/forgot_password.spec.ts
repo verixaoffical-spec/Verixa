@@ -590,6 +590,7 @@ test.describe('6. End to end', () => {
     await uiLogin(page, email, NEW);
     await expect(page).toHaveURL(/verixa_prototype\.html/, { timeout: 15_000 });
 
+    await page.goto('about:blank');  // an open dashboard goes to the login page by itself after a logout
     expect((await page.request.post('/auth/logout')).status()).toBe(204);
     await uiLogin(page, email, ORIGINAL);
     await expect(page.locator('#passwordErr')).toHaveText('Email or password is incorrect');

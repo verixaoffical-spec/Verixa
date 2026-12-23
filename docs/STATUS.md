@@ -106,7 +106,7 @@ The website was tuned for production (performance, SEO, headers). Details: docs/
 | Test Runs tables | WORKING | T-078 | 2026-12-12 | `python3 scripts/verify/run.py T-078` | Scoped to the Test Runs page; Pull Requests unchanged. Three earlier FAIL rows are from a computer shared with another test suite (timeouts, spawn EBUSY) |
 | Typing is never interrupted | WORKING | T-079 | 2026-12-13 | `python3 scripts/verify/run.py T-079` | The delayed focus on sign-up and login, and the new-user guide, no longer take the cursor from a field someone is typing in |
 | Overview hero: days or weeks | WORKING | T-053 | 2026-12-14 | `python3 scripts/verify/run.py T-053` | Daily bars while every analysis is from the last 7 days, whatever the weekday; weekly bars once one is older |
-| Many people at once | BUILT, UNVERIFIED | T-056 | | `python3 scripts/verify/run.py T-056` | Slots for requests, analyses and test runs (backend/capacity.py), kept answers (backend/answers.py), scripts/perf/load_test.py |
+| Many people at once | WORKING | T-056 | 2026-12-23 | `python3 scripts/verify/run.py T-056` | Slots for requests, analyses and test runs (backend/capacity.py), kept answers (backend/answers.py), scripts/perf/load_test.py |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
