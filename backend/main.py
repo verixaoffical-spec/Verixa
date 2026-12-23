@@ -23,7 +23,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from agents.trace import add_listener
 
 from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, live, model_calls, password_reset,
-               profile, runs_api, tickets_api, twofactor, workflow_api)
+               profile, runs_api, tickets_api, twofactor, workflow_api, sandbox)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
@@ -46,6 +46,8 @@ async def lifespan(app: FastAPI):
     add_listener(model_calls.record_step)  # T-094: every run step kept in agent_steps
     if settings.database_url.startswith(("postgresql", "postgres:")):  # T-083: the real app; tests and e2e (SQLite) load on use
         analysis_service.warm_up()
+    if not sandbox.enabled() and HTTPS:  # T-058; a wrong TEST_SANDBOX value stops the start here
+        logging.getLogger(__name__).warning("TEST_SANDBOX is off: uploaded tests run as this user. Let only people you trust sign up")
     yield
 
 

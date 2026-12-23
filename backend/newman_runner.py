@@ -12,8 +12,6 @@ read API results the same way:
 Same safety as the Playwright runner: staging-only addresses, the Test Library collection check, a bare child
 environment, a per-request and a whole-run time limit that stops the process tree, evidence inside the run folder."""
 import json
-import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,7 +22,8 @@ from typing import Any
 
 from agents.redact import hide_secrets
 
-from .playwright_runner import (ANSI, EVIDENCE_ROOT, NODE_MODULES, SAFE_ENV, PlaywrightRun, RunStatus, TestResult, TestStatus,
+from . import sandbox
+from .playwright_runner import (ANSI, EVIDENCE_ROOT, NODE_MODULES, PlaywrightRun, RunStatus, TestResult, TestStatus,
                                 _finish, _kill_tree, _now, target_problem)
 from .validators import validate_collection
 
@@ -181,23 +180,26 @@ def run_newman(collection_name: str, collection_text: str, base_url: str, *, run
         work = Path(tmp)
         (work / "collection.json").write_text(json.dumps(collection), encoding="utf-8")  # with the ids prepare() added
         report_path = work / "report.json"
-        env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
-        node = shutil.which("node") or "node"
-        cmd = [node, str(NEWMAN), "run", str(work / "collection.json"), "--env-var", f"baseUrl={base_url.rstrip('/')}",
+        args = [str(NEWMAN), "run", str(work / "collection.json"), "--env-var", f"baseUrl={base_url.rstrip('/')}",
                "--reporters", "json", "--reporter-json-export", str(report_path),
                "--timeout-request", str(request_timeout_ms), "--timeout", str(int(timeout_s * 1000)),
                "--disable-unicode", "--color", "off",
                # no reading files outside the run folder (Newman 6 allows it by default): a collection could upload .env
                "--working-dir", str(work), "--no-insecure-file-read"]
-        proc = subprocess.Popen(cmd, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
-        started = time.monotonic()
         try:
-            output, _ = proc.communicate(timeout=timeout_s + 30)
-        except subprocess.TimeoutExpired:
-            _kill_tree(proc)
-            run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
-            output = ""
+            with sandbox.program(args, base_url, work, [], NODE_MODULES) as box:
+                proc = subprocess.Popen(box.cmd, cwd=work, env=box.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                        encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
+                started = time.monotonic()
+                try:
+                    output, _ = proc.communicate(timeout=timeout_s + 30)
+                except subprocess.TimeoutExpired:
+                    box.stop()
+                    _kill_tree(proc)
+                    run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
+                    output = ""
+        except sandbox.SandboxError as exc:
+            return _finish(run.model_copy(update={"status": RunStatus.error, "reason": str(exc)}), run_dir)
         if time.monotonic() - started >= timeout_s:  # T-054: Newman stops itself at the limit and still writes its report
             run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
         if report_path.exists():

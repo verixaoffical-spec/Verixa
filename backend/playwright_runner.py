@@ -1,9 +1,9 @@
 """T-041 Playwright runner: runs TypeScript specs against staging in a subprocess with a timeout and keeps the evidence.
 
 Each run gets its own working folder (deleted afterwards) holding copies of the specs and a config written here, never
-the uploader's, and the child process gets a bare environment without the app's secrets. This is not yet a sandbox: a
-spec still runs as the server's user and could read files on this machine, so uploads must be trusted until the runner
-moves into a container or a separate user (D-018, PRODUCTION_PLAN P2). Evidence is kept on disk (paths only go to the database, later tasks):
+the uploader's, and the child process gets a bare environment without the app's secrets. With TEST_SANDBOX=docker it runs
+in a container that reaches only staging (T-058, backend/sandbox.py). Without it a spec runs as the server's user and could
+read files on this machine, so uploads must be trusted. Evidence is kept on disk (paths only go to the database):
 
   <evidence_root>/<environment>/<run_id>/result.json           the run and every test, as PlaywrightRun
   <evidence_root>/<environment>/<run_id>/<test folder>/         screenshots, trace.zip, verixa-log.json
@@ -16,7 +16,6 @@ action before and after. headed=True shows the browser, slowed down so a person 
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -31,13 +30,13 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ValidationError
 
+from . import sandbox
 from .validators import validate_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE_MODULES = Path(os.environ.get("PLAYWRIGHT_NODE_MODULES") or ROOT / "tests" / "e2e" / "node_modules")
 EVIDENCE_ROOT = (ROOT / (os.environ.get("EVIDENCE_DIR") or "data/evidence")).resolve()  # relative to the app's folder
 STAGING_WORDS = ("staging", "stage", "dev", "test", "qa", "preview", "sandbox", "uat")
-SAFE_ENV = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE", "HOME", "PLAYWRIGHT_BROWSERS_PATH")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # T-054: the test itself is at fault, not the app: never a bug, and no model is asked (failure_classifier.py)
 TEST_PROBLEM = "Test problem: "
@@ -207,6 +206,8 @@ def _config(out: Path, report: Path, base_url: str, headed: bool, test_timeout_m
             run_limit_s: float) -> str:
     use = {"baseURL": base_url, "browserName": "chromium", "headless": not headed, "screenshot": "on", "trace": "on",
            "launchOptions": {"slowMo": 400} if headed else {}}
+    if sandbox.enabled():
+        use["proxy"] = {"server": sandbox.PROXY}
     timeout = test_timeout_ms * (3 if headed else 1)  # a shown browser is slowed on purpose and opens a window first
     cfg = {"testDir": "./specs", "outputDir": str(out), "workers": 1, "retries": 0, "timeout": timeout,
            "globalTimeout": int(run_limit_s * 1000),  # T-054: Playwright stops itself, so finished tests keep their results
@@ -307,6 +308,16 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
     if problems:
         return _finish(run.model_copy(update={"status": RunStatus.refused, "reason": "; ".join(problems)}), run_dir)
 
+    try:
+        headed = headed and not sandbox.enabled()  # a container has no screen
+        return _finish(_run(run, specs, run_dir, headed, timeout_s, test_timeout_ms), run_dir)
+    except sandbox.SandboxError as exc:
+        return _finish(run.model_copy(update={"status": RunStatus.error, "reason": str(exc)}), run_dir)
+
+
+def _run(run: PlaywrightRun, specs: dict[str, str], run_dir: Path, headed: bool, timeout_s: float,
+         test_timeout_ms: int) -> PlaywrightRun:
+    base_url = run.base_url
     real = NODE_MODULES / "@playwright" / "test"
     with tempfile.TemporaryDirectory(prefix="verixa-pw-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
@@ -320,19 +331,19 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
         report_path = work / "report.json"
         (work / "playwright.config.js").write_text(_config(run_dir, report_path, base_url, headed, test_timeout_ms, timeout_s), encoding="utf-8")
 
-        env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
-        node = shutil.which("node") or "node"
         broken: dict[str, str] = {}
         for _ in range(2):  # T-054: a second time without the files that could not be loaded
-            proc = subprocess.Popen([node, str(real / "cli.js"), "test", "-c", str(work / "playwright.config.js")],
-                                    cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                    encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
-            try:
-                output, _ = proc.communicate(timeout=timeout_s + 30)  # Playwright stops itself at timeout_s
-            except subprocess.TimeoutExpired:
-                _kill_tree(proc)
-                run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
-                output = ""
+            args = [str(real / "cli.js"), "test", "-c", str(work / "playwright.config.js")]
+            with sandbox.program(args, base_url, work, [run_dir], NODE_MODULES) as box:
+                proc = subprocess.Popen(box.cmd, cwd=work, env=box.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                        encoding="utf-8", errors="replace", start_new_session=sys.platform != "win32")
+                try:
+                    output, _ = proc.communicate(timeout=timeout_s + 30)  # Playwright stops itself at timeout_s
+                except subprocess.TimeoutExpired:
+                    box.stop()
+                    _kill_tree(proc)
+                    run = run.model_copy(update={"status": RunStatus.timed_out, "reason": f"stopped after {timeout_s:g} s"})
+                    output = ""
             try:  # the report and logs are written by code the specs can touch: bad data ends the run, not the server
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
                 if report is None:
@@ -360,7 +371,7 @@ def run_playwright(specs: dict[str, str], base_url: str, *, run_id: str | None =
             break
         run.tests += [TestResult(test_id=f"{name}:0", title=f"{name} could not be loaded, so none of its tests ran", file=name,
                                  line=0, status=TestStatus.failed, error=TEST_PROBLEM + why) for name, why in broken.items()]
-    return _finish(run, run_dir)
+    return run
 
 
 def save(run: PlaywrightRun) -> None:
