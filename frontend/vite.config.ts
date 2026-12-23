@@ -42,6 +42,9 @@ export default defineConfig({
     // Three separate pages, each with its own entry file in src/
     rollupOptions: {
       input: { landing: 'index.html', auth: 'auth.html', dashboard: 'verixa_prototype.html' },
+      // T-057: React in its own file. All three pages share it, and its hash only changes when React does, so the
+      // browser keeps it cached (immutable) across our releases.
+      output: { manualChunks: id => (id.includes('node_modules') ? 'vendor' : undefined) },
     },
   },
   server: {
