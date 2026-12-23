@@ -202,6 +202,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-077 | Guide for new users: a character made of the Verixa logo walks a first visit through every page (Next, Back, Skip, the part it talks about highlighted); kept per account on the server, so it never starts again on a page, also after logging out; the character waits in the corner to play it again and gives way to controls; phone and desktop (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-086 | DONE |
 | T-078 | Test Runs tables: outcome bar and duration per run, pass rate and outcome filter on the results, expected against received for a failed test, one table look for runs, results, drafts and tickets on desktop, phone and light theme; Pull Requests unchanged (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-074 | DONE |
 | T-079 | Focus stays where the person is typing: the sign-up and login page's delayed focus moved the cursor from Full name to Work email while typing, and the new-user guide took it from the Profile name (found by the browser tests, 2026-12-13) | Arisha | Farheen | T-077 | DONE |
+| T-079 | Speed: backend caching, query and index fixes, frontend bundle and rendering; measured before and after (Farheen's prompt, 2026-12-23) | Farheen | Arisha | | IN REVIEW |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
 
 ## Dropped (D-026, 2026-12-13)
