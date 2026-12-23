@@ -4,12 +4,14 @@ An agentic AI QA engineer. Verixa watches a GitHub pull request, scores its risk
 Newman tests on staging, drafts tests for code nothing covers, collects evidence, and drafts a Jira ticket for each
 real bug. A human approves every step that matters.
 
-SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Supervisor: Asim Riaz.
+A startup product by Farheen Imam and Arisha Mumtaz.
 
-## Status at a glance (2026-12-12)
+**Using Verixa:** [user guide](docs/USER_GUIDE.md). **Installing it:** [installation and operations](docs/DEPLOYMENT.md).
 
-**65 of 74 FYP-1 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
-`scripts/verify/run.py`. The 9 tasks left all need a person (see "What is left").
+## Status at a glance (2026-12-14)
+
+**71 of 76 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+`scripts/verify/run.py`. The 5 tasks left wait for Jira and AI provider keys (see "What is left").
 
 ### What is done
 | Area | What works | Tasks |
@@ -20,7 +22,7 @@ SZABIST University, Karachi. FYP 2026. Team: Farheen Imam, Arisha Mumtaz. Superv
 | Analysis + Manager Agents | Fetch the PR diff, score risk (rules, defect history, new-module size, code-impact checks, majority vote of 3), list test areas. The Manager validates, retries at most 3 times, and sends disagreements to a human | T-030..T-036, T-038, T-039, T-083, T-088 |
 | Pull Requests page | PR list, risk, reasoning, file graph, Re-Analyze (unchanged in this round) | T-036, T-085 |
 | Gate 1: Run Now | Nothing runs until a person presses Run Now (ADK pause/resume) | T-046 |
-| Test Agent | Picks relevant Playwright and Newman tests, runs them on staging (timeout retry once), and sorts each failure: bug, flaky, environment, or `deployment_pending`, which is never a failure | T-040..T-045 |
+| Test Agent | Picks relevant Playwright and Newman tests, runs them on staging (timeout retry once), and sorts each failure: real bug, timeout, or left for a person when the evidence does not decide. `deployment_pending` is never a failure | T-040..T-045 |
 | Evidence | Screenshots, traces, console and network logs stored on disk, Results screen, Playwright Trace Viewer, evidence bundles for the Report Agent | T-060..T-064 |
 | Secret redaction | Keys, tokens, passwords, webhook URLs, card numbers and tricks against them are removed before any model call or ticket | T-070, T-076 |
 | Coverage gaps + drafted tests | Finds changed code no test covers and drafts a test for it. Every draft is compiled before anyone sees it | T-047, T-048, T-051 |
@@ -39,21 +41,18 @@ Lighthouse on the landing page, one local run on 2026-12-12: performance 95 on m
 the same computer were lower, so expect some spread); accessibility, best practices and SEO all 100.
 
 ### What is left
-These tasks cannot be done by code alone. The project rules say a person must do them.
+Everything left waits for two sets of keys in `.env`: Jira (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) and at least one AI
+provider (`GROQ_API_KEY`, `OPENROUTER_API_KEY`). `docs/REVIEW_PACK.md` has the Jira steps and the label reviews.
 
 | Task | What is needed | Who |
 |---|---|---|
-| T-037 | Review the labels of the Analysis eval set (code and cases are in, IN REVIEW) | Farheen |
-| T-050 | Review the labels of the Test Agent eval set (IN REVIEW) | Farheen |
 | T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
-| T-080 | End-to-end test of the full loop, once the three above are DONE | Both |
-| T-081 | Documentation and thesis draft (after T-080) | Both |
-| T-082 | Demo script and rehearsal (after T-080) | Both |
+| T-080 | End-to-end test of the full loop, once T-073 is DONE | Both |
+| T-081 | Product documentation: written ([user guide](docs/USER_GUIDE.md), [deployment](docs/DEPLOYMENT.md)); closes after T-080 | Both |
+| T-082 | Product demo script and rehearsal (after T-080) | Both |
 | T-090 | Final model choice per agent from the eval results (needs provider keys) | Farheen |
-| T-091 | Align proposal section 5.2 with the chosen models | Farheen |
-| T-092 | Confirm the three gates with the supervisor | Both |
 
-FYP-2 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
+Version 2.0 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
 T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
 
 ### Before going live
@@ -67,12 +66,13 @@ T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
 ```bash
 cp .env.example .env            # fill the values, never commit .env
 python -m venv .venv
-.venv/Scripts/pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/pip
-alembic upgrade head                                  # again after every update, for new tables
+.venv/Scripts/python -m pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/python
+.venv/Scripts/python -m alembic upgrade head                    # again after every update, for new tables
 cd frontend && npm ci && npm run build && cd ..
+cd tests/e2e && npm ci && npx playwright install chromium && cd ../..     # Run Now needs these
 .venv/Scripts/python -m uvicorn backend.main:app --port 8000
 ```
-Open http://localhost:8000. On Windows, `start.bat` starts the app and the staging apps. Full steps: `docs/SETUP.md`.
+Open http://localhost:8000. On Windows, `start.bat` starts the app and the staging apps. Full steps: `docs/DEPLOYMENT.md`.
 
 ## Checks
 ```bash
@@ -98,9 +98,11 @@ python scripts/verify/run.py T-xxx      # the proof for one task
 | What is left to do | docs/BACKLOG.md |
 | Who owns what | docs/CONTRIBUTIONS.md |
 | Proof a task works | docs/VERIFICATION.md |
-| Latest session notes | docs/sessions/2026-12-12.md |
+| Latest session notes | docs/sessions/ (newest file) |
 | Security | docs/SECURITY.md |
 | Testing and evals | docs/TESTING.md |
-| Set up your machine | docs/SETUP.md |
+| Use Verixa | docs/USER_GUIDE.md |
+| Install and run it | docs/DEPLOYMENT.md |
+| Work on its code | docs/SETUP.md |
 | How we use git and Claude Code | CONTRIBUTING.md |
 | Why we chose X | docs/DECISIONS.md |

@@ -23,6 +23,8 @@ test('the workflow of an analysed pull request follows the recorded stages and w
   await open(page);
   await page.getByLabel('Pull request to follow').selectOption('1');
   await expect(track(page).locator('.wf-node b')).toHaveText(STAGES);
+  // the analysis scene's styles share the agents' names; they once left these cards blurred
+  expect(await track(page).locator('.wf-node').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).filter))).toEqual(STAGES.map(() => 'none'));
 
   const api = await (await page.request.get('/api/workflow?pr_number=1')).json();
   for (const s of api.stages) {  // every card shows what the server recorded, nothing more

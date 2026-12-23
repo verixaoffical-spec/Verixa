@@ -265,7 +265,7 @@ export default function RiskLive({ items, live, pick, active }: { items: Assessm
           <section className="rchart">
             <header><h2>Tests</h2></header>
             {!!row?.test_areas.length && <div className="rl-chips">{row.test_areas.map((t, i) => <span key={i} className="tchip">{t}</span>)}</div>}
-            <div className="pending">Test execution is not built yet (Deliverable 3). Run status appears here once the Test Agent exists.</div>
+            <div className="pending">Nothing runs until you press Run Now on the Test Runs page. Results and evidence appear there.</div>
           </section>
       </div>
     </div>

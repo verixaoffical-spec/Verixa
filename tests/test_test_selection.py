@@ -103,6 +103,7 @@ class RunNowSelectionTests(RunNowCase):
                                  started_at="2026-12-10T00:00:00+00:00", evidence_dir=tempfile.mkdtemp(prefix="verixa-t040-"))
         with mock.patch.object(test_service, "library", return_value=(SPECS, None)), \
              mock.patch.object(test_service, "run_against_staging", side_effect=fake_run), \
+             mock.patch.object(test_service, "staging_down", return_value=None), \
              mock.patch.object(test_service.run_store, "save_run"), mock.patch.object(test_service, "_link"), \
              mock.patch.object(test_service.evidence_bundle, "write_bundles"):
             test_service.RUNNING.add((self.project_id, 4))

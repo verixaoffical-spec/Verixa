@@ -176,3 +176,9 @@
 - Consequences: T-083, T-085 and T-089 are re-verified on the merged code. Anyone reading `.step.x` now always means a failure.
 - Owner: Arisha (merge), Farheen to review
 - Follow-up (2026-12-10, found by T-085's verification on the merged code): (a) while a run is going, a Defect history or CI lookup that ran is done (T-099); it turns grey "not covered" only once the run is over. (b) On the Pull Requests board a finished run moves straight from T-089's processing card into the finished-runs list with its result (T-083), instead of the card holding it for 8 s next to the same run in the list; T-089's run-finished toast still announces it.
+
+### D-026 Verixa is a startup product; supervisor and proposal tasks dropped; reviews delegated to Claude (2026-12-13)
+- Context: Arisha said Verixa is a startup, not a university project, that no supervisor sign-off is needed, and that Claude may do Farheen's part too.
+- Decision: by Arisha. T-091 and T-092 are dropped. T-081 becomes product documentation instead of a thesis. The three human gates (D-002) stay as a product rule. Claude did the open reviews (T-037, T-050, T-079) on Arisha's behalf.
+- Consequences: those reviews were not done by Farheen, and the eval labels were first drafted with Claude's help, so the label review is not independent. A second person should still read docs/REVIEW_PACK.md before the accuracy numbers are used in public. "FYP-1" and "FYP-2" remain only as names in the version script and older notes.
+- Owner: Arisha (Farheen to be told)

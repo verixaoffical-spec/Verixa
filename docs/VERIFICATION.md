@@ -232,3 +232,13 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | FAIL | docs/verification-logs/T-078-2026-12-12-171338.log | f1cf049e5885b19977f18a5b453bd56d05cc2322ccb12070054b065a7271970b |
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | FAIL | docs/verification-logs/T-078-2026-12-12-173606.log | 0126115075673b4ade4b4a6856aea142f1c5b603adb598374b5063062f818817 |
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | PASS | docs/verification-logs/T-078-2026-12-12-175718.log | 84a0c2eb4c44b5a91451826040c2f926daa0c25ad399319f646dd2338b4e5686 |
+| T-079 | 2026-12-13 | auto | scripts\verify\T-079.py | PASS | docs/verification-logs/T-079-2026-12-13-231025.log | d3ef32c2b6df955e6843345f5d81fe9966d311c6690f8185670007ef7b041e1f |
+| T-052 | 2026-12-13 | auto | scripts\verify\T-052.py | PASS | docs/verification-logs/T-052-2026-12-13-235602.log | bb8e1380b89fd39a36fa3e1a71c5b6915d1f262de9ec62adcb8fb574576d830f |
+| T-037 | 2026-12-13 | auto | scripts\verify\T-037.py | PASS | docs/verification-logs/T-037-2026-12-13-235716.log | 197aed30ef7b0725434904625e615a1c741aec3a24364a8aa8641f3c78a50d7d |
+| T-050 | 2026-12-13 | auto | scripts\verify\T-050.py | PASS | docs/verification-logs/T-050-2026-12-13-235719.log | f7f13038070d5b7d7d6da49d307628368ab4d53ace9f1efc56ad17d4702b695d |
+| T-053 | 2026-12-14 | auto | scripts\verify\T-053.py | FAIL | docs/verification-logs/T-053-2026-12-14-003409.log | 2388153a57e87c22873c1163f03b48892938d979355fc2726932fb8e2d47cc3f |
+| T-053 | 2026-12-14 | auto | scripts\verify\T-053.py | FAIL | docs/verification-logs/T-053-2026-12-14-003815.log | c88debc7b00bf71adc37a929ba7b9c14145262b5f17e9aa89d5a3d903c107532 |
+| T-053 | 2026-12-14 | auto | scripts\verify\T-053.py | PASS | docs/verification-logs/T-053-2026-12-14-004143.log | 698f8e7f9a4b4083262bd22bf1c3bdba6e9045abc6aa75f35aa81ea3f511f8db |
+| T-054 | 2026-12-14 | auto | scripts\verify\T-054.py | FAIL | docs/verification-logs/T-054-2026-12-14-041212.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
+| T-054 | 2026-12-14 | auto | scripts\verify\T-054.py | FAIL | docs/verification-logs/T-054-2026-12-14-042736.log | 63ab92e389d324b3f48e94c7cae4158d7514b18cbfa5d81aa52ed2eaed7d9d67 |
+| T-054 | 2026-12-14 | auto | scripts\verify\T-054.py | PASS | docs/verification-logs/T-054-2026-12-14-044312.log | bc0545e5d0fc923ad9390987e04daa358ea572c7c67e4bd76df91789b4bf1f5e |

@@ -114,7 +114,8 @@ export default function Guide({ view, linked, seen, onSeen, onView }: Props) {
   // Bring the part into view once, then keep the highlight and the card on it while the page moves or fills in
   useLayoutEffect(() => {
     if (!now || !card.current) return;
-    card.current.focus({ preventScroll: true });
+    // T-079: the guide opens by itself, so it never takes the cursor from someone who is typing
+    if (!(document.activeElement instanceof HTMLInputElement)) card.current.focus({ preventScroll: true });
     let frame = 0, shown: HTMLElement | null = null;
     const follow = () => {
       const target = find(now.at);

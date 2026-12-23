@@ -198,7 +198,7 @@ function RunNow({ pr }: { pr: number }) {
           : last.state === 'failed' ? `The tests could not run: ${last.note ?? 'unknown reason'}`
           : `Last run ${last.finished_at ? ago(last.finished_at) : ''}: ${c!.passed} passed, ${c!.failed} failed (${c!.real_bug} real bug${c!.real_bug === 1 ? '' : 's'}), ${c!.deployment_pending} deployment pending, ${c!.skipped} skipped`}
       </span>
-      {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not start: {last.note}</span>}
+      {last?.state === 'results_ready' && last.note && <span className="warnbox">Part of the run did not finish: {last.note}</span>}
       {error && <span className="warnbox" role="alert">{error}</span>}
     </div></td></tr>
   );
