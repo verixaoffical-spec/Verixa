@@ -329,7 +329,9 @@ def _run(run: PlaywrightRun, specs: dict[str, str], run_dir: Path, headed: bool,
         (shim / "package.json").write_text('{"name": "@playwright/test", "main": "index.js"}', encoding="utf-8")
         (shim / "index.js").write_text(WRAPPER % {"real": json.dumps(str(real / "index.js"))}, encoding="utf-8")
         report_path = work / "report.json"
-        (work / "playwright.config.js").write_text(_config(run_dir, report_path, base_url, headed, test_timeout_ms, timeout_s), encoding="utf-8")
+        # Playwright removes its output folder first, which a container cannot do with a mounted one: use a folder in it
+        out = run_dir / "tests" if sandbox.enabled() else run_dir
+        (work / "playwright.config.js").write_text(_config(out, report_path, base_url, headed, test_timeout_ms, timeout_s), encoding="utf-8")
 
         broken: dict[str, str] = {}
         for _ in range(2):  # T-054: a second time without the files that could not be loaded
