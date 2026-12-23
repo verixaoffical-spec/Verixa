@@ -202,7 +202,7 @@ def summary(db, approval: Approval) -> dict:
 
 
 def summaries(db, approvals: list[Approval]) -> list[dict]:
-    """summary() of many presses in three queries (runs, results, evidence), not three per run (T-079)."""
+    """summary() of many presses in three queries (runs, results, evidence), not three per run (T-057)."""
     runs = db.scalars(select(TestRun).where(TestRun.approval_id.in_([a.id for a in approvals]))
                       .order_by(TestRun.id)).all() if approvals else []
     loaded: dict[int, list[dict]] = {}

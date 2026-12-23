@@ -71,7 +71,7 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
         if row.risk_label in counts:
             counts[row.risk_label] += 1
 
-    return JSONResponse({  # T-079: plain JSON values only (no datetime or model objects: those would fail here), so FastAPI's encoder walk is skipped
+    return JSONResponse({  # T-057: plain JSON values only (no datetime or model objects: those would fail here), so FastAPI's encoder walk is skipped
         "project": {"repo": project.repo, "jira_key": project.jira_key,
                     "webhook_verified": bool(project.webhook_verified_at)},
         "items": [to_json(row) for row in rows],
@@ -117,7 +117,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
         return {"days": days, "trend": [], "developers": [], "modules": [], "files": [], "scores": [],
                 "status": {}, "leaderboard": []}
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    # T-079: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
+    # T-057: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
     # the exact cut stays in Python, because SQLite gives naive datetimes back
     rows = [r for r in db.execute(select(*OVERVIEW_COLUMNS)
                                   .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
@@ -161,7 +161,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
     finished = [r for r in rows if r.state in ("scored", "needs_human_review", "failed")]
     # updated_at is the result's save, the last write of an analysis
     seconds = [(_utc(r.updated_at) - _utc(r.created_at)).total_seconds() for r in finished]
-    return JSONResponse({  # T-079: plain JSON values only, no encoder walk
+    return JSONResponse({  # T-057: plain JSON values only, no encoder walk
         "days": days,
         "trend": [{"day": d, **c} for d, c in trend.items()],
         "developers": by(lambda r: [r.author or "unknown"]),

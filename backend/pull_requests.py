@@ -142,7 +142,7 @@ def rows_json(db: Session, project: Project, branch: str | None = None) -> dict:
     if branch:
         query = query.where(or_(PullRequest.head_ref == branch, PullRequest.base_ref == branch))
     prs = db.scalars(query.order_by(PullRequest.gh_updated_at.desc(), PullRequest.number.desc())).all()
-    latest: dict[int, int] = {}  # pull request number -> id of its latest analysis (two columns, not whole rows: T-079)
+    latest: dict[int, int] = {}  # pull request number -> id of its latest analysis (two columns, not whole rows: T-057)
     for number, analysis_id in db.execute(select(RiskAssessment.pr_number, RiskAssessment.id)
                                           .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
                                           .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc())):
