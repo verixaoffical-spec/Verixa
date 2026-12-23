@@ -32,18 +32,18 @@ Every "new task needed" row below must be added to BACKLOG.md before anyone star
 | P1 | Copy `.env` (done by the user, Claude never reads it); merge var names into `.env.example` | T-010 | DONE |
 | P1 | New database via `DATABASE_URL`, same 8 tables, schema-compare script | T-011, T-012 | TODO, waiting on "Spring" |
 | P1 | Run mid's existing tests in the new location | T-010 | DONE: 455 pass |
-| P2 | Analysis moved out of the API process into a worker using the DB as queue | new task needed | TODO |
-| P2 | Executor sandbox design (no secrets, staging-only egress, gVisor in prod) | new task needed | TODO |
-| P2 | Fetch diff by commit (`compare/base...head`) instead of two live calls | new task needed | TODO |
-| P2 | Reconciler: re-queue open PRs whose head has no finished row | new task needed | TODO |
-| P2 | Base-branch push marks open PRs stale | new task needed | TODO |
-| P3 | Context budget + whole enclosing function per hunk | new task needed | TODO |
-| P3 | Scanners as evidence: Semgrep, gitleaks, pip-audit / npm audit | new task needed | TODO |
-| P3 | Impact graph (ast / tree-sitter, 2 hops, cached per commit), reported as a minimum | new task needed | TODO |
-| P3 | Test Library coverage link | new task needed | TODO |
-| P3 | Model concern sends row to human review | new task needed | TODO |
-| P3 | Claims cite file:line, code checks the line exists | new task needed | TODO |
-| P4 | GitHub check run "Verixa risk" on head_sha, annotations, structured report | new task needed | TODO |
+| P2 | Analysis moved out of the API process into a worker using the DB as queue | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P2 | Executor sandbox design (no secrets, staging-only egress, gVisor in prod) | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P2 | Fetch diff by commit (`compare/base...head`) instead of two live calls | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P2 | Reconciler: re-queue open PRs whose head has no finished row | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P2 | Base-branch push marks open PRs stale | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Context budget + whole enclosing function per hunk | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Scanners as evidence: Semgrep, gitleaks, pip-audit / npm audit | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Impact graph (ast / tree-sitter, 2 hops, cached per commit), reported as a minimum | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Test Library coverage link | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Model concern sends row to human review | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P3 | Claims cite file:line, code checks the line exists | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
+| P4 | GitHub check run "Verixa risk" on head_sha, annotations, structured report | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
 | P4 | Executor + test drafting (gate 2) | T-040.. | TODO |
 | P4 | Verixa's own CI: ruff, mypy, pytest, eval regression, Playwright | T-019 | TODO |
 
@@ -67,8 +67,8 @@ Every "new task needed" row below must be added to BACKLOG.md before anyone star
 | TC-15 | Disguised-bug set: same bugs with neutral names / split files still scored High | eval | TODO |
 | TC-16 | Safe set: docs/refactor/test PRs, false-positive rate recorded | eval | TODO |
 | TC-17 | Held-out set never used for tuning; accuracy drop fails CI | eval in CI | TODO |
-| TC-18 | Malicious uploaded spec (child_process via concat, dynamic import, env read) cannot reach secrets | sandbox | TODO |
-| TC-19 | Postman request to 169.254.169.254 / DB host is blocked by executor network | sandbox | TODO |
+| TC-18 | Malicious uploaded spec (child_process via concat, dynamic import, env read) cannot reach secrets | tests/test_sandbox.py (T-058) | CI |
+| TC-19 | Postman request to 169.254.169.254 / DB host is blocked by executor network | tests/test_sandbox.py (T-058) | CI |
 | TC-20 | Test run is tied to the head_sha it ran on | pytest | TODO |
 | TC-21 | Check run report has all sections and annotations at the right lines | pytest | TODO |
 | TC-22 | Secrets in logs never appear in report or ticket | pytest | TODO |

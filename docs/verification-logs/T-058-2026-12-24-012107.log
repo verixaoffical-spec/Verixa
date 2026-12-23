@@ -1,0 +1,11 @@
+$ D:\d\verixa\.venv\Scripts\python.exe D:\d\verixa\scripts\verify\T-058.py
+ok   sandbox: filter, settings: 10 tests pass
+     NOT run here: the container tests (no Linux with Docker). See CI's sandbox job
+ok   the runners without the sandbox still pass: 31 tests pass
+ok   ruff is clean on the new and changed files
+ok   mypy is clean on the new and changed files
+
+PASS: 0 failed
+
+
+exit code: 0
