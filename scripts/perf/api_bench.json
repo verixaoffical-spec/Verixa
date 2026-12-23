@@ -1,0 +1,89 @@
+{
+  "runs": 30,
+  "volume": {
+    "pull_requests": 300,
+    "analyses": 2000,
+    "approvals": 60,
+    "results": 2040,
+    "agent_steps": 3000
+  },
+  "endpoints": [
+    {
+      "endpoint": "/api/session",
+      "median_ms": 8.66,
+      "p95_ms": 14.01,
+      "sql": 5,
+      "bytes": 261
+    },
+    {
+      "endpoint": "/api/analysis/pull-requests",
+      "median_ms": 27.09,
+      "p95_ms": 56.97,
+      "sql": 4,
+      "bytes": 114876
+    },
+    {
+      "endpoint": "/api/analysis/overview?days=30",
+      "median_ms": 50.79,
+      "p95_ms": 76.08,
+      "sql": 4,
+      "bytes": 31778
+    },
+    {
+      "endpoint": "/api/analysis/overview?days=90",
+      "median_ms": 80.25,
+      "p95_ms": 123.85,
+      "sql": 4,
+      "bytes": 34720
+    },
+    {
+      "endpoint": "/api/analysis/repo-pulls",
+      "median_ms": 33.13,
+      "p95_ms": 53.69,
+      "sql": 6,
+      "bytes": 101136
+    },
+    {
+      "endpoint": "/api/runs?limit=50",
+      "median_ms": 58.49,
+      "p95_ms": 82.87,
+      "sql": 6,
+      "bytes": 417305
+    },
+    {
+      "endpoint": "/api/runs?pr_number=1",
+      "median_ms": 13.45,
+      "p95_ms": 16.32,
+      "sql": 6,
+      "bytes": 25046
+    },
+    {
+      "endpoint": "/api/workflow?pr_number=1",
+      "median_ms": 23.05,
+      "p95_ms": 24.85,
+      "sql": 10,
+      "bytes": 3519
+    },
+    {
+      "endpoint": "/api/tickets",
+      "median_ms": 20.3,
+      "p95_ms": 30.42,
+      "sql": 3,
+      "bytes": 35349
+    },
+    {
+      "endpoint": "/api/drafts?pr_number=1",
+      "median_ms": 9.19,
+      "p95_ms": 10.05,
+      "sql": 3,
+      "bytes": 3050
+    },
+    {
+      "endpoint": "/api/analysis/pull-requests/1/log",
+      "median_ms": 9.31,
+      "p95_ms": 10.34,
+      "sql": 4,
+      "bytes": 3600
+    }
+  ]
+}

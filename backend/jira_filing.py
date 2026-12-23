@@ -12,8 +12,9 @@ approved (CLAUDE.md: nothing is filed without approval; the approval itself is T
 description first (SECURITY.md), and returns the Jira key, which the caller stores. The ticket's own schema and draft
 are T-072; this module takes the Jira fields only.
 
-A 5xx answer or a dropped connection is tried once more; a 4xx is not (it would fail the same way) and its Jira error
-messages are passed on. Nothing here logs the token or the auth header.
+A 5xx answer or a connection that never opened is tried once more; a 4xx is not (it would fail the same way) and its
+Jira error messages are passed on. A request that was sent but got no answer (read timeout, dropped mid-answer) is not
+tried again: creating an issue is not idempotent, so Jira may already have filed it, and a retry would file it twice. Nothing here logs the token or the auth header.
 """
 import base64
 import time
@@ -115,8 +116,11 @@ def _post(url: str, headers: dict, body: dict) -> httpx.Response:
     for attempt in range(2):
         try:
             r = httpx.post(url, headers=headers, json=body, timeout=TIMEOUT)
-        except httpx.HTTPError as exc:
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:  # never reached Jira: safe to retry
             last = exc
+        except httpx.HTTPError as exc:  # sent, no answer: Jira may have filed it
+            raise JiraError(f"Jira did not answer ({type(exc).__name__}); it may have filed the issue, check Jira before "
+                            "filing again") from exc
         else:
             if r.status_code < 500:
                 return r
