@@ -1,7 +1,7 @@
 """T-046 Run Now (gate 1): `/api/runs`. Only a signed-in tester's click starts a test run; the press is recorded in
 approvals before anything runs."""
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -72,7 +72,7 @@ def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = 
     if pr_number is not None:
         where.append(Approval.pr_number == pr_number)
     rows = db.scalars(select(Approval).where(*where).order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
-    return {"items": [test_service.summary(db, r) for r in rows]}
+    return JSONResponse({"items": test_service.summaries(db, list(rows))})  # T-057: plain JSON, no encoder walk
 
 
 @router.get("/gaps")
