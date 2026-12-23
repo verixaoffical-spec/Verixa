@@ -4,6 +4,10 @@ The expected labels are what a QA reviewer would call each change, written down 
 rules were not changed to fit them. They are a draft: the team should review them, because a label here is a judgement.
 The changes are realistic examples written for this set, not recordings of real pull requests.
 
+Review 2026-12-23 (Claude for Arisha): "lock file regenerated" stays Low and stays a miss. The rules' Medium errs on the
+safe side, but a label is not changed to match the rules. The new module's files are now marked as added, which is how
+the Analysis Agent recognises a module without history.
+
 KNOWN_MISSES are real gaps in the rules, kept visible. Fix one by adding its word to the rules or to
 HIGH_RISK_KEYWORDS / MEDIUM_RISK_KEYWORDS, then remove it from the list.
 
@@ -42,7 +46,7 @@ CASES = [
     ("a database migration", [change("db/migrations/0042_add_index.sql", 12)], 0, "Medium"),
     ("order status", [change("src/orders/status.py", 100), change("src/orders/view.py", 20)], 0, "Medium"),
     ("medium sized feature", many(5, "dashboard", 30), 0, "Medium"),
-    ("new module with no history", many(8, "reports", 55), 0, "Medium"),
+    ("new module with no history", [{**f, "status": "added"} for f in many(8, "reports", 55)], 0, "Medium"),
     ("small change in a module that breaks often", [change("src/search/rank.py", 5)], 12, "Medium"),
     ("two files in a module with some bugs", [change("src/search/a.py", 25), change("src/search/b.py", 25)], 5, "Medium"),
     ("container image change", [change("Dockerfile", 5)], 0, "Medium"),
