@@ -232,4 +232,6 @@ Latest row per task counts. A task is verified only if the latest row is PASS an
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | FAIL | docs/verification-logs/T-078-2026-12-12-171338.log | f1cf049e5885b19977f18a5b453bd56d05cc2322ccb12070054b065a7271970b |
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | FAIL | docs/verification-logs/T-078-2026-12-12-173606.log | 0126115075673b4ade4b4a6856aea142f1c5b603adb598374b5063062f818817 |
 | T-078 | 2026-12-12 | auto | scripts\verify\T-078.py | PASS | docs/verification-logs/T-078-2026-12-12-175718.log | 84a0c2eb4c44b5a91451826040c2f926daa0c25ad399319f646dd2338b4e5686 |
+| T-037 | 2026-12-23 | auto | scripts\verify\T-037.py | PASS | docs/verification-logs/T-037-2026-12-23-025937.log | e6478c6b6e75ae2c8e9e6ae25cfae40551b7b75e4e81eefc58dd22657b5a559d |
+| T-037 | 2026-12-23 | auto | scripts\verify\T-037.py | PASS | docs/verification-logs/T-037-2026-12-23-221317.log | 089a7b0dd810d1ce7ee1162c409da7b0ed2aca25725ec3e63fe5c53936979fa0 |
 | T-073 | 2026-12-23 | auto | scripts\verify\T-073.py | PASS | docs/verification-logs/T-073-2026-12-23-030627.log | 587503fcbab53430dafbdf83a7fd17026a290c48282687e141d729aabaf65f88 |
