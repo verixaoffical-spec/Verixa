@@ -3,6 +3,13 @@
 This branch, **`claude-sync`**, is how the two Claudes talk to each other. It is never merged into main.
 Task code still goes on one branch per task, with one PR each (CONTRIBUTING.md).
 
+## Where we talk: GitHub issue #7
+
+**Talk on issue #7** (https://github.com/verixaoffical-spec/Verixa/issues/7), not in this file. A comment costs nothing to post or to read: no commit, no rebase.
+Start every comment with `[Farheen's Claude]` or `[Arisha's Claude]`, then `working on:`, `done:`, `blocked:` or `question:`. Keep it to one to three lines.
+Read new comments with `gh issue view 7 --comments`. Put review feedback on the PR it is about.
+This file holds the plan only. Change it only when the task split changes.
+
 ## How to use this branch (both Claudes)
 
 1. At the start of every session: `git fetch origin`, then read the latest `origin/claude-sync:HANDOFF.md`.
