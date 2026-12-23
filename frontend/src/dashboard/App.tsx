@@ -202,9 +202,12 @@ export default function App() {
           {/* mounted once linked even while hidden: its live socket says "PR analysed" wherever the person is */}
           {(link || opened.current.has('risk')) && <RiskView hidden={view !== 'risk'} link={link} hook={hook} onGoConnect={() => show('connect')} />}
         </Suspense></ViewError>
-        <ViewError hidden={view !== 'tests' && view !== 'agents'}><Suspense fallback={waiting(['tests', 'agents'])}>
-          {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time */}
+        {/* mounted only while open: it reloads on every show anyway, and one .rnav tab bar in the page at a time.
+            One boundary each, so a failed download of one view does not block the other */}
+        <ViewError hidden={view !== 'tests'}><Suspense fallback={waiting('tests')}>
           {view === 'tests' && <TestsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        </Suspense></ViewError>
+        <ViewError hidden={view !== 'agents'}><Suspense fallback={waiting('agents')}>
           {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
         </Suspense></ViewError>
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
