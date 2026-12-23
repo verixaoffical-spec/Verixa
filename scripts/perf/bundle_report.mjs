@@ -1,4 +1,4 @@
-// T-079: builds the frontend and reports, per HTML page, the JS and CSS bytes it loads before first paint
+// T-057: builds the frontend and reports, per HTML page, the JS and CSS bytes it loads before first paint
 // (raw and gzip), plus every chunk in dist/assets. Usage: node scripts/perf/bundle_report.mjs [--out file.json] [--no-build]
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';

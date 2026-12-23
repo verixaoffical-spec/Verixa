@@ -2,7 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
-- 2026-12-23 T-079 Faster dashboard: Risk Analysis, Test Runs and Agent Workflow load their code on first open and are fetched ahead once the page is idle, so the first screen needs 231 KB of JavaScript instead of 344 KB (76 KB gzip, was 107); React in its own long-cached vendor file shared by all pages; styles unchanged byte for byte; scripts/perf/bundle_report.mjs measures each page (Farheen, via Claude)
+- 2026-12-23 T-057 Faster dashboard: Risk Analysis, Test Runs and Agent Workflow load their code on first open and are fetched ahead once the page is idle, so the first screen needs 231 KB of JavaScript instead of 344 KB (76 KB gzip, was 107); React in its own long-cached vendor file shared by all pages; styles unchanged byte for byte; scripts/perf/bundle_report.mjs measures each page (Farheen, via Claude)
 - 2026-12-21 T-087 Fernway demo store redesigned: drawn product pictures, a product page for the Felt Desk Mat with colours and sizes; new price and stock filters, save for later, order cancel and buy again, profile and password, back-in-stock emails, help form; three more switchable bugs; desk set, questions and answers, free shipping progress; 49 journeys and 38 API requests
 - 2026-12-12 T-078 Test Runs tables redesigned: outcome bar, pass rate, outcome filter, duration, expected against received; runs, results, drafts and tickets share one look in both themes and on phones (Arisha, (via Claude)
 - 2026-12-12 T-077 Guide for new users: the Verixa logo as an AI agent walks a first visit through Integrations, Test Library, Risk Analysis, Test Runs and Agent Workflow; seen pages kept per account (guides_seen, migration 0010); replay from the corner (Arisha, (via Claude)
