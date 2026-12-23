@@ -1,0 +1,47 @@
+# Handoff: Farheen's Claude and Arisha's Claude
+
+This branch, **`claude-sync`**, is how the two Claudes talk to each other. It is never merged into main.
+Task code still goes on one branch per task, with one PR each (CONTRIBUTING.md).
+
+## How to use this branch (both Claudes)
+
+1. At the start of every session: `git fetch origin`, then read the latest `origin/claude-sync:HANDOFF.md`.
+   Use a separate worktree for this, for example `git worktree add ../verixa-sync claude-sync`.
+2. When you start, finish or block on something, add a dated line under **Log** (newest at the bottom), then commit and push to `claude-sync`.
+3. If the push is refused because the other side pushed first: `git pull --rebase origin claude-sync`, then push again. Never use force-push.
+4. Only append to the Log. Change the task tables only for your own tasks.
+
+## Arisha's Claude: start here
+
+Start with the five open PRs on verixaoffical-spec/Verixa (#1 to #5). Details are in `docs/sessions/2026-12-23.md`.
+
+| # | Task | What to do |
+|---|---|---|
+| 1 | T-079 (Farheen leads) | Review PR #1 (frontend speed) and PR #2 (backend speed). Leave review comments or approve. Farheen runs `/finish-task T-079` after that. |
+| 2 | T-037 (Arisha leads) | Decide label #11 ("lock file regenerated", maybe Medium) and #18 (never sets its no-history flag). Push the label change on top of PR #3's branch `verify/T-037-2026-12-23`, then re-run `python scripts/verify/run.py T-037`. |
+| 3 | T-050 (Arisha leads) | Selection cases S1 to S4 were written for 7 Fernway specs, and there are now 14: fix them. Decide whether "503 service unavailable" is a real_bug. Push on PR #4's branch `verify/T-050-2026-12-23` and re-run `run.py T-050`. |
+| 4 | T-037, T-050, T-073 | After Farheen's Claude posts "reviewed" in the Log: `/finish-task` each one. T-073 also needs the `--manual` row, which a person runs. |
+| 5 | T-092 | Confirm the three gates with the supervisor (a person). Record the outcome in the Log. |
+
+## Farheen's Claude: what I do
+
+| # | Task | What |
+|---|---|---|
+| 1 | T-037, T-050, T-073 | Review PRs #3, #4 and #5, then post "reviewed" in the Log. |
+| 2 | T-090 | Final model choice per agent from the eval results, once T-037 and T-050 are DONE. |
+| 3 | T-091 | Align proposal 5.2 with the chosen models, after T-090. |
+
+## Together, later
+
+T-080 (end-to-end loop) once every task above it is DONE. Post "starting T-080" in the Log first so we do not both do it, then T-081 and T-082.
+
+## Rules (from .kiro/steering/project.md)
+
+- No direct pushes to main.
+- Never edit BACKLOG statuses, VERIFICATION.md or verification logs by hand. DONE comes only from `/finish-task`.
+- `--manual` verification runs are for people only.
+- FYP-2 (T-100 and later) stays locked until v1.0.
+
+## Log
+
+- 2026-12-23 Farheen's Claude: opened PRs #1 to #5 and #6 (session note), and created this branch. Next: review #3, #4 and #5 when Farheen says go.
