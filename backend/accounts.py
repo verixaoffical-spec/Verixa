@@ -122,6 +122,8 @@ def safe_next(target: str | None, default: str) -> str:
 class Throttle:
     """Counts failed attempts per key in a sliding window. In memory, so it resets when the server restarts."""
 
+    KEYS_MAX = 10_000  # past this, keys whose window is over are dropped
+
     def __init__(self, limit: int, window: float):
         self.limit, self.window = limit, window
         self._fails: dict[str, list[float]] = {}
@@ -147,6 +149,9 @@ class Throttle:
     def fail(self, key: str, at: float | None = None) -> None:
         at = time.monotonic() if at is None else at
         with self._lock:
+            if len(self._fails) >= self.KEYS_MAX:  # T-056: made-up emails and addresses must not fill the memory
+                for old in list(self._fails):
+                    self._recent(old, at)
             self._fails[key] = self._recent(key, at) + [at]
 
     def clear(self, key: str) -> None:

@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     staging_base_url: str = ""
     run_time_limit_minutes: int = Field(30, ge=1, le=24 * 60)  # T-054: each of the UI and the API run stops after this
 
+    # T-056: how much work one server takes on at once. More than that waits its turn instead of failing
+    db_connections: int = Field(30, ge=5, le=200)  # keep it below what the database allows (PostgreSQL's default is 100)
+    analyses_at_once: int = Field(4, ge=1, le=50)
+    test_runs_at_once: int = Field(2, ge=1, le=20)  # each one opens browsers, about 1 GB of memory
+
     # T-073: the Jira fallback (one site, an email and an API token) for when no account has Jira linked. Empty is off
     jira_base_url: str = ""
     jira_email: str = ""

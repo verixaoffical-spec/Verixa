@@ -1,13 +1,22 @@
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, inspect, text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
+from . import capacity
 from .settings import settings
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# T-056: enough connections for the requests that hold a slot (get_db) and a few more for background work. They are
+# replaced after 4 minutes, before a database that sleeps when idle (Neon) drops them.
+_pool: dict[str, Any] = {} if ":memory:" in settings.database_url else {
+    "pool_size": settings.db_connections // 2, "max_overflow": settings.db_connections - settings.db_connections // 2,
+    "pool_timeout": 15, "pool_recycle": 240}
+engine = create_engine(settings.database_url, pool_pre_ping=True, **_pool)
 if engine.dialect.name == "sqlite" and engine.url.database not in (None, "", ":memory:"):
     Path(engine.url.database or "").parent.mkdir(parents=True, exist_ok=True)  # SQLite does not make the folder itself
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
@@ -161,6 +170,28 @@ def init_db() -> None:
     ensure_columns()
 
 
-def get_db():
-    with SessionLocal() as db:
+request_slots = capacity.Slots(max(1, settings.db_connections - max(3, settings.db_connections // 6)))
+
+
+async def get_db():
+    """A request's database session. T-056: the request first waits, without holding a thread, for one of the slots.
+    Before, requests past the pool's size blocked every worker thread while those holding a connection waited for a
+    thread to finish on: with many people at once the whole server stood still and then answered 500."""
+    if not await request_slots.take(timeout=20):
+        raise HTTPException(503, "Verixa is very busy. Try again in a moment", headers={"Retry-After": "5"})
+    db = SessionLocal()
+    db.info["slot"] = True
+    try:
         yield db
+    finally:
+        try:
+            await run_in_threadpool(db.close)
+        finally:
+            step_aside(db)
+
+
+def step_aside(db: Session) -> None:
+    """Gives the request's slot back, once. Call it after db.commit() and before a wait of seconds (GitHub, a model),
+    so slow requests never keep the quick ones out. The session still works afterwards."""
+    if db.info.pop("slot", False):
+        request_slots.give_back()

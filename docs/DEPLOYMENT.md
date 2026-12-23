@@ -7,6 +7,8 @@ Read these limits first. They are true of this version:
 - **Only people you trust may upload tests.** A Playwright spec is a program. It runs as the same system user as Verixa and
   could read that user's files. Run Verixa under its own user, on a machine that holds nothing else of value.
 - **One server process.** Do not start several workers: runs in progress are kept in memory.
+- It analyses 4 pull requests and runs the tests of 2 at the same time; the others wait their turn and start by themselves.
+  On a larger machine raise `ANALYSES_AT_ONCE` and `TEST_RUNS_AT_ONCE` (about 1 GB of memory for each test run).
 - A restart ends a run in progress. It then says "interrupted" and can be started again.
 - One staging address and one time limit for the whole installation.
 - Each account connects one repository. Accounts do not share a Test Library or results.
@@ -75,6 +77,9 @@ Which model does what is set in `backend/llm/config.yaml`.
   Pass on WebSocket connections: the live view uses them.
 - Run the uvicorn command above as a service that restarts by itself, under its own user.
 - Watch `/health`: it answers 503 when the database does not.
+- `DB_CONNECTIONS` (30) must be lower than what your database allows. A few more are used for the agents' own sessions.
+- Try your machine before you invite people: `python scripts/perf/load_test.py --users 25,100,300`. It starts its own server
+  and database (or takes an empty local PostgreSQL with `--database-url`) and never touches the one in `.env`.
 
 ## Back up
 | What | Why |

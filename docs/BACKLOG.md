@@ -154,6 +154,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-052 | Risk rules: password hashing and cross-site settings score High, container files Medium, plural keywords match (gaps found in the T-037 label review) | Farheen | Arisha | T-037 | DONE |
 | T-054 | Customer acceptance: a fresh install by the written steps works, and Run Now is measured against known answers on a real app (no bugs, each bug alone, staging down, not deployed yet), as a company that bought Verixa would check it; defects found are fixed | Arisha | Farheen | T-046, T-074 | DONE |
 | T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
+| T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | IN REVIEW |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
 | ID | Task | Lead | Support | Dep | Status |

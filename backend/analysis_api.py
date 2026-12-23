@@ -19,7 +19,7 @@ from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -28,7 +28,8 @@ from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, _iso, _
 from .analysis_service import AgentUnavailable, analyse_now
 from .api import MAX_INT, current_user, project_of
 from .auth import _check_origin
-from .db import User, get_db
+from .answers import answer
+from .db import Project, User, get_db, step_aside
 from .integrations import github_access_token
 from .live import describe
 from .pr_files import SNAPSHOT_VERSION, group_runs, pr_files, pr_log
@@ -55,6 +56,22 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
     if not project:
         return {"project": None, "items": [], "counts": {}, "agent_available": find_spec("google.adk") is not None}
 
+    agent = find_spec("google.adk") is not None
+    version = (_version(db, project), project.repo, project.jira_key, project.webhook_verified_at, agent)
+    return answer((project.id, "pull-requests", limit), version, lambda: _feed(db, project, limit, agent))
+
+
+def _version(db: Session, project: Project) -> tuple:
+    """T-056: changes whenever a saved analysis (or its list of files) of this project is added, changed or removed."""
+    rows = db.execute(select(func.count(RiskAssessment.id), func.max(RiskAssessment.id), func.max(RiskAssessment.updated_at))
+                      .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)).one()
+    files = db.execute(select(func.count(PrFileSnapshot.id), func.max(PrFileSnapshot.id))
+                       .join(RiskAssessment, RiskAssessment.id == PrFileSnapshot.assessment_id)
+                       .where(RiskAssessment.project_id == project.id)).one()
+    return (*rows, *files)
+
+
+def _feed(db: Session, project: Project, limit: int, agent: bool) -> dict:
     # Only the repository connected now: rows from before switching repository are kept, but they are not this screen's.
     mine = (RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
     newest_first = (RiskAssessment.created_at.desc(), RiskAssessment.id.desc())
@@ -71,7 +88,7 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
         if row.risk_label in counts:
             counts[row.risk_label] += 1
 
-    return JSONResponse({  # T-079: plain JSON values only (no datetime or model objects: those would fail here), so FastAPI's encoder walk is skipped
+    return {  # plain JSON values only (no datetime or model objects: those would fail in answer())
         "project": {"repo": project.repo, "jira_key": project.jira_key,
                     "webhook_verified": bool(project.webhook_verified_at)},
         "items": [to_json(row) for row in rows],
@@ -83,8 +100,8 @@ def pull_requests(limit: int = Query(50, ge=1, le=200),
             "needs_review": sum(1 for r in latest.values() if r.state == "needs_human_review"),
             "failed": sum(1 for r in latest.values() if r.state == "failed"),
         },
-        "agent_available": find_spec("google.adk") is not None,
-    })
+        "agent_available": agent,
+    }
 
 
 def _modules(r: Any) -> list[str]:  # an analysis row or object
@@ -116,6 +133,11 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
     if not project:
         return {"days": days, "trend": [], "developers": [], "modules": [], "files": [], "scores": [],
                 "status": {}, "leaderboard": []}
+    return answer((project.id, "overview", days), (_version(db, project), project.repo),
+                  lambda: _analytics(db, project, days))
+
+
+def _analytics(db: Session, project: Project, days: int) -> dict:
     since = datetime.now(timezone.utc) - timedelta(days=days)
     # T-079: the query keeps a day more than the period (on ix_risk_feed), as plain rows of only the columns used here;
     # the exact cut stays in Python, because SQLite gives naive datetimes back
@@ -161,7 +183,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
     finished = [r for r in rows if r.state in ("scored", "needs_human_review", "failed")]
     # updated_at is the result's save, the last write of an analysis
     seconds = [(_utc(r.updated_at) - _utc(r.created_at)).total_seconds() for r in finished]
-    return JSONResponse({  # T-079: plain JSON values only, no encoder walk
+    return {  # plain JSON values only
         "days": days,
         "trend": [{"day": d, **c} for d, c in trend.items()],
         "developers": by(lambda r: [r.author or "unknown"]),
@@ -174,7 +196,7 @@ def overview(days: int = Query(30), user: User = Depends(current_user), db: Sess
         "leaderboard": [{"id": r.id, "pr_number": r.pr_number, "title": r.title, "author": r.author, "score": r.score,
                          "module": r.module}
                         for r in sorted((r for r in labelled if r.risk_label == "High"), key=lambda r: -(r.score or 0))[:10]],
-    })
+    }
 
 
 @router.get("/pull-requests/{assessment_id}")
@@ -214,6 +236,8 @@ async def changed_files(assessment_id: int = Path(ge=1, le=MAX_INT), user: User 
         token = await run_in_threadpool(github_access_token, db, user)
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
+    db.commit()  # T-056: nothing is held while GitHub answers
+    step_aside(db)
     try:
         data = await run_in_threadpool(pr_files, row.repo, row.pr_number, row.head_sha, token)
     except httpx.HTTPStatusError as exc:
@@ -288,6 +312,8 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
         token = await run_in_threadpool(github_access_token, db, user)
     except InvalidToken:
         raise HTTPException(409, "Your stored GitHub token could not be read. Link GitHub again")
+    db.commit()
+    step_aside(db)
     try:
         await run_in_threadpool(repo_pulls.sync, db, project, token)
     except httpx.HTTPStatusError as exc:
@@ -331,6 +357,8 @@ async def analyse(body: AnalyseIn, request: Request, user: User = Depends(curren
     if key in _analysing:
         raise HTTPException(409, f"Pull request #{body.pr_number} is already being analysed. Wait for it to finish")
     _analysing.add(key)
+    db.commit()  # T-056: an analysis takes up to minutes, so it keeps neither a connection nor a slot
+    step_aside(db)
     try:
         row_id = await analyse_now(project, body.pr_number, token)
     except AgentUnavailable as exc:

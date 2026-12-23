@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
+from . import capacity, coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
 from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
 from .deployment_check import run_against_staging, run_api_against_staging, staging_down
@@ -36,6 +36,7 @@ class CannotRun(Exception):
 
 # shortcut: in-process only, so one server; a second server would need a database lock on the approval row
 RUNNING: set[tuple[int, int]] = set()   # (project_id, pr_number) with a run going in this process
+run_slots = capacity.Slots(settings.test_runs_at_once)  # T-056: every run opens browsers, so the others wait their turn
 _TASKS: set[asyncio.Task] = set()        # keeps the background tasks alive until they finish
 # T-062: each press's steps in words, shown while it runs. shortcut: memory only, lost on restart (the run then reads
 # interrupted and its saved results are the record); save them in a table if steps must outlive the server
@@ -201,10 +202,17 @@ def _link(run_id: str, approval_id: int) -> None:
             db.commit()
 
 
+async def _in_turn(approval_id: int, *rest) -> None:
+    if run_slots.full():
+        step(approval_id, "Other test runs are using this server. This one starts by itself when one of them ends")
+    async with run_slots:
+        await execute(approval_id, *rest)
+
+
 def start(approval_id: int, project_id: int, repo: str, pr_number: int, head_sha: str, user_id: int, base_url: str) -> None:
     """Starts execute() in the background. The caller has already checked RUNNING and added the key."""
     task = asyncio.get_running_loop().create_task(
-        execute(approval_id, project_id, repo, pr_number, head_sha, user_id, base_url))
+        _in_turn(approval_id, project_id, repo, pr_number, head_sha, user_id, base_url))
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
 

@@ -106,12 +106,15 @@ The website was tuned for production (performance, SEO, headers). Details: docs/
 | Test Runs tables | WORKING | T-078 | 2026-12-12 | `python3 scripts/verify/run.py T-078` | Scoped to the Test Runs page; Pull Requests unchanged. Three earlier FAIL rows are from a computer shared with another test suite (timeouts, spawn EBUSY) |
 | Typing is never interrupted | WORKING | T-079 | 2026-12-13 | `python3 scripts/verify/run.py T-079` | The delayed focus on sign-up and login, and the new-user guide, no longer take the cursor from a field someone is typing in |
 | Overview hero: days or weeks | WORKING | T-053 | 2026-12-14 | `python3 scripts/verify/run.py T-053` | Daily bars while every analysis is from the last 7 days, whatever the weekday; weekly bars once one is older |
+| Many people at once | BUILT, UNVERIFIED | T-056 | | `python3 scripts/verify/run.py T-056` | Slots for requests, analyses and test runs (backend/capacity.py), kept answers (backend/answers.py), scripts/perf/load_test.py |
 
 ## Progress counts
 Run /status to compute from BACKLOG.md.
 See the top of this page.
 
 ## Known issues
+- Open (2026-12-23): two tasks carry the ID T-079: "Focus stays where the person is typing" (Arisha, DONE) and "Speed" (Farheen, IN REVIEW). The version script only sees the second. One needs a new ID, agreed by both.
+- Open (2026-12-23): the landing page's three reviews (frontend/src/landing/Testimonials.tsx) name people and companies nobody on the team has confirmed. Replace them with real ones, or take them out, before the site is public.
 - Open (2026-12-14, T-054): a spec cannot import a helper file or an npm package, and a customer's
   `playwright.config.ts` is not used. Uploads that need a missing file are refused with the reason. Teams with page objects must put them in each spec.
 - Open (2026-12-14, T-054): a failed check is not repeated, so a test that fails only now and then is reported as a real bug when it fails. A person still approves the ticket.

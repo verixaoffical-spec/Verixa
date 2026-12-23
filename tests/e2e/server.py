@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 LIVE = "--live" in sys.argv
 NAME = "verixa-e2e-live" if LIVE else "verixa-e2e"
-PORT = 8012 if LIVE else 8011
+PORT = 8012 if LIVE else int(os.environ.get("E2E_PORT") or 8011)
 DB = Path(tempfile.gettempdir()) / f"{NAME}.db"
 TRACE = Path(tempfile.gettempdir()) / f"{NAME}-trace.jsonl"
 MAIL = Path(tempfile.gettempdir()) / f"{NAME}-mail.jsonl"  # the test inbox: every email the app sends, one per line
@@ -29,6 +29,8 @@ os.environ.update({
     "AGENT_TRACE_CONSOLE": "0",
     "AGENT_CI_CHECK": "0",  # GitHub is scripted here, and the scripts have no CI
 })
+for name in ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ATLASSIAN_CLIENT_ID", "ATLASSIAN_CLIENT_SECRET"):
+    os.environ.setdefault(name, "e2e-value-for-" + name.lower())  # a checkout without .env can run these tests too
 if not LIVE:
     os.environ.update({"AGENT_MODEL_TIMEOUT": "1", "AGENT_RUN_TIMEOUT": "60", "ANALYSIS_MODELS": "fake/one,fake/two"})
     # T-085: no real provider key from .env (as in tests/__init__.py): the judgment check (T-039), risk questions and

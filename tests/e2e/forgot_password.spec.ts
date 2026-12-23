@@ -313,7 +313,7 @@ test.describe('3. Email delivery', () => {
     const mail = await waitForEmail(email);
     expect(mail.subject).toBe('Reset your Verixa password');
     expect(mail.text).toContain(`Hi ${NAME},`);
-    expect(linkOf(mail.text)).toMatch(/^http:\/\/localhost:8011\/reset-password#token=[\w-]{40,}$/);
+    expect(linkOf(mail.text)).toMatch(/^http:\/\/localhost:\d+\/reset-password#token=[\w-]{40,}$/);
     expect(mail.text).toContain('within 30 minutes');
     expect(mail.text).toContain('The link works once');
     expect(mail.text).toContain('If you did not ask for this');
@@ -721,7 +721,7 @@ test.describe('7. Security', () => {
     meta(['Read the link in the email', "Read the scheme of PUBLIC_URL in the real .env (only the scheme)"], 'The link is built from PUBLIC_URL; the real site uses https://', 'Medium');
     const email = await account(baseURL!);
     await linkFor(baseURL!, email);
-    expect(linkOf((await waitForEmail(email)).text).startsWith('http://localhost:8011/')).toBe(true);  // the tests' own PUBLIC_URL
+    expect(linkOf((await waitForEmail(email)).text).startsWith(`http://localhost:${process.env.E2E_PORT || 8011}/`)).toBe(true);  // the tests' own PUBLIC_URL
     const env = path.resolve(__dirname, '../../.env');
     test.skip(!fs.existsSync(env), 'No .env on this computer to check the real address');
     const scheme = /^PUBLIC_URL\s*=\s*"?(\w+):/m.exec(fs.readFileSync(env, 'utf-8'))?.[1];
