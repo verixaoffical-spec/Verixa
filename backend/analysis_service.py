@@ -20,6 +20,7 @@ import json
 import logging
 import re
 import threading
+import weakref
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -31,7 +32,8 @@ from agents.trace import mask, trace
 from .agent_db import RiskAssessment, dump
 from .db import Project, SessionLocal, User
 from .integrations import github_access_token
-from . import pull_requests
+from .settings import settings
+from . import capacity, pull_requests
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +43,9 @@ GITHUB_URL = "https://github.com/"
 SHA_RE = re.compile(r"[0-9a-fA-F]{7,64}")
 
 # `opened` and `synchronize` can arrive together. One analysis per pull request at a time.
-_LOCKS: dict[str, asyncio.Lock] = {}
+_LOCKS: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()  # forgets a lock nobody holds
+# T-056: a busy morning's pull requests are analysed a few at a time, or they use up the model provider's rate limit
+analysis_slots = capacity.Slots(settings.analyses_at_once)
 
 
 class AgentUnavailable(RuntimeError):
@@ -59,7 +63,6 @@ def _load_runner():
         except Exception as exc:  # ImportError, or a provider SDK blowing up at import time
             raise AgentUnavailable(f"Analysis Agent is unavailable: {type(exc).__name__}: {exc}") from exc
         if not _sessions_ready:  # T-016: agent session state lives in the app's PostgreSQL database
-            from .settings import settings
             try:
                 runner.use_database(settings.database_url)
             except Exception as exc:  # missing asyncpg/greenlet or a bad URL: the caller marks the row failed
@@ -234,7 +237,8 @@ async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:
     try:
         from agents.analysis import _CACHE
         _CACHE.pop(pr_id, None)  # the agent reuses this between its retries, but a new push has a new diff
-        result = await run_manager(pr_id, token)
+        async with analysis_slots:  # T-056: the row says "queued" or "running" while it waits
+            result = await run_manager(pr_id, token)
     except Exception as exc:
         log.exception("Analysis Agent crashed on %s", pr_id)
         mark_failed(row_id, f"{type(exc).__name__}: {exc}")
@@ -351,7 +355,8 @@ async def analyse_now(project: Project, pr_number: int, token: str | None) -> in
             row_id = row.id
 
         try:
-            result = await run_manager(pr_id, token)
+            async with analysis_slots:
+                result = await run_manager(pr_id, token)
             agent_facts = (ANALYSES.get(pr_id) or {}).get("facts") or scored
             with SessionLocal() as db:
                 store_result(db, row_id, result, agent_facts)

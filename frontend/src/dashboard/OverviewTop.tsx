@@ -46,10 +46,12 @@ function lastDays(items: Assessment[], from: number, to: number, now = Date.now(
 }
 
 function Hero({ items, counts }: { items: Assessment[]; counts: RiskFeed['counts'] }) {
-  // T-089: weeks once there are two or more weeks with analyses; until then the last 7 days, so the bars are not mostly empty
-  const byWeek = perWeek(items);
-  const daily = byWeek.filter(w => w.n > 0).length < 2;
-  const bars = daily ? perDayBars(items).map(d => ({ key: d.key, label: d.label, title: `${d.full}: ${d.n} analyses`, n: d.n }))
+  // T-089, T-053: days while every analysis is from the last 7 days, else weeks. Counted in days, not calendar weeks, or
+  // a weekend's analyses would count as "last week" on Monday and leave the weekly bars almost empty
+  const byWeek = perWeek(items), byDay = perDayBars(items);
+  const count = (bars: { n: number }[]) => bars.reduce((sum, b) => sum + b.n, 0);
+  const daily = count(byDay) === count(byWeek);
+  const bars = daily ? byDay.map(d => ({ key: d.key, label: d.label, title: `${d.full}: ${d.n} analyses`, n: d.n }))
                      : byWeek.map(w => ({ key: w.label, label: w.label, title: `Week of ${w.label}: ${w.n} analyses`, n: w.n }));
   const max = Math.max(1, ...bars.map(w => w.n));
   const week = lastDays(items, 0, 7), before = lastDays(items, 7, 14);
@@ -92,12 +94,12 @@ const AGENT_ROWS: { key: AgentName; name: string; what: string; icon: ReactNode 
     icon: <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z" /><path d="M9 12l2 2 4-4" /></svg> },
   { key: 'analysis', name: 'Analysis agent', what: 'Scores every pull request GitHub delivers.',
     icon: <svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0" /><path d="M12 18l4-6" /></svg> },
-  { key: 'test', name: 'Test agent', what: 'Runs the relevant tests on staging. Deliverable 3, not built yet.',
+  { key: 'test', name: 'Test agent', what: 'Runs the relevant tests on staging after you press Run Now.',
     icon: <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg> },
 ];
 
 function Agents({ ready, working }: { ready: boolean; working: AgentName | null }) {
-  const on = (k: AgentName) => k === 'manager' || (k === 'analysis' && ready);  // the Test agent is not built yet
+  const on = (k: AgentName) => k !== 'analysis' || ready;
   return (
     <section className="rcard ov-agents" aria-label="Agents">
       <header><h2>Agents</h2><span className="ov-on">{AGENT_ROWS.filter(a => on(a.key)).length} active</span></header>
@@ -107,7 +109,7 @@ function Agents({ ready, working }: { ready: boolean; working: AgentName | null 
             <span className="ov-ico" aria-hidden="true">{a.icon}</span>
             <span className="ov-txt"><b>{a.name}{working === a.key && <em>working</em>}</b><small>{a.what}</small></span>
             {/* a status, not a control: nothing here turns an agent on or off */}
-            <span className={'ov-state' + (on(a.key) ? ' on' : '')}>{on(a.key) ? 'Active' : 'Not built yet'}</span>
+            <span className={'ov-state' + (on(a.key) ? ' on' : '')}>{on(a.key) ? 'Active' : 'Not available'}</span>
           </li>
         ))}
       </ul>

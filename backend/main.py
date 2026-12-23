@@ -15,8 +15,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from agents.trace import add_listener
 
@@ -98,44 +100,59 @@ async def unreadable_secret(request: Request, exc: InvalidToken):
     return JSONResponse({"detail": "Your saved sign in details could not be read. Link your account again"}, status_code=409)
 
 
-@app.middleware("http")
-async def limit_body_size(request: Request, call_next):
-    length = request.headers.get("content-length")
-    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
-        return JSONResponse({"detail": "Request is too large"}, status_code=413)
-    # A chunked body declares no size and could be endless. Browsers and GitHub always send a length.
-    if not length and "transfer-encoding" in request.headers:
-        return JSONResponse({"detail": "Send the request with a Content-Length"}, status_code=411)
-    return await call_next(request)
+class Guard:
+    """Refuses bodies that are too large and puts the security and caching headers on every answer. Plain ASGI (T-056):
+    Starlette's BaseHTTPMiddleware starts an extra task and stream for every request, one for each middleware."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                add_headers(path, message["status"], MutableHeaders(scope=message))
+            await send(message)
+
+        sent = Headers(scope=scope)
+        length = sent.get("content-length")
+        refused = None
+        if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+            refused = JSONResponse({"detail": "Request is too large"}, status_code=413)
+        elif not length and "transfer-encoding" in sent:
+            # A chunked body declares no size and could be endless. Browsers and GitHub always send a length.
+            refused = JSONResponse({"detail": "Send the request with a Content-Length"}, status_code=411)
+        await (refused or self.app)(scope, receive, send_with_headers)
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    if request.url.path.startswith(TRACE_VIEWER_PATH + "/"):
+def add_headers(path: str, status: int, headers: MutableHeaders) -> None:
+    if path.startswith(TRACE_VIEWER_PATH + "/"):
         # Playwright's viewer frames its own page snapshots; its service worker serves them without scripts
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        response.headers.setdefault("Content-Security-Policy", TRACE_CSP)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")  # nobody can frame the log in page to steal clicks
-    response.headers.setdefault("Referrer-Policy", "same-origin")
-    response.headers.setdefault("Permissions-Policy", PERMISSIONS)
-    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-    if request.url.path not in PUBLIC_PATHS:  # the public pages hold nothing to protect, and PageSpeed's trace breaks on it
-        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-    if request.url.path != SWAGGER_PAGE:
-        response.headers.setdefault("Content-Security-Policy", CSP)
+        headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        headers.setdefault("Content-Security-Policy", TRACE_CSP)
+    headers.setdefault("X-Content-Type-Options", "nosniff")
+    headers.setdefault("X-Frame-Options", "DENY")  # nobody can frame the log in page to steal clicks
+    headers.setdefault("Referrer-Policy", "same-origin")
+    headers.setdefault("Permissions-Policy", PERMISSIONS)
+    headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    if path not in PUBLIC_PATHS:  # the public pages hold nothing to protect, and PageSpeed's trace breaks on it
+        headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    if path != SWAGGER_PAGE:
+        headers.setdefault("Content-Security-Policy", CSP)
     if HTTPS:
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.url.path.startswith(("/api/", "/auth/")):
-        response.headers.setdefault("Cache-Control", "no-store")  # answers about the account stay out of every cache
-    elif request.url.path.startswith("/assets/") and response.status_code in (200, 206):
+        headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if path.startswith(("/api/", "/auth/")):
+        headers.setdefault("Cache-Control", "no-store")  # answers about the account stay out of every cache
+    elif path.startswith("/assets/") and status in (200, 206):
         # Vite names every built file after its content, so it can be kept for a year; the rest (logo, video, loader)
         # keep the same name when they change, so browsers check again after a day.
-        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable"
-                                    if HASHED.search(request.url.path) else "public, max-age=86400")
-    return response
+        headers.setdefault("Cache-Control", "public, max-age=31536000, immutable" if HASHED.search(path) else "public, max-age=86400")
 
+
+app.add_middleware(Guard)
 
 app.include_router(auth.router)
 app.include_router(twofactor.router)

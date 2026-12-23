@@ -33,3 +33,5 @@ frontend/dist/
 .kiro/active_task
 .kiro/version_seen
 KIRO.local.md
+.mypy_cache/
+.ruff_cache/

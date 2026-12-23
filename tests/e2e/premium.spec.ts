@@ -246,6 +246,34 @@ test('follow-up: Re-Analyze inside a never-analysed pull request, the last run o
   expect(problems).toEqual([]);
 });
 
+test('T-053: the hero shows days on a Monday when some analyses are from the weekend, and weeks once one is older', async ({ browser, baseURL }) => {
+  const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
+  const monday = new Date(2027, 0, 11, 10);  // a fixed Monday, so this is checked whatever day the tests run
+  const ago = (days: number) => new Date(monday.getTime() - days * 86_400_000).toISOString();
+  let oldest = 2;
+  await page.clock.setFixedTime(monday);
+  await page.route('**/api/analysis/pull-requests?limit=200', async route => {
+    const res = await route.fetch();
+    const body = await res.json();
+    body.items.forEach((r: { created_at: string }, i: number) => { r.created_at = ago(i === 0 ? oldest : 0); });
+    await route.fulfill({ response: res, json: body });
+  });
+  const kicker = page.getByRole('region', { name: 'Analyses' }).locator('.ov-kicker').nth(1);
+  const open = async () => {
+    await page.goto('/verixa_prototype.html#risk');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Overview', exact: true }).click();
+  };
+  await open();
+  await expect(kicker).toHaveText('Analyses per day, last 7 days', { timeout: 15_000 });
+  oldest = 10;  // negative: with an analysis older than 7 days, days would hide it
+  await page.evaluate(() => sessionStorage.clear());
+  await open();
+  await expect(kicker).toHaveText('Analyses per week', { timeout: 15_000 });
+  expect(problems).toEqual([]);
+  await page.context().close();
+});
+
 test('missed commits: an open pull request whose new commit GitHub has but Verixa never analysed is called out', async ({ browser, baseURL }) => {
   const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
   // GitHub's list says PR 7 got a new commit 10 minutes ago that no analysis has (the webhook never delivered it)

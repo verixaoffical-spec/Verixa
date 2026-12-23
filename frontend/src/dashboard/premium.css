@@ -141,11 +141,11 @@
 .ag-scene::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 66%);}
 /* each agent arrives its own way: the supervisor settles in from above, the scorer turns in, the tester flips in */
 .ag-manager{--glow:hsl(var(--accent)/.22);}
-.ag-manager:not(.on){transform:translateX(-28px);filter:blur(8px);}
+.ag-scene.ag-manager:not(.on){transform:translateX(-28px);filter:blur(8px);}
 .ag-analysis{--glow:hsl(var(--accent-2)/.18);}
-.ag-analysis:not(.on){transform:translateY(24px) rotate(-35deg) scale(.8);filter:blur(8px);}
+.ag-scene.ag-analysis:not(.on){transform:translateY(24px) rotate(-35deg) scale(.8);filter:blur(8px);}
 .ag-test{--glow:hsl(var(--success)/.18);}
-.ag-test:not(.on){transform:rotateY(80deg) scale(.85);filter:blur(6px);}
+.ag-scene.ag-test:not(.on){transform:rotateY(80deg) scale(.85);filter:blur(6px);}
 
 /* Manager: an orchestration flow. The core dispatches a task down each connector in turn (purple packet), the worker's
    lane fills while it works, the result comes back in the worker's colour, the core acknowledges it and the lane is ticked.

@@ -176,3 +176,16 @@
 - Consequences: T-083, T-085 and T-089 are re-verified on the merged code. Anyone reading `.step.x` now always means a failure.
 - Owner: Arisha (merge), Farheen to review
 - Follow-up (2026-12-10, found by T-085's verification on the merged code): (a) while a run is going, a Defect history or CI lookup that ran is done (T-099); it turns grey "not covered" only once the run is over. (b) On the Pull Requests board a finished run moves straight from T-089's processing card into the finished-runs list with its result (T-083), instead of the card holding it for 8 s next to the same run in the list; T-089's run-finished toast still announces it.
+
+### D-026 Verixa is a startup product; supervisor and proposal tasks dropped; reviews delegated to Claude (2026-12-13)
+- Context: Arisha said Verixa is a startup, not a university project, that no supervisor sign-off is needed, and that Claude may do Farheen's part too.
+- Decision: by Arisha. T-091 and T-092 are dropped. T-081 becomes product documentation instead of a thesis. The three human gates (D-002) stay as a product rule. Claude did the open reviews (T-037, T-050, T-079) on Arisha's behalf.
+- Consequences: those reviews were not done by Farheen, and the eval labels were first drafted with Claude's help, so the label review is not independent. A second person should still read docs/REVIEW_PACK.md before the accuracy numbers are used in public. "FYP-1" and "FYP-2" remain only as names in the version script and older notes.
+- Owner: Arisha (Farheen to be told)
+
+### D-027 One server takes on a fixed amount of work; the rest waits in memory (2026-12-23)
+- Context: with 100 people at once on PostgreSQL every worker thread waited for one of 15 connections, while the requests holding them waited for a thread. The server stood still, then answered 500. Analyses and browser runs had no limit at all.
+- Decision: a request waits on the event loop for a slot before it takes a connection (backend/capacity.py, get_db), and gives it back before waiting for GitHub or a model. Analyses and test runs have their own limits. The two heaviest screens keep their answer until a count or the newest change in the database differs (backend/answers.py), so nothing is ever served old.
+- Alternatives: Redis and a job queue (another service to run, and still one server because runs live in memory, D-022); a larger pool only (moves the limit, PostgreSQL allows 100).
+- Consequences: still one server process. Waiting work is lost in a restart, as before: a pull request is analysed again on its next push or with Re-Analyze.
+- Owner: Arisha, Farheen to review

@@ -17,19 +17,26 @@ from sqlalchemy import select
 
 from agents.trace import mask, trace
 
-from . import coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
+from . import capacity, coverage_gaps, draft_service, evidence_bundle, run_store, ticket_service
 from .agent_db import Approval, RiskAssessment, TestRun, _iso
 from .db import Collection, SessionLocal, SpecFile
-from .deployment_check import run_against_staging
+from .deployment_check import run_against_staging, run_api_against_staging, staging_down
 from .failure_classifier import classify_run
-from .newman_runner import run_newman
 from .playwright_runner import PlaywrightRun
+from .settings import settings
 from .test_selection import risk_of, select as select_tests
 from .timeout_retry import retry_timeouts
 
 log = logging.getLogger(__name__)
+
+
+class CannotRun(Exception):
+    """T-054: nothing could run. The message is written for the person who pressed Run Now."""
+
+
 # shortcut: in-process only, so one server; a second server would need a database lock on the approval row
 RUNNING: set[tuple[int, int]] = set()   # (project_id, pr_number) with a run going in this process
+run_slots = capacity.Slots(settings.test_runs_at_once)  # T-056: every run opens browsers, so the others wait their turn
 _TASKS: set[asyncio.Task] = set()        # keeps the background tasks alive until they finish
 # T-062: each press's steps in words, shown while it runs. shortcut: memory only, lost on restart (the run then reads
 # interrupted and its saved results are the record); save them in a table if steps must outlive the server
@@ -104,20 +111,25 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
                           f"{' and a Postman collection' if collection else ''} to run on {base_url}")
         step(approval_id, selection.summary())
         step(approval_id, gap_report.summary(), "warn" if gap_report.gaps else "info")
+        if (specs or collection) and (down := await asyncio.to_thread(staging_down, base_url)):
+            raise CannotRun(down)
+        limit = settings.run_time_limit_minutes * 60
         runs: list[PlaywrightRun] = []
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
         if specs:
             step(approval_id, "Checking which commit staging runs, then running the UI tests (Playwright)")
-            run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha, run_id=f"a{approval_id}-ui-{stamp}")
+            run = await asyncio.to_thread(run_against_staging, specs, base_url, head_sha,
+                                          run_id=f"a{approval_id}-ui-{stamp}", timeout_s=limit)
             step(approval_id, _counted("UI tests", run), _tone(run))
             run = await classify_run(run)
             timed = sum(1 for t in run.tests if t.classification and t.classification.value == "timeout")
             if timed:
                 step(approval_id, f"Retrying {timed} timed-out test{'' if timed == 1 else 's'} once")
-            runs.append(await retry_timeouts(run, specs))
+            runs.append(await retry_timeouts(run, specs, timeout_s=limit))
         if collection:
             step(approval_id, f"Running the API tests (Newman, {collection[0]})")
-            run = await asyncio.to_thread(run_newman, collection[0], collection[1], base_url, run_id=f"a{approval_id}-api-{stamp}")
+            run = await asyncio.to_thread(run_api_against_staging, collection[0], collection[1], base_url, head_sha,
+                                          run_id=f"a{approval_id}-api-{stamp}", timeout_s=limit)
             step(approval_id, _counted("API requests", run), _tone(run))
             runs.append(await classify_run(run))
         for run in runs:
@@ -151,13 +163,14 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
              "warn" if bugs else "ok")
         refused = [r.reason or r.status.value for r in runs if r.status.value != "completed"]
         note = "; ".join(refused)[:1000] or None
-        state = "failed" if refused and len(refused) == len(runs) else "results_ready"
+        # T-054: a run stopped by its time limit still has the results of the tests that finished
+        state = "failed" if refused and not any(r.tests for r in runs) else "results_ready"
         await asyncio.to_thread(_finish, approval_id, state, mask(note) if note else None)
         await set_state(project_id, pr_number, state, approval_id=approval_id)
         trace("tests.end", pr_id, approval_id=approval_id, state=state, runs=len(runs))
     except Exception as exc:
         log.exception("Run Now %s for %s failed", approval_id, pr_id)
-        message = mask(f"{type(exc).__name__}: {exc}")[:500]
+        message = mask(str(exc) if isinstance(exc, CannotRun) else f"{type(exc).__name__}: {exc}")[:500]
         await asyncio.to_thread(_finish, approval_id, "failed", message)
         await set_state(project_id, pr_number, "failed", approval_id=approval_id)
         trace("tests.failed", pr_id, approval_id=approval_id, error=message)
@@ -167,13 +180,14 @@ async def execute(approval_id: int, project_id: int, repo: str, pr_number: int, 
 
 
 def _counted(what: str, run: PlaywrightRun) -> str:
-    if run.status.value != "completed":
+    if run.status.value != "completed" and not run.tests:
         return f"{what} did not run: {mask(run.reason or run.status.value)[:300]}"
     pending = sum(1 for t in run.tests if t.classification and t.classification.value == "deployment_pending")
     passed = sum(1 for t in run.tests if t.status.value == "passed")
     skipped = sum(1 for t in run.tests if t.status.value == "skipped") - pending
     failed = len(run.tests) - passed - skipped - pending
-    return f"{what} finished: {passed} passed, {failed} failed, {pending} deployment pending, {skipped} skipped"
+    ended = "finished" if run.status.value == "completed" else f"did not finish ({mask(run.reason or run.status.value)[:300]})"
+    return f"{what} {ended}: {passed} passed, {failed} failed, {pending} deployment pending, {skipped} skipped"
 
 
 def _tone(run: PlaywrightRun) -> str:
@@ -188,10 +202,17 @@ def _link(run_id: str, approval_id: int) -> None:
             db.commit()
 
 
+async def _in_turn(approval_id: int, *rest) -> None:
+    if run_slots.full():
+        step(approval_id, "Other test runs are using this server. This one starts by itself when one of them ends")
+    async with run_slots:
+        await execute(approval_id, *rest)
+
+
 def start(approval_id: int, project_id: int, repo: str, pr_number: int, head_sha: str, user_id: int, base_url: str) -> None:
     """Starts execute() in the background. The caller has already checked RUNNING and added the key."""
     task = asyncio.get_running_loop().create_task(
-        execute(approval_id, project_id, repo, pr_number, head_sha, user_id, base_url))
+        _in_turn(approval_id, project_id, repo, pr_number, head_sha, user_id, base_url))
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
 

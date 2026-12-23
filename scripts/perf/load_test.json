@@ -1,0 +1,41 @@
+{
+  "database": "postgresql",
+  "rounds": [
+    {
+      "people": 25,
+      "requests": 332,
+      "per_second": 39.2,
+      "median_ms": 277,
+      "p95_ms": 1035,
+      "p99_ms": 1254,
+      "max_ms": 1391,
+      "problems": {}
+    },
+    {
+      "people": 100,
+      "requests": 214,
+      "per_second": 18.0,
+      "median_ms": 3465,
+      "p95_ms": 5916,
+      "p99_ms": 6966,
+      "max_ms": 7047,
+      "problems": {}
+    },
+    {
+      "people": 300,
+      "requests": 355,
+      "per_second": 30.4,
+      "median_ms": 7124,
+      "p95_ms": 8855,
+      "p99_ms": 9011,
+      "max_ms": 9117,
+      "problems": {}
+    }
+  ],
+  "race": {
+    "200": 1,
+    "409": 19
+  },
+  "names_checked": 34,
+  "lost": 0
+}

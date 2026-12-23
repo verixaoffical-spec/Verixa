@@ -24,8 +24,8 @@ Check any time: `python3 .claude/hooks/version_status.py` or /version.
 |---|---|---|---|---|
 | v0.1 | 2026-11-21 | | | Reached when T-014 and T-015 closed on Farheen's manual checks; announced 2026-12-10 by version_status.py |
 | v0.2 | 2026-12-10 | | | Reached when T-021 (webhook provisioning) closed on Farheen's manual PASS |
-| v0.3 | | | | |
-| v0.4 | | | | |
+| v0.3 | 2026-12-13 | | | Reached when T-037 closed after the label review (D-026) |
+| v0.4 | 2026-12-13 | | | Reached when T-050 closed after the label review (D-026) and T-052 was verified; T-053 added and verified 2026-12-14 |
 | v0.5 | 2026-11-24 | | | T-060..T-064 verified (T-062 and T-063 re-verified 2026-11-24) |
 | v0.6 | | | | |
 | v0.9 | | | | |

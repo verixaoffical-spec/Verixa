@@ -91,7 +91,7 @@ class DemoShop:
             port = s.getsockname()[1]
         env = {**{k: v for k, v in os.environ.items() if k != "SHOP_COMMIT"}, "SHOP_BUGS": self.bugs}
         self.proc = subprocess.Popen([PY, "-m", "uvicorn", "app:app", "--app-dir", str(ROOT / "staging" / "shop"),
-                                      "--port", str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                      "--host", "localhost", "--port", str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(80):
             try:
                 httpx.get(f"http://127.0.0.1:{port}/api/health", timeout=1)

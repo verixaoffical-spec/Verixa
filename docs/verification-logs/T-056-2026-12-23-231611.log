@@ -1,0 +1,14 @@
+$ D:\d\verixa\.venv\Scripts\python.exe D:\d\verixa\scripts\verify\T-056.py
+ok   capacity: everyone gets an answer, limits hold
+ok   kept answers: never old, never someone else's
+ok   load on PostgreSQL: 25 and 100 people at once
+{"people": 25, "requests": 757, "per_second": 90.6, "median_ms": 60, "p95_ms": 328, "p99_ms": 638, "max_ms": 760, "problems": {}}
+{"people": 100, "requests": 381, "per_second": 41.3, "median_ms": 1372, "p95_ms": 4792, "p99_ms": 5775, "max_ms": 6828, "problems": {}}
+20 saves of one file at once: {'200': 1, '409': 19}
+names checked in the database: 37, lost: 0
+PASS
+
+PASS: 0 failed
+
+
+exit code: 0
