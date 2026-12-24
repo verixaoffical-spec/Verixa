@@ -1,0 +1,12 @@
+$ D:\verixa-eval\.venv\Scripts\python.exe D:\verixa-eval\scripts\verify\T-057.py
+ok   run lists: fixed number of queries, same answers: OK
+ok   fresh build and bundle report
+ok   dashboard JS at most 80% of before, CSS within 2%: JS 232.2 KB (was 344.1), CSS 136868 (was 136746)
+ok   heavy views are separate files, not loaded first: RiskView: own file, TestsView: own file, AgentsView: own file
+ok   each lazy view has its own error boundary: RiskView: True, TestsView: True, AgentsView: True
+ok   negative: the dashboard before T-057 fails the size check
+
+PASS: 0 failed
+
+
+exit code: 0

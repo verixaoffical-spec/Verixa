@@ -1,10 +1,12 @@
 # Project Status
 
-Last updated: 2026-12-14 by: Arisha (via Claude)
+Last updated: 2026-12-24 by: Farheen (via Claude)
 Version: v0.5 (version 1.0 in progress). Check the task count with /version.
 Phase: D1, D4 complete. D3 and D5 are built and verified: coverage gaps, drafted tests and gate 2 (T-047..T-049, T-051),
 ticket drafts, gate 3 and Jira filing (T-072, T-074, T-075), and the Agent Workflow page (T-086). What is left waits on
-keys: one real Jira filing (T-073), then T-080..T-082, and the model choice (T-090). T-091 and T-092 were dropped (D-026).
+keys: one real Jira filing (T-073), then T-080..T-082, and the model choice (T-090, whose eval script
+scripts/model_eval.py is ready on feat/T-090-model-choice; the Groq and Gemini keys on Farheen's laptop are refused).
+Speed (T-057) and many people at once (T-056) are done: the dashboard loads 232 KB of JS first (was 344). T-091 and T-092 were dropped (D-026).
 The website was tuned for production (performance, SEO, headers). Details: docs/sessions/2026-12-12.md.
 
 ## State legend
