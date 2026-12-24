@@ -14,11 +14,13 @@ are T-072; this module takes the Jira fields only.
 
 A 5xx answer or a connection that never opened is tried once more; a 4xx is not (it would fail the same way) and its
 Jira error messages are passed on. A request that was sent but got no answer (read timeout, dropped mid-answer) is not
-tried again: creating an issue is not idempotent, so Jira may already have filed it, and a retry would file it twice. Nothing here logs the token or the auth header.
+tried again: creating an issue is not idempotent, so Jira may already have filed it, and a retry would file it twice. The
+same goes for a 502 or 504: a gateway in front of Jira gave up waiting, Jira itself may have finished. Nothing here logs the token or the auth header.
 """
 import base64
 import time
 from typing import Protocol
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel, Field, field_validator
@@ -29,6 +31,8 @@ from .settings import settings
 
 TIMEOUT = 20
 RETRY_PAUSE = 1.0
+DESCRIPTION_MAX = 30_000  # Jira refuses a longer text than 32,767 characters
+UNSURE = "it may have filed the issue, check Jira before filing again"
 
 
 class JiraIssue(BaseModel):
@@ -107,8 +111,11 @@ def adf(text: str) -> dict:
 
 
 def payload(issue: JiraIssue) -> dict:
+    text = issue.description
+    if len(text) > DESCRIPTION_MAX:
+        text = text[:DESCRIPTION_MAX] + "\n(Cut here: too long for Jira. The whole ticket is in Verixa.)"
     return {"fields": {"project": {"key": issue.project_key}, "summary": issue.summary, "issuetype": {"name": issue.issue_type},
-                       "labels": issue.labels, "description": adf(issue.description)}}
+                       "labels": issue.labels, "description": adf(text)}}
 
 
 def _post(url: str, headers: dict, body: dict) -> httpx.Response:
@@ -119,11 +126,12 @@ def _post(url: str, headers: dict, body: dict) -> httpx.Response:
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:  # never reached Jira: safe to retry
             last = exc
         except httpx.HTTPError as exc:  # sent, no answer: Jira may have filed it
-            raise JiraError(f"Jira did not answer ({type(exc).__name__}); it may have filed the issue, check Jira before "
-                            "filing again") from exc
+            raise JiraError(f"Jira did not answer ({type(exc).__name__}); {UNSURE}") from exc
         else:
             if r.status_code < 500:
                 return r
+            if r.status_code in (502, 504):
+                raise JiraError(f"Jira answered {r.status_code}; {UNSURE}", r.status_code)
             last = JiraError(f"Jira answered {r.status_code}", r.status_code)
         if attempt == 0:
             time.sleep(RETRY_PAUSE)
@@ -159,8 +167,8 @@ class AtlassianFiler:
         r = _post(f"{self.api}/ex/jira/{self.cloud_id}/rest/api/3/issue",
                   {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}, payload(issue))
         key = _answer(r)["key"]
-        site = self.site if self.site.startswith("http") else f"https://{self.site}"
-        return FiledIssue(key=key, url=f"{site}/browse/{key}", filed_by=self.name)
+        site = self.site if not self.site or self.site.startswith("http") else f"https://{self.site}"
+        return FiledIssue(key=key, url=f"{site}/browse/{key}" if site else "", filed_by=self.name)  # no site: no link
 
 
 class ApiTokenFiler:
@@ -179,6 +187,9 @@ class ApiTokenFiler:
 
 def fallback() -> ApiTokenFiler | None:
     if settings.jira_base_url and settings.jira_email and settings.jira_api_token:
+        at = urlsplit(settings.jira_base_url)
+        if at.scheme != "https" and at.hostname not in ("localhost", "127.0.0.1"):  # the API token goes with every request
+            raise JiraError("JIRA_BASE_URL must start with https://")
         return ApiTokenFiler(settings.jira_base_url, settings.jira_email, settings.jira_api_token)
     return None
 
