@@ -22,7 +22,7 @@ for name in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GOOGLE_API
 
 # T-094: model_calls and agent_steps rows are written on a background thread. Wait for queued rows before any test
 # drops the tables, so a late write never races the drop (SQLite "database is locked" or "no such table").
-from sqlalchemy import MetaData  # noqa: E402
+from sqlalchemy import Engine, MetaData, text  # noqa: E402
 
 _drop_all = MetaData.drop_all
 
@@ -30,7 +30,29 @@ _drop_all = MetaData.drop_all
 def _drop_all_after_writes(self, *args, **kwargs):
     from backend import model_calls  # imported late: the settings above must be in place first
     model_calls.flush(5)
+    bind = args[0] if args else kwargs.get("bind")
+    if isinstance(bind, Engine) and bind.dialect.name == "postgresql":
+        # T-059: the agents' tables point at the app's, and a test that drops only one set is refused by PostgreSQL
+        with bind.begin() as db:
+            for name in self.tables:
+                db.execute(text(f'DROP TABLE IF EXISTS "{name}" CASCADE'))
+        return None
     return _drop_all(self, *args, **kwargs)
 
 
 MetaData.drop_all = _drop_all_after_writes
+
+# T-059: on PostgreSQL the agents' sessions use a pool that belongs to one event loop, like the server has. Each test has
+# a loop of its own, so here every use opens its own connection. The pool's settings are tested on example.invalid.
+if os.environ["DATABASE_URL"].startswith("postgres"):
+    import sqlalchemy.ext.asyncio as sa_async
+    from sqlalchemy.pool import NullPool
+
+    _create_async_engine = sa_async.create_async_engine
+
+    def _unpooled(url, **kwargs):
+        if url.host != "example.invalid":
+            kwargs = {k: v for k, v in kwargs.items() if k not in ("pool_size", "max_overflow", "pool_recycle")} | {"poolclass": NullPool}
+        return _create_async_engine(url, **kwargs)
+
+    sa_async.create_async_engine = _unpooled
