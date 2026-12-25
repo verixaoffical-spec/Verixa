@@ -6,6 +6,9 @@ no made-up numbers, ask before framework changes, paid services, destructive mig
 
 **Now:** Phase 0A (audit) finished 2026-12-25. Waiting for answers to the questions below. No app code changed.
 
+**Scope (user, 2026-12-25):** this is for the Verixa startup product, not the FYP. So the base is this repository, not `verixa-uni`
+(the university repository with `verixa-fyp2`), and nothing is copied from there unless the user asks.
+
 ## Stack
 | Part | What it is |
 |---|---|
@@ -24,7 +27,7 @@ project (`projects.user_id` is unique). RBAC, per-company limits and company cac
 ## Base branch
 `verixa-fyp2` is not in this repository. It is in `verixaoffical-spec/verixa-uni`, last commit 2026-11-23, 232 files. `main` here is
 from 2026-12-24, 755 files. fyp2 has screens main has not: QA Memory and Trends (FYP-2 tasks, locked by the backlog here).
-**Recommended base: `main` of this repository**, after open PRs #10, #12, #13, #14 and #15 are merged (#10 is the test sandbox and
+**Base: `main` of this repository**, after open PRs #10, #12, #13, #14 and #15 are merged (#10 is the test sandbox and
 #13 is PostgreSQL in CI; phases 1 and 2 need both). This branch starts from `main` 96690aa for now.
 
 ## Baseline, 2026-12-25
@@ -110,7 +113,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 4. **Astryx needs React 19+**; Verixa is on 18.3.1.
 
 ## Questions
-1. Base branch: `main` of this repository?
+1. Base branch: answered, this repository's `main` (startup product, not the FYP).
 2. React: upgrade 18.3 to 19 for Astryx, or keep 18 and skip Astryx?
 3. Hosting: which provider? Items 26 to 28 and 32 depend on it.
 4. Remove the three reviews?
