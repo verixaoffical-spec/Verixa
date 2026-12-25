@@ -209,34 +209,6 @@
   .step-num{font:500 13px 'JetBrains Mono',monospace;color:hsl(var(--accent-2));}
   :root[data-theme="light"] .step-num{color:hsl(174 75% 28%);}
 
-  /* ---------- reviews: plays like a short ad ---------- */
-  .reviews{position:relative;isolation:isolate;overflow:hidden;max-width:900px;margin:0 auto;padding:54px clamp(20px,6vw,72px) 30px;
-           border-radius:24px;border:1px solid var(--line);background:var(--bg-raised);box-shadow:var(--card-shadow);text-align:center;}
-  .reviews-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;
-    background-image:radial-gradient(closest-side,hsl(var(--accent)/.2),transparent),radial-gradient(closest-side,hsl(var(--accent-2)/.13),transparent);
-    background-size:70% 90%,60% 80%;background-position:calc(10% + var(--slot) * 40%) 0%,calc(90% - var(--slot) * 40%) 100%;
-    transition:background-position 1.4s var(--ease);}
-  .review{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-height:270px;margin:0;}
-  .review-mark{font:400 110px/.55 'Instrument Serif',serif;color:hsl(var(--accent));animation:mark .8s var(--ease) both;}
-  .review blockquote{max-width:720px;font-size:clamp(20px,2.7vw,28px);font-weight:500;line-height:1.42;letter-spacing:-.02em;}
-  .word{display:inline-block;white-space:pre;animation:word .75s var(--ease) both;animation-delay:calc(var(--i) * 26ms);}
-  .review figcaption{display:flex;align-items:center;gap:12px;text-align:left;animation:word .8s var(--ease) .45s both;}
-  .review figcaption b{display:block;font-size:15px;}
-  .review figcaption small{display:block;font-size:13px;color:var(--muted);}
-  .review-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;flex-shrink:0;font-size:13px;font-weight:700;color:#fff;
-                 background:linear-gradient(135deg,hsl(var(--accent)),hsl(var(--accent-2)));box-shadow:0 6px 20px -6px hsl(var(--accent)/.6);}
-  .review-avatar.sm{width:26px;height:26px;font-size:10.5px;box-shadow:none;}
-  .review-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:34px;}
-  .review-pill{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;
-               border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500;color:var(--muted);transition:color .2s,border-color .2s;}
-  .review-pill:hover{color:var(--text);border-color:var(--line-strong);}
-  .review-pill.on{color:var(--text);border-color:hsl(var(--accent)/.5);background:hsl(var(--accent)/.08);}
-  .review-fill{position:absolute;left:0;bottom:0;width:100%;height:2px;transform-origin:left;background:hsl(var(--accent));animation:fill 6.5s linear forwards;}
-  .reviews:not(.show) .review-fill,.reviews:hover .review-fill,.reviews:has(:focus-visible) .review-fill{animation-play-state:paused;}
-  @keyframes word{from{opacity:0;transform:translateY(14px);filter:blur(8px);}}
-  @keyframes mark{from{opacity:0;transform:scale(.6) rotate(-8deg);}}
-  @keyframes fill{from{transform:scaleX(0);}to{transform:scaleX(1);}}
-
   /* ---------- fade in on scroll ---------- */
   .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease);}
   .reveal.show{opacity:1;transform:none;}
@@ -279,8 +251,6 @@
     html{scroll-behavior:auto;}
     .reveal,.reveal.show{opacity:1;transform:none;transition:none;}
     .video-play{transition:none;}
-    .word,.review-mark,.review figcaption{animation:none;}
-    .review-fill{animation:none;transform:scaleX(1);}  /* no auto-play: the pills still switch reviews */
     .mock-dot-live.pulse,.mock-event.live i,.mock-progress.live span{animation:none;}
   }
 

@@ -84,8 +84,8 @@ export default function MockDashboard() {
                 {n.count && <span className="mock-badge-count">{n.count}</span>}
               </div>)}
           <div className="mock-sidebar-footer">
-            <div className="mock-avatar">MK</div>
-            <div><div className="mock-fname">Maya Kessler</div><div className="mock-frole">Northlane</div></div>
+            <div className="mock-avatar">YN</div>
+            <div><div className="mock-fname">Your name</div><div className="mock-frole">Your team</div></div>
           </div>
         </div>
 

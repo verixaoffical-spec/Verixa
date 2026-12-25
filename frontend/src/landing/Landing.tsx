@@ -6,7 +6,6 @@ import Hero from './Hero';
 import IntroVideo from './IntroVideo';
 import Features from './Features';
 import Faq from './Faq';
-import Testimonials from './Testimonials';
 import Footer from './Footer';
 
 export default function Landing() {
@@ -36,7 +35,6 @@ export default function Landing() {
         <Reveal delay={1}><IntroVideo /></Reveal>
       </section>
       <Features />
-      <Testimonials />
       <Faq />
       <Footer />
     </RevealReady.Provider>
