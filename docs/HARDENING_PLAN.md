@@ -1,0 +1,117 @@
+# Production hardening: plan and tracker
+
+Read this first at the start of every session. 32 items in 7 phases, one phase at a time; stop after each phase and wait for "next".
+Rules in short: work on `production-hardening`, one commit per item, never push to main or deploy without a yes, DONE only with proof,
+no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
+
+**Now:** Phase 0A (audit) finished 2026-12-25. Waiting for answers to the questions below. No app code changed.
+
+## Stack
+| Part | What it is |
+|---|---|
+| Frontend | React 18.3.1, TypeScript 5.6, Vite 6.4.5, hand-written CSS, no UI library. Pages: landing, auth, dashboard, privacy, terms |
+| Backend | Python, FastAPI, SQLAlchemy 2, Alembic. It also serves the built frontend. One process |
+| Database | PostgreSQL + pgvector (Neon); SQLite in tests |
+| Auth | Email + password with email verification, GitHub OAuth, TOTP two-step. Session in a signed cookie, ended through `session_version` in the database |
+| AI | Google ADK agents, LiteLLM. Chains: Groq, OpenRouter, Gemini (`backend/llm/config.yaml`) |
+| Integrations | GitHub (OAuth, webhook), Jira (Atlassian OAuth, or one API token), Playwright and Newman runners |
+| Hosting | **None yet.** Runs on a laptop behind ngrok. No Dockerfile; docker-compose has only a database |
+| CI | GitHub Actions on every PR: ruff, mypy, unit tests, frontend build |
+
+A real backend and database exist, so nothing has to be proposed there. **There are no companies or teams:** a user owns at most one
+project (`projects.user_id` is unique). RBAC, per-company limits and company cache keys (items 4, 10, 22) need that first.
+
+## Base branch
+`verixa-fyp2` is not in this repository. It is in `verixaoffical-spec/verixa-uni`, last commit 2026-11-23, 232 files. `main` here is
+from 2026-12-24, 755 files. fyp2 has screens main has not: QA Memory and Trends (FYP-2 tasks, locked by the backlog here).
+**Recommended base: `main` of this repository**, after open PRs #10, #12, #13, #14 and #15 are merged (#10 is the test sandbox and
+#13 is PostgreSQL in CI; phases 1 and 2 need both). This branch starts from `main` 96690aa for now.
+
+## Baseline, 2026-12-25
+Measured on the team laptop (2 cores) with the seeded local test server. Compare later numbers only with the same setup.
+
+| Lighthouse 12 (one run each) | Perf | A11y | Best practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| Landing, mobile | 90 | 100 | 100 | 100 | 3.1 s | 0 | 40 ms |
+| Landing, desktop | 99 | 100 | 100 | 100 | 0.8 s | 0.001 | 0 ms |
+| Login, mobile | 87 | 100 | 100 | 66* | 2.9 s | 0 | 200 ms |
+| Login, desktop | 97 | 100 | 100 | 66* | 0.8 s | 0.002 | 100 ms |
+| Dashboard (Risk), mobile | 76 | 93 | 96 | 58* | 3.1 s | **0.119** | 390 ms |
+| Dashboard (Risk), desktop | 77 | 93 | 96 | 58* | 0.9 s | **0.491** | 0 ms |
+
+\* Low on purpose: these pages are kept out of search engines. Login and dashboard were measured through a local proxy that removes
+`Cross-Origin-Opener-Policy`, which Lighthouse cannot trace.
+
+| JS and CSS before first paint | JS raw / gzip | CSS raw / gzip |
+|---|---|---|
+| Landing | 166.7 / 54.7 KB | 40.3 / 10.5 KB |
+| Auth | 179.3 / 57.4 KB | 28.5 / 7.6 KB |
+| Dashboard | 232.2 / 76.2 KB | 133.7 / 27.9 KB |
+
+| API (`scripts/perf/api_bench.py`, SQLite, one user) | Median | P95 | SQL | Bytes |
+|---|---|---|---|---|
+| /api/runs?limit=50 | 53 ms | 59 ms | 6 | 417,305 |
+| /api/analysis/repo-pulls | 32 ms | 42 ms | 6 | 101,136 |
+| /api/workflow | 22 ms | 25 ms | 10 | 3,519 |
+| /api/tickets | 21 ms | 27 ms | 3 | 35,349 |
+| /api/analysis/pull-requests | 18 ms | 22 ms | 4 | 114,876 |
+| /api/analysis/overview | 16 ms | 20 ms | 4 | 31,778 |
+| /api/session | 8 ms | 9 ms | 5 | 261 |
+
+Under load (saved T-056 run on local PostgreSQL, not repeated today): 25 people P95 1.0 s, 100 people 5.9 s, 300 people 8.9 s, no wrong answers.
+
+## The 32 items
+Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
+
+| # | Item | Status | What is there, what is missing |
+|---|---|---|---|
+| 1 | Integration tests | PARTLY | 785 unit and integration tests, run in CI on every PR, plus Playwright browser tests that CI does not run. PostgreSQL in CI waits in PR #13. No billing. Missing: a proof that breaking each flow fails CI |
+| 2 | Argon2id | MISSING | scrypt n=2^14, r=8, p=1. Needs Argon2id and an upgrade at login |
+| 3 | Hide API keys | PARTLY | Built bundle: no key. History of all branches here: no live key (two fake private keys in redaction tests). OAuth tokens are encrypted, with a key derived from SECRET_KEY. Not scanned: `verixa-uni`. **Keys were pasted in chat on 2026-12-25 and need rotating** |
+| 4 | RBAC | MISSING | No roles, no companies. Data is separated per account, with tests |
+| 5 | SQL injection | PARTLY | ORM everywhere; the only built SQL is fixed column names in startup migrations (`backend/db.py`). Missing: a minimum-permission database user (`.env` uses Neon's owner) |
+| 6 | Rate limiting | PARTLY | Login, sign-up, reset, two-step and library saves, with `Retry-After`. In memory, so per server and lost on restart. Missing: AI analysis, Run Now, Redis |
+| 7 | Secure cookies | PARTLY | HttpOnly, SameSite=Lax, Secure on HTTPS, new session at login, logout ends every session, Origin check on state changes, no tokens in browser storage. To review: 14-day expiry |
+| 7a | SSRF, test isolation | PARTLY | The staging address is set by the server's owner, not by users, and must look like staging. Private addresses are not blocked. The container sandbox waits in PR #10 |
+| 7b | Prompt injection | PARTLY | PR text is marked as data, secrets are removed, rules decide the label, models have no tools, a person approves each ticket. Eval injection case passes on both Groq models |
+| 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
+| 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. No dependency scan in CI. Only the three approvals are logged |
+| 8 | N+1 queries | PARTLY | Fixed in T-057 (353 to 6 statements on /api/runs). Missing: a test that the count stays flat on every list |
+| 9 | Pagination | PARTLY | Most lists have a limit but no next page. `/api/analysis/repo-pulls` returns every pull request |
+| 10 | Redis caching | PARTLY | Overview and PR feed are cached in memory per project. An analysed commit is not scored again. No Redis |
+| 11 | API timeouts | PARTLY | Outside calls stop after 15 to 20 s; PR #15 adds a limit per GitHub read. `/api/analysis/analyse` holds the request until the models finish |
+| 12 | Debounced search | N/A? | Searches filter lists already in the browser, so there is no request to debounce. Applies once item 9 moves search to the server |
+| 13 | WebP | DONE | Logo and video poster are WebP. Remaining PNG/JPG: favicon, touch icon, social card, poster fallback |
+| 14 | Lazy images | DONE | Evidence screenshots load lazily; the rest are small logos in view |
+| 15 | Brotli | MISSING | gzip only: a request that accepts `br` gets `gzip` |
+| 16 | Layout shift | MISSING on dashboard | Public pages 0 to 0.002. Dashboard 0.119 mobile, 0.491 desktop |
+| 17 | Responsive | PARTLY | Phone and desktop covered by browser tests. The six widths and 44 px targets are not checked |
+| 18 | Skeletons | PARTLY | On Risk and Pull Requests. Other views not checked one by one |
+| 19 | Empty states | PARTLY | Present in several views. Wording not checked one by one |
+| 20 | Optimistic UI | MISSING | None found. Few small reversible actions exist, so scope is small |
+| 21 | Page transitions | PARTLY | Transitions exist and reduced motion is respected. Durations not measured |
+| 21a | WCAG 2.1 AA | PARTLY | Public pages 100. Dashboard 93: contrast of avatar initials, one ARIA attribute, labels that differ from their text |
+| 22 | Background queue | MISSING | Work runs inside the web process with limits. A restart loses it (PR #15 marks lost analyses failed) |
+| 23 | Idempotency | PARTLY | Unique rows per commit and per ticket. Double clicks on Run Now and Jira filing are stopped in memory only. No payments |
+| 24 | Circuit breakers | MISSING | The model chain falls back and a failed Jira filing keeps its approval, but no breaker |
+| 25 | Stateless servers | MISSING | Run state, limits, locks and caches in memory; evidence on local disk |
+| 26 | Horizontal scaling | MISSING | `/health` and connection pooling exist. No container, no separate worker |
+| 27 | Load balancing | MISSING | Needs 22, 25 and 26 first |
+| 28 | Backups | MISSING | Nothing in the repository. Neon's own restore window is not checked |
+| 29 | Structured logs | MISSING | Plain text logs, plus a JSON trace of agent steps |
+| 30 | OpenTelemetry | MISSING | |
+| 31 | P95 latency | MISSING | Benchmark scripts only. Model calls are recorded in `model_calls` |
+| 32 | Auto rollback | MISSING | Needs hosting |
+
+## Found during the audit
+1. **Shared Neon database: migration stamp is behind.** It says 0007, the code is at 0010, and the tables already match the code. `alembic upgrade head` would fail with "table already exists". Fix: `alembic stamp 0010`. Waiting for a yes.
+2. **npm vulnerabilities.** Vite: 1 critical, fixed by 6.4.6. Newman's dependencies: 20 (1 critical, 12 high); npm offers only an old Newman as a fix. Newman runs customers' collections, so this matters. Python: none known.
+3. **Landing page reviews** name three people nobody has confirmed. Rule 6 forbids them.
+4. **Astryx needs React 19+**; Verixa is on 18.3.1.
+
+## Questions
+1. Base branch: `main` of this repository?
+2. React: upgrade 18.3 to 19 for Astryx, or keep 18 and skip Astryx?
+3. Hosting: which provider? Items 26 to 28 and 32 depend on it.
+4. Remove the three reviews?
+5. Run `alembic stamp 0010` on the shared Neon database?
