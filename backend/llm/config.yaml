@@ -3,34 +3,30 @@
 # Override a chain without editing this file: <TASK>_MODELS=a,b,c in .env, e.g. ANALYSIS_MODELS=groq/x,groq/y
 # Names are LiteLLM style: provider/model. gemini/... runs on ADK's native Gemini client.
 #
-# NOT FINAL (MODELS.md). Open since 2026-11-14 (STATUS.md, Known issues): OpenRouter removed qwen/qwen3-8b and
-# deepseek/deepseek-v4. They stay listed until Farheen picks replacements; calls to them fail and the chain moves on.
+# FINAL (T-090, D-029), from the evals of 2026-12-25 in scripts/model_eval/. Gemini stays last: its free tier may
+# train on inputs (MODELS.md). The OpenRouter models are gone: two were removed by OpenRouter, none is free any more.
 chains:
-  # PR analysis: explanation and test areas (the risk label itself is computed by rules)
+  # PR analysis: explanation and test areas (the risk label itself is computed by rules). 20B and 120B tied 15/16
   analysis:
     - groq/openai/gpt-oss-20b
     - groq/openai/gpt-oss-120b
-    - openrouter/qwen/qwen3-8b
     - gemini/gemini-3.5-flash
-  # small and fast: decisions
+  # small and fast: decisions. Both 11/11 on classify, so the smaller one first
   select:
     - groq/openai/gpt-oss-20b
-    - openrouter/qwen/qwen3-8b
     - groq/openai/gpt-oss-120b
     - gemini/gemini-3.5-flash
   classify:
     - groq/openai/gpt-oss-20b
-    - openrouter/qwen/qwen3-8b
     - groq/openai/gpt-oss-120b
     - gemini/gemini-3.5-flash
-  # code generation
+  # code generation: 120B 13/14, 20B 8/14 (empty or invalid JSON). The template is the fallback after the chain
   draft:
-    - openrouter/qwen/qwen3-coder
     - groq/openai/gpt-oss-120b
-    - openrouter/deepseek/deepseek-v4
+    - groq/openai/gpt-oss-20b
     - gemini/gemini-3.5-flash
-  # root cause and ticket (T-071; MODELS.md Report row). GLM 5.2 left out until its OpenRouter name is checked.
+  # root cause and ticket (T-071): both 11/12, the larger one first as planned
   report:
     - groq/openai/gpt-oss-120b
-    - openrouter/deepseek/deepseek-v4
+    - groq/openai/gpt-oss-20b
     - gemini/gemini-3.5-flash

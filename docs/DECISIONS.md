@@ -196,3 +196,10 @@
 - Alternatives: a Docker network with a firewall (the container could still reach services on the host); gVisor (stronger, can be added as Docker's runtime later); a separate system user (does not limit the network).
 - Consequences: Linux with Docker only, so it stays off by default and Windows runs as before. Pages that load from other hosts need those hosts listed, or those requests fail. Still open: a test can fill the disk with evidence, containers share the server's kernel, and the Trace Viewer is still on Verixa's own address (D-023).
 - Owner: Arisha, Farheen to review
+
+### D-029 Final model per task: the two Groq GPT OSS models, Gemini Flash last (2026-12-25)
+- Context: the model plan (MODELS.md) was a guess. OpenRouter removed Qwen3 8B and DeepSeek V4 and has no free model left, so half of each chain always failed. T-090's evals (scripts/model_eval/) ran on 2026-12-25 with real Groq keys.
+- Decision: analysis, select and classify try GPT OSS 20B, then 120B (tied on every score; 20B is cheaper). Drafting and the report try 120B, then 20B (120B drafted 13 of 14 right, 20B 8). Gemini Flash stays last in every chain. All OpenRouter models are removed from config.yaml.
+- Alternatives: keep the OpenRouter models (calls that always fail add time to every fallback); pay OpenRouter for Qwen3 Coder (never scored, so no evidence it is better).
+- Consequences: every task depends on Groq's free tier, 200k tokens a day per model. When both run out, analysis falls back to rules and drafting to templates, and only Gemini (sample repos only) is left. Gemini was not scored because its free quota ran out; score it before relying on it.
+- Owner: Farheen (via Claude), from Arisha's eval run
