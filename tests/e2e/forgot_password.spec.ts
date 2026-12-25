@@ -819,7 +819,7 @@ test.describe('8. Database', () => {
     await api.dispose();
     const after = db(email);
     expect(after.hash_fingerprint).not.toBe(before.hash_fingerprint);
-    expect(after.hash_is_scrypt).toBe(true);
+    expect(after.hash_is_argon2).toBe(true);
     expect(after.session_version).toBe(before.session_version + 1);
   });
 

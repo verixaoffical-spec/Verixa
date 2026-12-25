@@ -1,7 +1,10 @@
+import base64
+import hashlib
+import os
 import unittest
 
 from backend.accounts import (
-    Throttle, email_problem, hash_password, name_problem, normalize_email, normalize_name, password_problem,
+    Throttle, email_problem, hash_password, name_problem, needs_rehash, normalize_email, normalize_name, password_problem,
     safe_next, verify_password,
 )
 
@@ -96,11 +99,26 @@ class PasswordTests(unittest.TestCase):
         self.assertFalse(verify_password("secret 123", stored))
 
 
+def old_hash(password: str) -> str:
+    """A hash as Verixa stored it before Argon2id."""
+    salt = os.urandom(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, dklen=32, n=2 ** 14, r=8, p=1)
+    return f"scrypt$16384$8$1${base64.b64encode(salt).decode()}${base64.b64encode(digest).decode()}"
+
+
 class HashTests(unittest.TestCase):
+    def test_a_scrypt_hash_still_works_and_asks_to_be_replaced(self):
+        stored = old_hash("hunter2hunter2")
+        self.assertTrue(verify_password("hunter2hunter2", stored))
+        self.assertFalse(verify_password("hunter2hunter3", stored))
+        self.assertTrue(needs_rehash(stored))
+        self.assertTrue(needs_rehash("$argon2id$v=19$m=8192,t=1,p=1$c29tZXNhbHQ$" + "A" * 43))  # weaker settings
+
     def test_round_trip_and_salt(self):
         a, b = hash_password("hunter2hunter2"), hash_password("hunter2hunter2")
         self.assertNotEqual(a, b)
-        self.assertTrue(a.startswith("scrypt$"))
+        self.assertTrue(a.startswith("$argon2id$v=19$m=19456,t=2,p=1$"), a)  # OWASP's minimum
+        self.assertFalse(needs_rehash(a))
         self.assertTrue(verify_password("hunter2hunter2", a))
         self.assertFalse(verify_password("hunter2hunter3", a))
 
@@ -108,7 +126,8 @@ class HashTests(unittest.TestCase):
         self.assertTrue(verify_password("pässwörd 1 🔒", hash_password("pässwörd 1 🔒")))
 
     def test_missing_or_corrupt_hash(self):
-        for stored in (None, "", "bcrypt$x", "scrypt$1$2", "scrypt$abc$8$1$AAAA$AAAA", "scrypt$16384$8$1$!!$!!"):
+        for stored in (None, "", "bcrypt$x", "scrypt$1$2", "scrypt$abc$8$1$AAAA$AAAA", "scrypt$16384$8$1$!!$!!",
+                       "$argon2id$v=19$m=19456,t=2,p=1$broken"):
             self.assertFalse(verify_password("anything1", stored), stored)
 
 

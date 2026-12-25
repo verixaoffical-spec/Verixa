@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .accounts import (
-    NAME_MAX, Throttle, email_problem, normalize_email, normalize_name, safe_next, verify_password,
+    NAME_MAX, Throttle, email_problem, hash_password, needs_rehash, normalize_email, normalize_name, safe_next, verify_password,
 )
 from .db import User, get_db
 from .integrations import (
@@ -134,6 +134,9 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
             return _too_many(wait)
         raise _field_error("password", "Email or password is incorrect", 401)
     login_by_email.clear(email)
+    if needs_rehash(user.password_hash or ""):
+        user.password_hash = hash_password(body.password)
+        db.commit()
     if not _sign_in_or_ask_code(request, user):
         return {"two_factor": True}
     return {"account": account_json(user)}

@@ -8,6 +8,9 @@ import threading
 import time
 import unicodedata
 
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import Argon2Error, InvalidHashError
+
 EMAIL_MAX = 254
 NAME_MIN = 2
 NAME_MAX = 50
@@ -27,7 +30,10 @@ COMMON_PASSWORDS = {
     "11111111", "00000000", "verixa123", "monkey123", "dragon123", "football1", "baseball1", "sunshine1",
 }
 
-_SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1}
+# Argon2id with OWASP's minimum: 19 MiB of memory, 2 passes, 1 lane. Hashes made before it (scrypt) still verify, and
+# are replaced the next time their owner logs in (needs_rehash).
+_ARGON2 = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1, type=Type.ID)
+_NOBODY = _ARGON2.hash(secrets.token_hex(16))
 
 
 def normalize_email(email: str) -> str:
@@ -86,26 +92,24 @@ def password_problem(password: str, email: str = "", name: str = "") -> str | No
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, dklen=32, **_SCRYPT)
-    b64 = lambda b: base64.b64encode(b).decode()
-    return f"scrypt${_SCRYPT['n']}${_SCRYPT['r']}${_SCRYPT['p']}${b64(salt)}${b64(digest)}"
+    return _ARGON2.hash(password)
 
 
 def verify_password(password: str, stored: str | None) -> bool:
-    if not stored:
-        # Still do the work, so an unknown email takes as long as a wrong password.
-        hashlib.scrypt(password.encode(), salt=b"verixa-dummy-salt", dklen=32, **_SCRYPT)
-        return False
     try:
-        scheme, n, r, p, salt, digest = stored.split("$")
-        if scheme != "scrypt":
-            return False
-        actual = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt), dklen=32,
-                                n=int(n), r=int(r), p=int(p))
-    except (ValueError, TypeError):
+        if stored and stored.startswith("scrypt$"):
+            _, n, r, p, salt, digest = stored.split("$")
+            actual = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt), dklen=32, n=int(n), r=int(r), p=int(p))
+            return hmac.compare_digest(actual, base64.b64decode(digest))
+        # With nothing stored the work is still done, so an unknown email takes as long as a wrong password.
+        return _ARGON2.verify(stored or _NOBODY, password) and bool(stored)
+    except (Argon2Error, InvalidHashError, ValueError, TypeError):
         return False
-    return hmac.compare_digest(actual, base64.b64decode(digest))
+
+
+def needs_rehash(stored: str) -> bool:
+    """True for a hash made by an older scheme or with weaker settings than today's."""
+    return not stored.startswith("$argon2") or _ARGON2.check_needs_rehash(stored)
 
 
 def safe_next(target: str | None, default: str) -> str:

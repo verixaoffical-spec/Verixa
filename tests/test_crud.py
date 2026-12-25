@@ -26,6 +26,8 @@ from backend.main import app, mark_verified
 from backend.security import seal, seal_totp, unseal
 from backend.settings import settings
 
+from .test_accounts import old_hash
+
 PASSWORD = "correct horse 9"
 SPEC = "import { test, expect } from '@playwright/test';\ntest('%s', async () => { expect(1).toBe(1); });\n"
 SCHEMA = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -130,7 +132,7 @@ class AccountTests(CrudTestCase):
         self.assertIsNotNone(user)
         self.assertEqual(user.name, "Ada Lovelace")
         self.assertIsNotNone(user.created_at)
-        self.assertTrue(user.password_hash.startswith("scrypt$"))
+        self.assertTrue(user.password_hash.startswith("$argon2id$"))
         self.assertNotIn(PASSWORD, user.password_hash)
         self.assertEqual(self.session()["account"]["email"], "ada@example.com")
 
@@ -167,6 +169,18 @@ class AccountTests(CrudTestCase):
         res = client.post("/auth/login", json={"email": "ADA@example.com", "password": PASSWORD})
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(self.session(client)["account"]["name"], "Ada Lovelace")
+
+    def test_an_old_password_hash_is_upgraded_at_the_next_login(self):
+        self.signup()
+        with SessionLocal() as db:
+            db.scalar(select(User)).password_hash = old_hash(PASSWORD)
+            db.commit()
+        login = {"email": "ada@example.com", "password": PASSWORD}
+        self.assertEqual(self.new_client().post("/auth/login", json={**login, "password": "wrong pass 1"}).status_code, 401)
+        self.assertTrue(row(User).password_hash.startswith("scrypt$"))  # a wrong password upgrades nothing
+        for _ in range(2):
+            self.assertEqual(self.new_client().post("/auth/login", json=login).status_code, 200)
+            self.assertTrue(row(User).password_hash.startswith("$argon2id$"))
 
     def test_bad_logins_are_refused(self):
         self.signup()
@@ -205,7 +219,7 @@ class EmailVerificationTests(CrudTestCase):
         self.assertIsNone(self.session()["account"])           # and nobody is signed in
         pending = row(PendingSignup, email="ada@example.com")
         self.assertEqual(pending.name, "Ada Lovelace")
-        self.assertTrue(pending.password_hash.startswith("scrypt$"))
+        self.assertTrue(pending.password_hash.startswith("$argon2id$"))
         token = self.token_for("ada@example.com")
         self.assertEqual(pending.token_hash, hashlib.sha256(token.encode()).hexdigest())
         self.assertNotIn(token, pending.token_hash)
