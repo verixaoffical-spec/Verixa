@@ -10,6 +10,7 @@ Read these limits first. They are true of this version:
 - It analyses 4 pull requests and runs the tests of 2 at the same time; the others wait their turn and start by themselves.
   On a larger machine raise `ANALYSES_AT_ONCE` and `TEST_RUNS_AT_ONCE` (about 1 GB of memory for each test run).
 - A restart ends a run in progress. It then says "interrupted" and can be started again.
+- A restart also ends an analysis in progress. It is marked failed at the next start: press Re-Analyze.
 - One staging address and one time limit for the whole installation.
 - Each account connects one repository. Accounts do not share a Test Library or results.
 

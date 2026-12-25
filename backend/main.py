@@ -41,6 +41,7 @@ if not FRONTEND.is_dir():
 async def lifespan(app: FastAPI):
     init_db()        # the five tables this app owns
     init_agent_db()  # risk_assessments, owned by the Analysis Agent
+    analysis_service.close_interrupted()
     add_listener(live.hub.publish)  # agent steps are pushed to the dashboard over a WebSocket
     add_listener(model_calls.record)  # T-026: one model_calls row per model attempt
     add_listener(model_calls.record_step)  # T-094: every run step kept in agent_steps

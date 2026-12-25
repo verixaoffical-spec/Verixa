@@ -131,7 +131,10 @@ See the top of this page.
 - Open (T-031, 2026-11-14): reading a public PR with a stored GitHub token returned 401, anonymous reads work. Likely an expired GITHUB_TOKEN in .env or gh login; the app falls back to GITHUB_TOKEN when an account has no linked token. Farheen to check (Claude may not inspect credentials).
 - Open: Re-Analyze (`/api/analysis/analyse`) answers only when the analysis is done, so it holds the request open for as long as the models take.
 - Open (T-031 review): the Manager validates agent output with dict checks, not pydantic models (CLAUDE.md convention), carried over from mid.
-- Open (T-030 review, 2026-11-14): GitHub fetch has no retry on 403/429 rate limits and no overall deadline (up to 31 calls of 20 s); a truncated (3000-file) diff is not flagged. Agent I/O for fetch_pr and score_pr is plain dicts, not pydantic (CLAUDE.md convention), carried over from mid. The GitHub client lives in agents/github_client.py, not backend/integrations/.
+- Fixed 2026-12-25 (T-055): GitHub reads are retried on 5xx, dropped connections and short rate limits, with a 120 s limit
+  per read; a diff over GitHub's 3000 files was already flagged as incomplete. An analysis cut off by a restart is marked failed.
+- Open (T-030 review, 2026-11-14): agent I/O for fetch_pr and score_pr is plain dicts, not pydantic (CLAUDE.md convention),
+  carried over from mid. The GitHub client lives in agents/github_client.py, not backend/integrations/.
 - Open (found 2026-11-14 in T-017): OpenRouter removed two models in our chains, `qwen/qwen3-8b` (analysis, select,
   classify) and `deepseek/deepseek-v4` (draft). Calls to them fail and the chain moves on to the next model, so Groq
   answers. No OpenRouter replacement is free any more. Farheen will choose replacements later (candidates priced on

@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from agents.github_client import API, _headers
+from agents.github_client import API, _headers, deadline, get
 
 from .agent_db import PullRequest, RiskAssessment, _iso
 from .db import Project, now
@@ -95,11 +95,11 @@ def list_pulls(repo: str, token: str | None) -> list[dict]:
     """GitHub's pull requests of the repository, most recently updated first, up to MAX_PAGES pages.
     Raises httpx.HTTPStatusError when GitHub refuses."""
     out: list[dict] = []
+    until = deadline()
     with httpx.Client(timeout=20, headers=_headers(token)) as c:
         for page in range(1, MAX_PAGES + 1):
-            r = c.get(f"{API}/repos/{repo}/pulls",
-                      params={"state": "all", "sort": "updated", "direction": "desc", "per_page": 100, "page": page})
-            r.raise_for_status()
+            r = get(c, f"{API}/repos/{repo}/pulls", until,
+                    {"state": "all", "sort": "updated", "direction": "desc", "per_page": 100, "page": page})
             batch = r.json()
             out += [p for p in batch if isinstance(p, dict)]
             if len(batch) < 100:
