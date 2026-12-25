@@ -25,7 +25,7 @@ from urllib.parse import quote
 
 import httpx
 
-from .github_client import API, _headers
+from .github_client import API, _headers, deadline, get
 from .redact import hide_secrets
 
 JS = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte")
@@ -272,8 +272,7 @@ def scan(repo: str, base_sha: str, head_sha: str, files: list[dict], token: str 
     if len(changed) > MAX_CHANGED:
         gaps.append(f"only {MAX_CHANGED} of {len(changed)} changed files were compared")
     with httpx.Client(headers=_headers(token), timeout=20) as c:
-        tree = c.get(f"{API}/repos/{repo}/git/trees/{head_sha}", params={"recursive": "1"})
-        tree.raise_for_status()
+        tree = get(c, f"{API}/repos/{repo}/git/trees/{head_sha}", deadline(), {"recursive": "1"})
         blobs = {t["path"]: t.get("size") or 0 for t in tree.json().get("tree", []) if t.get("type") == "blob"}
         if tree.json().get("truncated"):
             gaps.append("the repository is too big to list in full")

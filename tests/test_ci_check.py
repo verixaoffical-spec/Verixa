@@ -21,7 +21,7 @@ SHA = PR_INFO["head"]["sha"]
 
 class FakeResponse:
     def __init__(self, data, status=200):
-        self.data, self.status_code = data, status
+        self.data, self.status_code, self.headers = data, status, {}
 
     def json(self):
         return self.data
