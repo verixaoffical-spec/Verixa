@@ -1,0 +1,224 @@
+{
+ "groq/openai/gpt-oss-20b": {
+  "model": "groq/openai/gpt-oss-20b",
+  "cases": 14,
+  "scored": 11,
+  "right": 11,
+  "valid": 14,
+  "seconds": 85.6,
+  "calls": 14,
+  "seconds_per_call": 0.6,
+  "date": "2026-12-25",
+  "rows": [
+   {
+    "case": "checkout answers 500",
+    "right": true,
+    "valid": true,
+    "seconds": 2.3,
+    "note": "model groq/openai/gpt-oss-20b: The test failed because a POST request to /checkout returned a 500 error, causing the URL expectation to fail."
+   },
+   {
+    "case": "uncaught TypeError on the page",
+    "right": true,
+    "valid": true,
+    "seconds": 4.6,
+    "note": "model groq/openai/gpt-oss-20b: The test explicitly failed because the expected element was not visible, indicating a UI bug."
+   },
+   {
+    "case": "the test ran out of time",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-20b: The test exceeded the 30,000ms timeout without any console errors or failed requests, indicating a timing issue rather than a fun"
+   },
+   {
+    "case": "a click waited past its limit",
+    "right": true,
+    "valid": true,
+    "seconds": 7.0,
+    "note": "model groq/openai/gpt-oss-20b: The test failed due to a 5-second click timeout, indicating a timeout rather than a functional bug."
+   },
+   {
+    "case": "wrong total on the page",
+    "right": true,
+    "valid": true,
+    "seconds": 6.0,
+    "note": "model groq/openai/gpt-oss-20b: The test failed because the displayed price ($71.20) did not match the expected price ($80.10), indicating incorrect application "
+   },
+   {
+    "case": "API status check failed",
+    "right": true,
+    "valid": true,
+    "seconds": 6.6,
+    "note": "model groq/openai/gpt-oss-20b: The application returned a 404 status code instead of the expected 200, indicating a functional error."
+   },
+   {
+    "case": "staging did not answer in time",
+    "right": true,
+    "valid": true,
+    "seconds": 6.6,
+    "note": "model groq/openai/gpt-oss-20b: The test failed with a page.goto timeout (net::ERR_TIMED_OUT), indicating a network or environment delay rather than a functional"
+   },
+   {
+    "case": "service unavailable",
+    "right": true,
+    "valid": true,
+    "seconds": 6.4,
+    "note": "model groq/openai/gpt-oss-20b: The test failed because the API returned a 503 Service Unavailable, indicating a real application error."
+   },
+   {
+    "case": "a 500 during a timed-out test",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-20b: The test failed with a 500 Internal Server Error on POST http://s/pay, indicating a real application bug."
+   },
+   {
+    "case": "the browser could not start",
+    "right": null,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-20b: The error indicates the browser executable is missing, preventing launch, which is a real bug rather than a timeout."
+   },
+   {
+    "case": "the page was closed under the test",
+    "right": null,
+    "valid": true,
+    "seconds": 6.7,
+    "note": "model groq/openai/gpt-oss-20b: The error indicates the page or browser was closed, suggesting a test environment timeout rather than an application bug."
+   },
+   {
+    "case": "staging refused the connection",
+    "right": null,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-20b: The test failed with ECONNREFUSED, indicating the application was not listening on the expected port, which is a real bug rather "
+   },
+   {
+    "case": "console error and a failed assertion",
+    "right": true,
+    "valid": true,
+    "seconds": 6.3,
+    "note": "model groq/openai/gpt-oss-20b: The test failed because a resource failed to load, causing the element count assertion to fail."
+   },
+   {
+    "case": "a JSON field had the wrong value",
+    "right": true,
+    "valid": true,
+    "seconds": 6.7,
+    "note": "model groq/openai/gpt-oss-20b: The test failed with an AssertionError indicating the application returned an empty list instead of the expected one item."
+   }
+  ]
+ },
+ "groq/openai/gpt-oss-120b": {
+  "model": "groq/openai/gpt-oss-120b",
+  "cases": 14,
+  "scored": 11,
+  "right": 11,
+  "valid": 14,
+  "seconds": 85.6,
+  "calls": 14,
+  "seconds_per_call": 0.6,
+  "date": "2026-12-25",
+  "rows": [
+   {
+    "case": "checkout answers 500",
+    "right": true,
+    "valid": true,
+    "seconds": 2.4,
+    "note": "model groq/openai/gpt-oss-120b: The failure includes a 500 server error on a POST request, indicating the application behaved incorrectly."
+   },
+   {
+    "case": "uncaught TypeError on the page",
+    "right": true,
+    "valid": true,
+    "seconds": 4.6,
+    "note": "model groq/openai/gpt-oss-120b: The test failed because expect(locator).toBeVisible() failed, indicating the UI element was not visible as expected."
+   },
+   {
+    "case": "the test ran out of time",
+    "right": true,
+    "valid": true,
+    "seconds": 6.2,
+    "note": "model groq/openai/gpt-oss-120b: The failure reports only a test timeout of 30000ms with no evidence of incorrect application behavior."
+   },
+   {
+    "case": "a click waited past its limit",
+    "right": true,
+    "valid": true,
+    "seconds": 6.9,
+    "note": "model groq/openai/gpt-oss-120b: The failure is a click timeout (locator.click: Timeout 5000ms exceeded), indicating the test timed out rather than a definite ap"
+   },
+   {
+    "case": "wrong total on the page",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-120b: The test expected \"$80.10\" but the application returned \"$71.20\", indicating incorrect behavior."
+   },
+   {
+    "case": "API status check failed",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-120b: The test expected a 200 status but the application returned a 404, indicating incorrect behavior."
+   },
+   {
+    "case": "staging did not answer in time",
+    "right": true,
+    "valid": true,
+    "seconds": 6.6,
+    "note": "model groq/openai/gpt-oss-120b: The failure is a net::ERR_TIMED_OUT error, indicating the test timed out rather than a functional bug in the application."
+   },
+   {
+    "case": "service unavailable",
+    "right": true,
+    "valid": true,
+    "seconds": 6.3,
+    "note": "model groq/openai/gpt-oss-120b: The test failed due to a 503 response from the /api/cart request, indicating a server error that caused the UI element to be inv"
+   },
+   {
+    "case": "a 500 during a timed-out test",
+    "right": true,
+    "valid": true,
+    "seconds": 6.6,
+    "note": "model groq/openai/gpt-oss-120b: The failure includes a 500 server error response, indicating the application behaved incorrectly rather than just a timeout."
+   },
+   {
+    "case": "the browser could not start",
+    "right": null,
+    "valid": true,
+    "seconds": 6.2,
+    "note": "model groq/openai/gpt-oss-120b: The failure is due to a missing Playwright Chromium executable, indicating an environment/setup issue rather than an application"
+   },
+   {
+    "case": "the page was closed under the test",
+    "right": null,
+    "valid": true,
+    "seconds": 6.6,
+    "note": "model groq/openai/gpt-oss-120b: The error indicates the target page or browser was closed, suggesting the test environment was unavailable rather than a functio"
+   },
+   {
+    "case": "staging refused the connection",
+    "right": null,
+    "valid": true,
+    "seconds": 6.7,
+    "note": "model groq/openai/gpt-oss-120b: ECONNREFUSED indicates the test could not connect to the service, suggesting an environment issue rather than an application bug"
+   },
+   {
+    "case": "console error and a failed assertion",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-120b: The test failed an expectation (toHaveCount) and the console reported a resource load error, indicating a functional problem rat"
+   },
+   {
+    "case": "a JSON field had the wrong value",
+    "right": true,
+    "valid": true,
+    "seconds": 6.5,
+    "note": "model groq/openai/gpt-oss-120b: AssertionError indicates the app returned an empty list when a non‑empty result was expected, showing a functional failure."
+   }
+  ]
+ }
+}

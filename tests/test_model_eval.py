@@ -3,6 +3,8 @@ import asyncio
 import unittest
 from unittest import mock
 
+import litellm
+
 from scripts import model_eval
 
 
@@ -34,6 +36,27 @@ class ModelEvalScoring(unittest.TestCase):
         with mock.patch("backend.failure_classifier.ask", down):
             r = asyncio.run(model_eval.run("classify", "fake/model"))
         self.assertEqual((r["right"], r["valid"]), (0, 0))
+
+
+class Pacing(unittest.TestCase):
+    """A busy provider is asked again, and a used-up day stops the run: neither may count as a wrong answer."""
+    def ask(self, *answers):
+        left = list(answers)
+
+        async def call(**kw):
+            a = left.pop(0)
+            if isinstance(a, str):
+                raise litellm.RateLimitError(a, "groq", "m")
+            return a
+        with mock.patch.object(model_eval, "GAP", 0):
+            return asyncio.run(model_eval.paced(call, [])())
+
+    def test_a_minute_limit_is_asked_again(self):
+        self.assertEqual(self.ask("requests per minute", "requests per minute", 7), 7)
+
+    def test_a_daily_limit_stops_at_once(self):
+        with self.assertRaises(model_eval.DailyLimit):
+            self.ask("requests per day (RPD): Limit 100", 7)
 
 
 if __name__ == "__main__":

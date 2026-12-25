@@ -33,7 +33,15 @@ def chain(task: str) -> list[str]:
     return [m.strip() for m in env.split(",") if m.strip()] or DEFAULT_CHAINS[task]
 
 
+def use_first_key() -> None:
+    """A provider's line in .env may list several keys (a,b,c). The provider refuses the list as one key, so the first is used."""
+    for name in (*KEYS.values(), "GOOGLE_API_KEY"):
+        if "," in os.getenv(name, ""):
+            os.environ[name] = next((k.strip() for k in os.environ[name].split(",") if k.strip()), "")
+
+
 def _has_key(model: str) -> bool:
+    use_first_key()
     if model.startswith("gemini/") and not os.getenv("GEMINI_API_KEY") and os.getenv("GOOGLE_API_KEY"):
         os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
     for prefix, key in KEYS.items():

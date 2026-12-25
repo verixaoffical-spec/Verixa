@@ -26,10 +26,39 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import tests  # noqa: E402,F401  temp database, blank keys and chains; must come first
 
+import litellm  # noqa: E402
 from dotenv import dotenv_values  # noqa: E402
 
 OUT = ROOT / "scripts" / "model_eval"
 TASKS = ("classify", "report", "draft")
+GAP = float(os.getenv("EVAL_GAP", "6.5"))  # seconds between two calls: Groq's free tier takes 10 a minute per model
+BUSY = (litellm.RateLimitError, litellm.ServiceUnavailableError, litellm.InternalServerError, litellm.Timeout)
+
+
+class DailyLimit(BaseException):
+    """The provider is done for today. Not an Exception, so no `except Exception` scores it as a wrong answer."""
+
+
+def paced(call, times: list[float]):
+    """The model call, a few a minute, asked again when the provider was busy: that says nothing about its answers."""
+    last = 0.0
+
+    async def ask_model(*args, **kwargs):
+        nonlocal last
+        for tried in range(5):
+            await asyncio.sleep(max(0.0, last + GAP - time.monotonic()))
+            last = started = time.monotonic()
+            try:
+                answer = await call(*args, **kwargs)
+                times.append(time.monotonic() - started)
+                return answer
+            except BUSY as exc:
+                if "per day" in str(exc) or "PerDay" in str(exc):
+                    raise DailyLimit(str(exc)[:300]) from exc
+                if tried == 4:
+                    raise DailyLimit(f"still busy after 5 tries: {str(exc)[:200]}") from exc
+                await asyncio.sleep(10 * (tried + 1) if GAP else 0)
+    return ask_model
 
 
 async def classify_case(case) -> tuple[bool | None, bool, str]:
@@ -95,7 +124,19 @@ async def run(task: str, model: str) -> dict:
     if task == "report":
         os.environ["CLASSIFY_MODELS"] = model  # unused (no judge here), but keeps every call on the model under test
     score = {"classify": classify_case, "report": report_case, "draft": draft_case}[task]
-    rows, started = [], time.perf_counter()
+    rows, times, started = [], [], time.perf_counter()
+    real, litellm.acompletion = litellm.acompletion, paced(litellm.acompletion, times)
+    try:
+        await score_all(task, score, rows)
+    finally:
+        litellm.acompletion = real
+    scored = [r for r in rows if r["right"] is not None]
+    return {"model": model, "cases": len(rows), "scored": len(scored), "right": sum(bool(r["right"]) for r in scored),
+            "valid": sum(r["valid"] for r in rows), "seconds": round(time.perf_counter() - started, 1), "calls": len(times),
+            "seconds_per_call": round(sum(times) / len(times), 1) if times else None, "date": time.strftime("%Y-%m-%d"), "rows": rows}
+
+
+async def score_all(task: str, score, rows: list[dict]) -> None:
     for case in cases(task):
         t = time.perf_counter()
         try:
@@ -104,10 +145,6 @@ async def run(task: str, model: str) -> dict:
             right, valid, note = False, False, f"{type(exc).__name__}: {str(exc)[:140]}"
         rows.append({"case": case[0], "right": right, "valid": valid, "seconds": round(time.perf_counter() - t, 1), "note": note})
         print(f"  {'ok ' if right else '-- ' if right is None else 'NO '} {case[0]}: {note[:90]}", flush=True)
-    scored = [r for r in rows if r["right"] is not None]
-    return {"model": model, "cases": len(rows), "scored": len(scored), "right": sum(bool(r["right"]) for r in scored),
-            "valid": sum(r["valid"] for r in rows), "seconds": round(time.perf_counter() - started, 1),
-            "date": time.strftime("%Y-%m-%d"), "rows": rows}
 
 
 def main() -> None:
@@ -121,10 +158,14 @@ def main() -> None:
     results = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     for model in models:
         print(f"{task} / {model}", flush=True)
-        r = asyncio.run(run(task, model))
+        try:
+            r = asyncio.run(run(task, model))
+        except DailyLimit as exc:
+            print(f"  stopped, nothing saved for {model}: {exc}", flush=True)
+            continue
         results[model] = r
         path.write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
-        print(f"  => {r['right']}/{r['scored']} right, {r['valid']}/{r['cases']} valid, {r['seconds']} s", flush=True)
+        print(f"  => {r['right']}/{r['scored']} right, {r['valid']}/{r['cases']} valid, {r['calls']} calls, {r['seconds_per_call']} s each", flush=True)
 
 
 if __name__ == "__main__":
