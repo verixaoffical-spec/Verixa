@@ -1,11 +1,10 @@
 # Project Status
 
-Last updated: 2026-12-25 by: Farheen (via Claude)
+Last updated: 2026-12-26 by: Farheen (via Claude)
 Version: v0.5 (version 1.0 in progress). Check the task count with /version.
 Phase: D1, D4 complete. D3 and D5 are built and verified: coverage gaps, drafted tests and gate 2 (T-047..T-049, T-051),
 ticket drafts, gate 3 and Jira filing (T-072, T-074, T-075), and the Agent Workflow page (T-086). What is left waits on
-keys: one real Jira filing (T-073), then T-080..T-082, and the model choice (T-090: the evals have run, results in scripts/model_eval/; the
-pick per agent is still to be written up).
+one real Jira filing by a person (T-073), then T-080..T-082. The model choice is final (T-090, D-029): the two Groq GPT OSS models, Gemini Flash last.
 Speed (T-057) and many people at once (T-056) are done: the dashboard loads 232 KB of JS first (was 344). T-091 and T-092 were dropped (D-026).
 Restart and GitHub retry (T-055), the test sandbox (T-058) and PostgreSQL in CI (T-059) are done.
 The website was tuned for production (performance, SEO, headers). Details: docs/sessions/2026-12-12.md.
@@ -136,7 +135,7 @@ See the top of this page.
   per read; a diff over GitHub's 3000 files was already flagged as incomplete. An analysis cut off by a restart is marked failed.
 - Open (T-030 review, 2026-11-14): agent I/O for fetch_pr and score_pr is plain dicts, not pydantic (CLAUDE.md convention),
   carried over from mid. The GitHub client lives in agents/github_client.py, not backend/integrations/.
-- Open (found 2026-11-14 in T-017): OpenRouter removed two models in our chains, `qwen/qwen3-8b` (analysis, select,
+- Closed 2026-12-26 by T-090 (D-029), the OpenRouter models are out of the chains. Was: OpenRouter removed two models in our chains, `qwen/qwen3-8b` (analysis, select,
   classify) and `deepseek/deepseek-v4` (draft). Calls to them fail and the chain moves on to the next model, so Groq
   answers. No OpenRouter replacement is free any more. Farheen will choose replacements later (candidates priced on
   2026-11-14: qwen/qwen3-14b, deepseek/deepseek-v4-flash). Record the choice in DECISIONS.md and config.yaml (T-026).

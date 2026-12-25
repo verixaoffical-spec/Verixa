@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 T-090 DONE: final model per task from the evals (D-029, docs/MODELS.md). Analysis, select and classify use GPT OSS 20B then 120B; drafting and the report 120B then 20B; Gemini Flash last; the OpenRouter models are gone (two were removed by OpenRouter, none was scored). scripts/verify/T-090.py PASS (Farheen, via Claude)
 - 2026-12-25 T-055 DONE: scripts/verify/T-055.py PASS (2026-12-25), reviewed on PR #16 by Farheen (via Claude)
 - 2026-12-25 T-058 DONE: scripts/verify/T-058.py PASS (2026-12-24), reviewed on PRs #10 and #16 by Farheen (via Claude)
 - 2026-12-25 T-059 DONE: scripts/verify/T-059.py PASS (2026-12-24), reviewed on PR #16 by Farheen (via Claude)
