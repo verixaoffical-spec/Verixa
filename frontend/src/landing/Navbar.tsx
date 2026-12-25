@@ -7,6 +7,7 @@ const LINKS = [
   { label: 'Video', href: '/#video' },
   { label: 'How it works', href: '/#steps' },
   { label: 'Reviews', href: '/#reviews' },
+  { label: 'FAQ', href: '/#faq' },
 ];
 
 type AuthPage = 'login' | 'signup';
