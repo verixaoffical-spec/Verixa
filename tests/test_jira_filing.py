@@ -143,11 +143,32 @@ class JiraFilingTests(unittest.TestCase):
         self.assertEqual(len(self.jira.got), 2)
 
     def test_two_server_errors_give_up_with_the_status(self):
-        self.jira.fail_next = [500, 502]
+        self.jira.fail_next = [500, 503]
         with self.assertRaises(jf.JiraError) as caught:
             jf.file_approved(approved(), ISSUE, self.token_filer())
-        self.assertEqual(caught.exception.status, 502)
+        self.assertEqual(caught.exception.status, 503)
         self.assertEqual(len(self.jira.got), 2)
+
+    def test_negative_a_gateway_that_gave_up_is_not_retried(self):
+        for status in (502, 504):
+            self.jira.got.clear()
+            self.jira.fail_next = [status]
+            with self.assertRaises(jf.JiraError) as caught:
+                jf.file_approved(approved(), ISSUE, self.token_filer())
+            self.assertIn("check Jira before filing again", str(caught.exception))
+            self.assertEqual(len(self.jira.got), 1)
+
+    def test_a_long_description_is_cut_and_says_so(self):
+        jf.file_approved(approved(), ISSUE.model_copy(update={"description": "x" * 50_000}), self.token_filer())
+        text = str(self.jira.got[0]["body"]["fields"]["description"])
+        self.assertLess(len(text), 32_000)
+        self.assertIn("Cut here", text)
+
+    def test_the_token_is_never_sent_without_https_and_a_missing_site_gives_no_link(self):
+        with mock.patch.multiple(jf.settings, jira_base_url="http://team.atlassian.net", jira_email="a@b.c", jira_api_token="t"):
+            with self.assertRaisesRegex(jf.JiraError, "https://"):
+                jf.fallback()
+        self.assertEqual(jf.AtlassianFiler("oauth-token", "c1", "", api=self.base).file(ISSUE).url, "")
 
     def test_bad_credentials_and_bad_fields_are_not_retried_and_say_why(self):
         with self.assertRaises(jf.JiraError) as caught:
@@ -173,7 +194,10 @@ class JiraFilingTests(unittest.TestCase):
         with mock.patch.object(jf, "TIMEOUT", 0.3), self.assertRaises(jf.JiraError) as caught:
             jf.file_approved(approved(), ISSUE, self.token_filer())
         self.assertIn("check Jira before filing again", str(caught.exception))
-        time.sleep(1.0)  # let the slow request finish on the server
+        until = time.monotonic() + 15  # the slow request finishes on the server
+        while not self.jira.got and time.monotonic() < until:
+            time.sleep(0.05)
+        time.sleep(0.3)  # a second request would have come by now
         self.assertEqual(len(self.jira.got), 1)  # one request: the issue it filed is not filed again
 
     def test_issue_fields_are_checked_before_anything_is_sent(self):
