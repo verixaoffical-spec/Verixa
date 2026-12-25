@@ -4,8 +4,8 @@ Verixa's own code is in [SETUP.md](SETUP.md).
 
 ## Before you decide
 Read these limits first. They are true of this version:
-- **Only people you trust may upload tests.** A Playwright spec is a program. It runs as the same system user as Verixa and
-  could read that user's files. Run Verixa under its own user, on a machine that holds nothing else of value.
+- **Without the sandbox, only people you trust may upload tests.** A Playwright spec is a program. It runs as the same
+  system user as Verixa and could read that user's files. Before others may sign up, turn on the sandbox (see Production).
 - **One server process.** Do not start several workers: runs in progress are kept in memory.
 - It analyses 4 pull requests and runs the tests of 2 at the same time; the others wait their turn and start by themselves.
   On a larger machine raise `ANALYSES_AT_ONCE` and `TEST_RUNS_AT_ONCE` (about 1 GB of memory for each test run).
@@ -76,6 +76,14 @@ Which model does what is set in `backend/llm/config.yaml`.
 - Put a web server with HTTPS (nginx, Caddy or your host's) in front of port 8000 and set `PUBLIC_URL` to the public address.
   Pass on WebSocket connections: the live view uses them.
 - Run the uvicorn command above as a service that restarts by itself, under its own user.
+- **Turn on the sandbox** if people you do not know may upload tests. It needs Linux with Docker:
+  1. Let Verixa's user run Docker. That right is as strong as root, so use rootless Docker if you can.
+  2. In `tests/e2e`, run `docker pull mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble`,
+     again after every upgrade of Playwright.
+  3. Set `TEST_SANDBOX=docker` and restart. Each run then gets its own container without network, files or secrets of the
+     server. It opens the staging site only. List other public hosts your pages need in `SANDBOX_ALLOWED_HOSTS`.
+
+  If the container cannot start, the tests do not run and the run says why.
 - Watch `/health`: it answers 503 when the database does not.
 - `DB_CONNECTIONS` (30) must be lower than what your database allows. A few more are used for the agents' own sessions.
 - Try your machine before you invite people: `python scripts/perf/load_test.py --users 25,100,300`. It starts its own server
