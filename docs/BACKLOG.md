@@ -153,6 +153,8 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | DONE |
 | T-052 | Risk rules: password hashing and cross-site settings score High, container files Medium, plural keywords match (gaps found in the T-037 label review) | Farheen | Arisha | T-037 | DONE |
 | T-054 | Customer acceptance: a fresh install by the written steps works, and Run Now is measured against known answers on a real app (no bugs, each bug alone, staging down, not deployed yet), as a company that bought Verixa would check it; defects found are fixed | Arisha | Farheen | T-046, T-074 | DONE |
+| T-059 | The migrations and every unit test run on PostgreSQL with pgvector in CI (production's database; until now only SQLite) | Arisha | Farheen | T-012 | IN REVIEW |
+| T-055 | A short GitHub problem (dropped connection, 5xx, short rate limit) is retried instead of failing the analysis, each GitHub read has a time limit, and an analysis cut off by a server restart is marked failed with Re-Analyze offered instead of staying "running" for ever | Arisha | Farheen | T-030, T-054 | IN REVIEW |
 | T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
 | T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | IN REVIEW |
 
@@ -204,6 +206,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-078 | Test Runs tables: outcome bar and duration per run, pass rate and outcome filter on the results, expected against received for a failed test, one table look for runs, results, drafts and tickets on desktop, phone and light theme; Pull Requests unchanged (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-074 | DONE |
 | T-079 | Focus stays where the person is typing: the sign-up and login page's delayed focus moved the cursor from Full name to Work email while typing, and the new-user guide took it from the Profile name (found by the browser tests, 2026-12-13) | Arisha | Farheen | T-077 | DONE |
 | T-057 | Speed: backend caching, query and index fixes, frontend bundle and rendering; measured before and after (Farheen's prompt, 2026-12-23) | Farheen | Arisha | | DONE |
+| T-058 | Executor sandbox: uploaded Playwright specs and Postman collections run in a container that reaches only staging (D-018, PRODUCTION_PLAN P2) | Arisha | Farheen | T-054 | IN REVIEW |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
 
 ## Dropped (D-026, 2026-12-13)

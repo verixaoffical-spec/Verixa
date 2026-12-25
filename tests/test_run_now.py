@@ -116,6 +116,16 @@ class RunNowTests(RunNowCase):
             a = db.scalar(select(Approval))
             self.assertEqual(test_service.summary(db, a)["state"], "interrupted")  # nothing in RUNNING for it
 
+    def test_a_run_that_ends_while_the_list_is_read_is_not_called_interrupted(self):
+        with SessionLocal() as db:
+            db.add(Approval(project_id=self.project_id, repo="ada/shop", pr_number=4, gate="run", approved_by=self.uid,
+                            state="running"))
+            db.commit()
+            a = db.scalar(select(Approval))
+            self.assertEqual(a.state, "running")
+            test_service._finish(a.id, "results_ready", None)  # another session, as the background job does
+            self.assertEqual(test_service.summary(db, a)["state"], "results_ready")
+
     def test_unknown_run_state_is_refused(self):
         with self.assertRaises(ValueError):
             asyncio.run(runner.set_run_state("gate1-x", "done"))

@@ -33,7 +33,7 @@ Every "new task needed" row below must be added to BACKLOG.md before anyone star
 | P1 | New database via `DATABASE_URL`, same 8 tables, schema-compare script | T-011, T-012 | TODO, waiting on "Spring" |
 | P1 | Run mid's existing tests in the new location | T-010 | DONE: 455 pass |
 | P2 | Analysis moved out of the API process into a worker using the DB as queue | new task needed | TODO |
-| P2 | Executor sandbox design (no secrets, staging-only egress, gVisor in prod) | new task needed | TODO |
+| P2 | Executor sandbox design (no secrets, staging-only egress, gVisor in prod) | T-058 (Docker without network, D-028; gVisor later) | IN REVIEW |
 | P2 | Fetch diff by commit (`compare/base...head`) instead of two live calls | new task needed | TODO |
 | P2 | Reconciler: re-queue open PRs whose head has no finished row | new task needed | TODO |
 | P2 | Base-branch push marks open PRs stale | new task needed | TODO |
@@ -67,8 +67,8 @@ Every "new task needed" row below must be added to BACKLOG.md before anyone star
 | TC-15 | Disguised-bug set: same bugs with neutral names / split files still scored High | eval | TODO |
 | TC-16 | Safe set: docs/refactor/test PRs, false-positive rate recorded | eval | TODO |
 | TC-17 | Held-out set never used for tuning; accuracy drop fails CI | eval in CI | TODO |
-| TC-18 | Malicious uploaded spec (child_process via concat, dynamic import, env read) cannot reach secrets | sandbox | TODO |
-| TC-19 | Postman request to 169.254.169.254 / DB host is blocked by executor network | sandbox | TODO |
+| TC-18 | Malicious uploaded spec (child_process via concat, dynamic import, env read) cannot reach secrets | tests/test_sandbox.py (T-058) | CI |
+| TC-19 | Postman request to 169.254.169.254 / DB host is blocked by executor network | tests/test_sandbox.py (T-058) | CI |
 | TC-20 | Test run is tied to the head_sha it ran on | pytest | TODO |
 | TC-21 | Check run report has all sections and annotations at the right lines | pytest | TODO |
 | TC-22 | Secrets in logs never appear in report or ticket | pytest | TODO |

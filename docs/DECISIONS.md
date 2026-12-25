@@ -189,3 +189,10 @@
 - Alternatives: Redis and a job queue (another service to run, and still one server because runs live in memory, D-022); a larger pool only (moves the limit, PostgreSQL allows 100).
 - Consequences: still one server process. Waiting work is lost in a restart, as before: a pull request is analysed again on its next push or with Re-Analyze.
 - Owner: Arisha, Farheen to review
+
+### D-028 Uploaded tests run in a Docker container without network (2026-12-24)
+- Context: D-018 left specs running as the server's user until a sandbox existed. That is the largest obstacle to letting strangers sign up.
+- Decision: TEST_SANDBOX=docker (T-058). Each run is a container of Playwright's own image with no network, a read-only system, no extra rights and limits on memory and processes. Only the run's folders and the test programs are mounted. The browser reaches staging through a mounted socket and a filter on the server that connects to the staging address and SANDBOX_ALLOWED_HOSTS only, and checks where a name really points. Links and pipes a test leaves behind are removed before the server reads the folders. If the sandbox cannot start, nothing runs.
+- Alternatives: a Docker network with a firewall (the container could still reach services on the host); gVisor (stronger, can be added as Docker's runtime later); a separate system user (does not limit the network).
+- Consequences: Linux with Docker only, so it stays off by default and Windows runs as before. Pages that load from other hosts need those hosts listed, or those requests fail. Still open: a test can fill the disk with evidence, containers share the server's kernel, and the Trace Viewer is still on Verixa's own address (D-023).
+- Owner: Arisha, Farheen to review

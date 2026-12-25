@@ -22,7 +22,7 @@ import re
 import threading
 import weakref
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -223,6 +223,20 @@ def mark_failed(row_id: int, message: str) -> None:
             row.errors = dump([mask(message)[:500]])
             db.commit()
             trace("service.failed", f"{row.repo}#{row.pr_number}", row_id=row_id, head_sha_of_row=row.head_sha, error=message[:300])
+
+
+def close_interrupted() -> int:
+    """T-055: called once when the server starts. Analyses live in this process only, so a row still waiting or running
+    was cut off by the last stop, and GitHub does not send its event again. Without this it says "running" for ever.
+    shortcut: one server process (docs/DEPLOYMENT.md); with a second one, a row needs an owner before this may close it."""
+    with SessionLocal() as db:
+        closed = db.execute(update(RiskAssessment).where(RiskAssessment.state.in_(("queued", "running"))).values(
+            state="failed", errors=dump(["Verixa restarted while this analysis was running. Press Re-Analyze to run it again."])
+        ).returning(RiskAssessment.id)).all()
+        db.commit()
+    if closed:
+        log.warning("%s analyses were cut off by the last stop and are marked failed", len(closed))
+    return len(closed)
 
 
 async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:

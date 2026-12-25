@@ -1,0 +1,12 @@
+$ D:\d\verixa\.venv\Scripts\python.exe D:\d\verixa\scripts\verify\T-059.py
+ok   CI has pgvector/pgvector:
+ok   CI has tests.test_migrations_postgres
+ok   CI has TEST_DATABASE_URL=
+     NOT run here: the migrations themselves (no MIGRATIONS_DATABASE_URL). See CI's postgres job
+ok   negative: a database on another machine is refused
+ok   ruff is clean on the new files
+
+PASS: 0 failed
+
+
+exit code: 0

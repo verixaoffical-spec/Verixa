@@ -35,3 +35,6 @@ frontend/dist/
 KIRO.local.md
 .mypy_cache/
 .ruff_cache/
+
+# Design skills, installed per machine (see CLAUDE.md)
+.claude/skills/

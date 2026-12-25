@@ -244,7 +244,7 @@ def atlassian_callback(request: Request, code: str | None = None, state: str | N
         return _fail(request, str(exc.detail))
     store_atlassian_tokens(user, tokens)
     user.jira_cloud_id = site["id"]
-    user.jira_site = site["name"]
+    user.jira_site = up.urlsplit(site.get("url") or "").netloc or site["name"]  # the address: ticket links are built on it
     db.commit()
     return RedirectResponse("/auth/start")
 
