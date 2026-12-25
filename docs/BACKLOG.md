@@ -156,7 +156,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-059 | The migrations and every unit test run on PostgreSQL with pgvector in CI (production's database; until now only SQLite) | Arisha | Farheen | T-012 | DONE |
 | T-055 | A short GitHub problem (dropped connection, 5xx, short rate limit) is retried instead of failing the analysis, each GitHub read has a time limit, and an analysis cut off by a server restart is marked failed with Re-Analyze offered instead of staying "running" for ever | Arisha | Farheen | T-030, T-054 | DONE |
 | T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
-| T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | IN REVIEW |
+| T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | DONE |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
 | ID | Task | Lead | Support | Dep | Status |
