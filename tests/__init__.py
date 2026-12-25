@@ -1,12 +1,27 @@
 # The tests use their own database, never the one in .env. Set TEST_DATABASE_URL to run them on PostgreSQL.
+import atexit
 import os
+import shutil
+import sys
 import tempfile
 
+# Every test process has a folder of its own, so two runs at once on one computer never share a database or a trace file.
+_FOLDER = tempfile.mkdtemp(prefix="verixa-tests-")
+
+
+def _clean_up():
+    if "backend.db" in sys.modules:
+        sys.modules["backend.db"].engine.dispose()  # Windows does not remove an open file
+    shutil.rmtree(_FOLDER, ignore_errors=True)
+
+
+atexit.register(_clean_up)
+
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or (
-    "sqlite:///" + os.path.join(tempfile.gettempdir(), "verixa-tests.db").replace("\\", "/"))
+    "sqlite:///" + os.path.join(_FOLDER, "tests.db").replace("\\", "/"))
 os.environ["PUBLIC_URL"] = "http://testserver"
 # The agents' trace stays out of the real log and out of the test output.
-os.environ["AGENT_TRACE_FILE"] = os.path.join(tempfile.gettempdir(), "verixa-tests-trace.jsonl")
+os.environ["AGENT_TRACE_FILE"] = os.path.join(_FOLDER, "trace.jsonl")
 os.environ["AGENT_TRACE_CONSOLE"] = "0"
 # The agent's CI read calls GitHub, so it is off unless a test turns it on and fakes GitHub.
 os.environ["AGENT_CI_CHECK"] = "0"
