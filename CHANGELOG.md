@@ -2,6 +2,9 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-25 T-055 DONE: scripts/verify/T-055.py PASS (2026-12-25), reviewed on PR #16 by Farheen (via Claude)
+- 2026-12-25 T-058 DONE: scripts/verify/T-058.py PASS (2026-12-24), reviewed on PRs #10 and #16 by Farheen (via Claude)
+- 2026-12-25 T-059 DONE: scripts/verify/T-059.py PASS (2026-12-24), reviewed on PR #16 by Farheen (via Claude)
 - 2026-12-25 T-055 An analysis cut off by a server restart no longer says "running" for ever: at the next start it is marked failed and can be run again. GitHub reads are tried up to 3 times on a dropped connection, a 5xx or a short rate limit, with a 120 s limit for a whole read (Arisha, via Claude)
 - 2026-12-25 T-090 Model evals run for both Groq models (scripts/model_eval). Fixed: several keys on one line of .env were sent as one key and refused, now the first is used; unit tests never see the .env mail or Jira account (Arisha, via Claude)
 - 2026-12-25 Landing page: the navbar links How it works and Reviews stopped 220 to 680 px past their section (sections not drawn yet were counted as 900 px high); they now land on it. FAQ is in the navbar. Browser test tests/e2e/landing.spec.ts (Arisha, via Claude)
