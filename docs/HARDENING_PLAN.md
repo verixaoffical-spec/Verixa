@@ -4,7 +4,7 @@ Read this first at the start of every session. 32 items in 7 phases, one phase a
 Rules in short: work on `production-hardening`, one commit per item, never push to main or deploy without a yes, DONE only with proof,
 no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
 
-**Now:** Phase 0A (audit) finished 2026-12-25. Waiting for answers to the questions below. No app code changed.
+**Now:** Phase 0 finished 2026-12-25, except the 21st.dev sign-in, which only the user can do. Next: Phase 1 (item 1), on the user's "next".
 
 **Scope (user, 2026-12-25):** this is for the Verixa startup product, not the FYP. So the base is this repository, not `verixa-uni`
 (the university repository with `verixa-fyp2`), and nothing is copied from there unless the user asks.
@@ -107,14 +107,25 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 32 | Auto rollback | MISSING | Needs hosting |
 
 ## Found during the audit
-1. **Shared Neon database: migration stamp is behind.** It says 0007, the code is at 0010, and the tables already match the code. `alembic upgrade head` would fail with "table already exists". Fix: `alembic stamp 0010`. Waiting for a yes.
+1. **Shared Neon database: migration stamp is behind.** It says 0007, the code is at 0010, and the tables already match the code. `alembic upgrade head` would fail with "table already exists". **Fixed 2026-12-25:** stamped, `alembic current` says `0010 (head)`. No table or row changed. An empty table no code uses, `ticket_drafts`, is still there.
 2. **npm vulnerabilities.** Vite: 1 critical, fixed by 6.4.6. Newman's dependencies: 20 (1 critical, 12 high); npm offers only an old Newman as a fix. Newman runs customers' collections, so this matters. Python: none known.
-3. **Landing page reviews** name three people nobody has confirmed. Rule 6 forbids them.
-4. **Astryx needs React 19+**; Verixa is on 18.3.1.
+3. **Landing page reviews** name three people nobody has confirmed. Rule 6 forbids them. **Removed 2026-12-25** on this branch, with their navbar link and styles.
+4. **Astryx needs React 19+**; Verixa is on 18.3.1. **Decided:** stay on 18, no Astryx; Verixa's own components take its place.
+
+## Phase 0B: tools
+| Tool | Status |
+|---|---|
+| Hairline | Installed in `.claude/skills` (hairline-create, hairline-adopt) |
+| Hallmark | Installed in `.claude/skills`. The installer's scanner says medium risk; its scripts were read: it calls an image service only with `TOGETHER_API_KEY`, and its edit hook is not installed |
+| Unslop | Plugin installed and enabled, user scope |
+| Astryx | Skipped, needs React 19 |
+| 21st.dev | NEEDS SETUP: the user runs `npx -y @21st-dev/cli@latest setup` and signs in |
+
+Phase 0C: the rules are in `CLAUDE.md`.
 
 ## Questions
 1. Base branch: answered, this repository's `main` (startup product, not the FYP).
-2. React: upgrade 18.3 to 19 for Astryx, or keep 18 and skip Astryx?
-3. Hosting: which provider? Items 26 to 28 and 32 depend on it.
-4. Remove the three reviews?
-5. Run `alembic stamp 0010` on the shared Neon database?
+2. React: answered, stay on 18.
+3. **Open.** Hosting: which provider? Items 26 to 28 and 32 depend on it.
+4. Reviews: answered, removed.
+5. Neon stamp: answered, done.
