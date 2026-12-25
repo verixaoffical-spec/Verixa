@@ -1,6 +1,8 @@
 import os
 from google.adk.models.lite_llm import LiteLlm, LiteLLMClient
 
+from .llm import use_first_key
+
 
 class NoReasoningClient(LiteLLMClient):
     """Safety net. Groq rejects 'reasoning_content' on assistant messages sent back in the history
@@ -18,6 +20,7 @@ class NoReasoningClient(LiteLLMClient):
 def adk_model(name: str):
     """Turns a chain entry (litellm style name) into an ADK model.
     'gemini/x' -> native ADK Gemini, anything else (groq/..., openrouter/...) -> LiteLLM."""
+    use_first_key()
     if name.startswith("gemini/"):
         if not os.getenv("GOOGLE_API_KEY") and os.getenv("GEMINI_API_KEY"):
             os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]

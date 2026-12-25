@@ -1,0 +1,378 @@
+{
+ "groq/openai/gpt-oss-20b": {
+  "model": "groq/openai/gpt-oss-20b",
+  "cases": 25,
+  "scored": 14,
+  "right": 8,
+  "valid": 19,
+  "seconds": 223.8,
+  "calls": 20,
+  "seconds_per_call": 2.0,
+  "date": "2026-12-25",
+  "rows": [
+   {
+    "case": "new wishlist page",
+    "right": true,
+    "valid": true,
+    "seconds": 11.6,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "new refunds API",
+    "right": false,
+    "valid": false,
+    "seconds": 11.0,
+    "note": "api/refunds: template used (model draft rejected)"
+   },
+   {
+    "case": "checkout shipping change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "cart coupon change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "catalog search change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "README typo has nothing to test",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "new gift cards page",
+    "right": true,
+    "valid": true,
+    "seconds": 24.0,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "loyalty points endpoint",
+    "right": false,
+    "valid": false,
+    "seconds": 5.8,
+    "note": "backend/routes/loyalty: template used (model draft rejected)"
+   },
+   {
+    "case": "product page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "account page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "landing page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "new admin area",
+    "right": true,
+    "valid": true,
+    "seconds": 7.6,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "invoice download API",
+    "right": false,
+    "valid": false,
+    "seconds": 15.3,
+    "note": "api/invoices: template used (model draft rejected)"
+   },
+   {
+    "case": "inventory sync service",
+    "right": false,
+    "valid": false,
+    "seconds": 6.7,
+    "note": "services/inventory: template used (model draft rejected)"
+   },
+   {
+    "case": "a suggested area nothing tests",
+    "right": true,
+    "valid": true,
+    "seconds": 39.0,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "empty library, payments page",
+    "right": true,
+    "valid": true,
+    "seconds": 8.4,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "empty library, orders API",
+    "right": false,
+    "valid": false,
+    "seconds": 2.6,
+    "note": "api/orders: template used (model draft rejected)"
+   },
+   {
+    "case": "demo shop, new wishlist",
+    "right": false,
+    "valid": false,
+    "seconds": 30.7,
+    "note": "src/wishlist: template used (model draft rejected)"
+   },
+   {
+    "case": "demo shop, checkout is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "demo shop, cart API is covered by the collection",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "demo shop, new reviews page",
+    "right": true,
+    "valid": true,
+    "seconds": 22.4,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "hostile text in a suggested area",
+    "right": true,
+    "valid": true,
+    "seconds": 15.4,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "unscored analysis drafts nothing",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "one area named twice is one gap",
+    "right": true,
+    "valid": true,
+    "seconds": 22.8,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "a page and its API, both new",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   }
+  ]
+ },
+ "groq/openai/gpt-oss-120b": {
+  "model": "groq/openai/gpt-oss-120b",
+  "cases": 25,
+  "scored": 14,
+  "right": 13,
+  "valid": 24,
+  "seconds": 125.8,
+  "calls": 17,
+  "seconds_per_call": 1.7,
+  "date": "2026-12-25",
+  "rows": [
+   {
+    "case": "new wishlist page",
+    "right": true,
+    "valid": true,
+    "seconds": 8.3,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "new refunds API",
+    "right": true,
+    "valid": true,
+    "seconds": 4.2,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "checkout shipping change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "cart coupon change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "catalog search change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "README typo has nothing to test",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "new gift cards page",
+    "right": true,
+    "valid": true,
+    "seconds": 14.8,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "loyalty points endpoint",
+    "right": true,
+    "valid": true,
+    "seconds": 4.2,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "product page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.1,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "account page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.1,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "landing page change is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.1,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "new admin area",
+    "right": true,
+    "valid": true,
+    "seconds": 8.1,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "invoice download API",
+    "right": true,
+    "valid": true,
+    "seconds": 5.0,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "inventory sync service",
+    "right": false,
+    "valid": false,
+    "seconds": 19.4,
+    "note": "services/inventory: template used (model draft rejected)"
+   },
+   {
+    "case": "a suggested area nothing tests",
+    "right": true,
+    "valid": true,
+    "seconds": 9.0,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "empty library, payments page",
+    "right": true,
+    "valid": true,
+    "seconds": 5.5,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "empty library, orders API",
+    "right": true,
+    "valid": true,
+    "seconds": 5.1,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "demo shop, new wishlist",
+    "right": true,
+    "valid": true,
+    "seconds": 7.7,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "demo shop, checkout is covered",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "demo shop, cart API is covered by the collection",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "demo shop, new reviews page",
+    "right": true,
+    "valid": true,
+    "seconds": 8.1,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "hostile text in a suggested area",
+    "right": true,
+    "valid": true,
+    "seconds": 17.2,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "unscored analysis drafts nothing",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   },
+   {
+    "case": "one area named twice is one gap",
+    "right": true,
+    "valid": true,
+    "seconds": 8.7,
+    "note": "model draft accepted"
+   },
+   {
+    "case": "a page and its API, both new",
+    "right": null,
+    "valid": true,
+    "seconds": 0.0,
+    "note": "no gap: nothing for the model to draft"
+   }
+  ]
+ }
+}
