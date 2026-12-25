@@ -1,0 +1,100 @@
+"""Who may do what. A workspace is one company on Verixa: its owner's account, and the people the owner let in.
+
+    owner   everything, including who is an admin
+    admin   connects GitHub and Jira, invites and removes people, reads the audit log
+    member  analyses pull requests, edits the Test Library, presses Run Now, decides drafts and tickets
+    viewer  looks
+
+Denied unless allowed: every /api route names the permission it needs with allow(...), and check_routes() stops the server
+from starting when one does not. Data is always read through project_of(), the project of the person's own workspace, so
+an ID from another company is a 404.
+
+An account that was never invited anywhere has no row in memberships: it is the owner of its own workspace.
+"""
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.routing import APIRoute
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .auth import _client_ip, signed_in_user
+from .db import AuditEntry, Membership, Project, User, get_db
+
+ROLES = ("viewer", "member", "admin", "owner")
+NEEDS = {"self": "viewer", "read": "viewer", "test": "member", "connect": "admin", "team": "admin", "own": "owner"}
+# Open on purpose: /api/session says who is signed in, if anybody. Everything outside /api/ is a page, the sign in itself,
+# the health check, or GitHub's webhook, which proves itself with a signature.
+OPEN = {"/api/session"}
+
+
+def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    """401 always means the session is gone, so the dashboard knows to send the person to log in."""
+    user = signed_in_user(request, db)
+    if not user:
+        raise HTTPException(401, "Sign in first")
+    return user
+
+
+def membership(db: Session, user: User) -> tuple[int, str]:
+    """(workspace id, role). The workspace id is its owner's user id. Read once per request."""
+    known: dict[int, tuple[int, str]] = db.info.setdefault("membership", {})
+    if user.id not in known:
+        row = db.get(Membership, user.id)
+        known[user.id] = (row.workspace_id, row.role) if row else (user.id, "owner")
+    return known[user.id]
+
+
+def workspace_id(db: Session, user: User) -> int:
+    return membership(db, user)[0]
+
+
+def role_of(db: Session, user: User) -> str:
+    return membership(db, user)[1]
+
+
+def allow(permission: str) -> Any:
+    """The route's permission, as a dependency that gives the signed in user or answers 403."""
+    needed = ROLES.index(NEEDS[permission])
+
+    def check(user: User = Depends(current_user), db: Session = Depends(get_db)) -> User:
+        role = role_of(db, user)
+        if role not in ROLES or ROLES.index(role) < needed:
+            raise HTTPException(403, f"Your role here is {role}. Ask the workspace's owner or an admin to do this")
+        return user
+    check.permission = permission  # type: ignore[attr-defined]
+    return Depends(check)
+
+
+def check_routes(app: FastAPI) -> None:
+    """Deny by default: a new /api route without a permission stops the server instead of being open to everyone."""
+    for route in app.routes:
+        if isinstance(route, APIRoute) and route.path.startswith("/api/") and route.path not in OPEN:
+            if not any(hasattr(d.call, "permission") for d in route.dependant.dependencies):
+                raise RuntimeError(f"{sorted(route.methods)} {route.path} does not say who may use it. Add allow(...)")
+
+
+def project_of(db: Session, user: User, lock: bool = False) -> Project | None:
+    q = select(Project).where(Project.user_id == workspace_id(db, user))
+    return db.scalar(q.with_for_update() if lock else q)
+
+
+def connector(db: Session, project: Project) -> User | None:
+    """Whose GitHub and Jira links the project works with: the person who connected it, or the workspace's owner."""
+    return (db.get(User, project.connected_by) if project.connected_by else None) or db.get(User, project.user_id)
+
+
+def github_user(db: Session, project: Project, what: str = "read the pull request") -> User:
+    user = connector(db, project)
+    if not user or not user.github_token:
+        raise HTTPException(409, f"Link GitHub first, so Verixa can {what}")
+    return user
+
+
+def audit(db: Session, request: Request | None, action: str, user: User | None = None, target: str = "",
+          workspace: int | None = None) -> None:
+    """Adds one line to the audit log. The caller commits, so the line and the change it describes land together."""
+    db.add(AuditEntry(action=action, user_id=user.id if user else None, target=target[:300],
+                      workspace_id=workspace or (workspace_id(db, user) if user else None),
+                      ip=_client_ip(request)[:64] if request else None,
+                      request_id=getattr(request.state, "request_id", None) if request else None))

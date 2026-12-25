@@ -14,10 +14,10 @@ import time
 import urllib.parse as up
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from .db import Project, SessionLocal, User
+from .access import project_of
+from .db import SessionLocal, User
 from .settings import settings
 
 router = APIRouter()
@@ -26,6 +26,7 @@ RECENT_SECONDS = 10 * 60  # a page opened during a run still sees how it started
 RECENT_MAX = 300
 QUEUE_MAX = 500           # a stalled browser drops messages instead of holding memory
 ATTEMPTS = 3
+RECHECK_SECONDS = 60
 
 
 def _pr(pr_id) -> tuple[str, int] | None:
@@ -183,7 +184,7 @@ def _watched_repo(session: dict) -> str | None:
         user = db.get(User, uid)
         if not user or session.get("ver", 0) != user.session_version:
             return None
-        project = db.scalar(select(Project).where(Project.user_id == user.id))
+        project = project_of(db, user)
         return project.repo if project else ""
 
 
@@ -219,8 +220,14 @@ async def live(ws: WebSocket):
 
     sender = asyncio.create_task(pump())
     try:
+        checked = time.monotonic()
         while True:
             await ws.receive_text()  # the page pings to keep tunnels open; a close ends this loop
+            if time.monotonic() - checked > RECHECK_SECONDS:  # signed out, or no longer in this workspace
+                checked = time.monotonic()
+                if await run_in_threadpool(_watched_repo, dict(ws.session)) != repo:
+                    await ws.close(code=1012)  # the page connects again, and is then told what it may see
+                    break
     except WebSocketDisconnect:
         pass
     except RuntimeError:  # the socket closed while the server was sending

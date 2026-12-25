@@ -45,6 +45,11 @@ def signed_in_user(request: Request, db: Session) -> User | None:
     return user
 
 
+def record(db: Session, request: Request, action: str, user: User, target: str = "") -> None:
+    from .access import audit  # access.py builds on this module
+    audit(db, request, action, user, target)
+
+
 def account_json(user: User) -> dict:
     return {"name": user.name or user.github_name or user.github_login or "Verixa user",
             "email": user.email, "github_login": user.github_login, "two_factor": bool(user.totp_secret)}
@@ -130,13 +135,17 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     if not verify_password(body.password, user.password_hash if user else None) or user is None:  # hash first: same timing
         for t, k in keys:
             t.fail(k)
+        if user:
+            record(db, request, "login.failed", user)
+            db.commit()
         if wait := login_by_email.retry_after(email):
             return _too_many(wait)
         raise _field_error("password", "Email or password is incorrect", 401)
     login_by_email.clear(email)
     if needs_rehash(user.password_hash or ""):
         user.password_hash = hash_password(body.password)
-        db.commit()
+    record(db, request, "login.password", user)
+    db.commit()
     if not _sign_in_or_ask_code(request, user):
         return {"two_factor": True}
     return {"account": account_json(user)}
@@ -148,6 +157,7 @@ def logout(request: Request, db: Session = Depends(get_db)):
     _check_origin(request)
     if user := signed_in_user(request, db):
         user.session_version += 1
+        record(db, request, "logout", user)
         db.commit()
     request.session.clear()
     return Response(status_code=204)
@@ -223,6 +233,8 @@ def github_callback(request: Request, code: str | None = None, state: str | None
     user.github_name = (me.get("name") or "")[:200] or None  # GitHub allows longer names than the column holds
     store_github_tokens(user, tokens)
     db.add(user)
+    db.flush()
+    record(db, request, "github.linked" if current else "login.github", user, f"GitHub account {me['login']}")
     db.commit()
     if not current:
         if not _sign_in_or_ask_code(request, user):
@@ -246,6 +258,7 @@ def atlassian_callback(request: Request, code: str | None = None, state: str | N
     except HTTPException as exc:
         return _fail(request, str(exc.detail))
     store_atlassian_tokens(user, tokens)
+    record(db, request, "atlassian.linked", user, site["name"])
     user.jira_cloud_id = site["id"]
     user.jira_site = up.urlsplit(site.get("url") or "").netloc or site["name"]  # the address: ticket links are built on it
     db.commit()

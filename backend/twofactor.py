@@ -13,7 +13,7 @@ from sqlalchemy import CursorResult, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .accounts import Throttle, hash_password, verify_password
-from .api import current_user
+from .access import allow, audit
 from .auth import _check_origin, _client_ip, _field_error, _locked, _sign_in, account_json
 from .db import RecoveryCode, User, get_db, now
 from .security import seal_totp, unseal_totp
@@ -127,7 +127,9 @@ def _new_recovery_codes(db: Session, user: User) -> list[str]:
     return codes
 
 
-def _sign_out_other_sessions(request: Request, db: Session, user: User) -> None:
+def _sign_out_other_sessions(request: Request, db: Session, user: User, action: str = "") -> None:
+    if action:
+        audit(db, request, action, user)
     user.session_version += 1
     db.commit()
     _sign_in(request, user)  # this session carries the new version and stays signed in
@@ -152,13 +154,13 @@ def verify(body: CodeIn, request: Request, db: Session = Depends(get_db)):
 # ---------- settings ----------
 
 @router.get("")
-def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def status(user: User = allow("self"), db: Session = Depends(get_db)):
     return {"enabled": bool(user.totp_secret), "has_password": bool(user.password_hash),
             "recovery_codes_left": _codes_left(db, user) if user.totp_secret else 0}
 
 
 @router.post("/setup")
-def setup(body: PasswordIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def setup(body: PasswordIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     if user.totp_secret:
         raise HTTPException(409, "Two-step verification is already on")
@@ -171,7 +173,7 @@ def setup(body: PasswordIn, request: Request, user: User = Depends(current_user)
 
 
 @router.post("/enable")
-def enable(body: CodeIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def enable(body: CodeIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     if user.totp_secret:
         raise HTTPException(409, "Two-step verification is already on")
@@ -182,12 +184,12 @@ def enable(body: CodeIn, request: Request, user: User = Depends(current_user), d
     user.totp_secret, user.totp_pending, user.totp_last_step = user.totp_pending, None, step
     codes = _new_recovery_codes(db, user)
     request.session.pop("totp_setup_until", None)
-    _sign_out_other_sessions(request, db, user)
+    _sign_out_other_sessions(request, db, user, "two_step.on")
     return JSONResponse({"account": account_json(user), "recovery_codes": codes}, headers=NO_STORE)
 
 
 @router.post("/disable")
-def disable(body: ConfirmIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def disable(body: ConfirmIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     if not user.totp_secret:
         raise HTTPException(409, "Two-step verification is already off")
@@ -195,12 +197,12 @@ def disable(body: ConfirmIn, request: Request, user: User = Depends(current_user
     _counted(request, user, lambda: _second_factor(db, user, body.code))
     user.totp_secret = user.totp_last_step = None
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
-    _sign_out_other_sessions(request, db, user)
+    _sign_out_other_sessions(request, db, user, "two_step.off")
     return {"account": account_json(user)}
 
 
 @router.post("/recovery-codes")
-def regenerate(body: ConfirmIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def regenerate(body: ConfirmIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     if not user.totp_secret:
         raise HTTPException(409, "Turn on two-step verification first")
