@@ -19,3 +19,7 @@ try:
     load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 except ImportError:  # python-dotenv missing: real environment variables still work
     pass
+
+from .logs import setup as _setup_logs  # noqa: E402  (after .env, which may set LOG_FORMAT)
+
+_setup_logs()  # hardening 29: uvicorn set up its loggers before importing the app, so this replaces them

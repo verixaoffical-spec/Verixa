@@ -44,8 +44,9 @@ def _setup() -> None:
     if _logger.handlers:
         return
     _logger.setLevel(logging.INFO)
-    _logger.propagate = False
-    if os.getenv("AGENT_TRACE_CONSOLE", "1") != "0":
+    json_logs = os.getenv("LOG_FORMAT", "").strip().lower() == "json"
+    _logger.propagate = json_logs  # hardening 29: the root's JSON handler is the console then
+    if os.getenv("AGENT_TRACE_CONSOLE", "1") != "0" and not json_logs:
         console = logging.StreamHandler()
         console.setFormatter(_ConsoleLine())
         _logger.addHandler(console)
