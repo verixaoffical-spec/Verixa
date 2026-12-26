@@ -86,8 +86,8 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 
 | # | Item | Status | What is there, what is missing |
 |---|---|---|---|
-| 1 | Integration tests | PARTLY | 785 unit and integration tests, run in CI on every PR, plus Playwright browser tests that CI does not run. PostgreSQL in CI waits in PR #13. No billing. Missing: a proof that breaking each flow fails CI |
-| 2 | Argon2id | MISSING | scrypt n=2^14, r=8, p=1. Needs Argon2id and an upgrade at login |
+| 1 | Integration tests | DONE | 877 unit and integration tests. CI also runs them on PostgreSQL, runs the critical flows from sign up to Jira filing, and proves with `scripts/verify/break_flows.py` that breaking a flow fails. No billing |
+| 2 | Argon2id | DONE | Argon2id with 19 MiB, 2 passes, 1 lane for passwords and recovery codes (`backend/accounts.py`); an old scrypt hash is upgraded at login. In `main` since #16 |
 | 3 | Hide API keys | PARTLY | Built bundle: no key. History of all branches here: no live key (two fake private keys in redaction tests). OAuth tokens are encrypted, with a key derived from SECRET_KEY. Not scanned: `verixa-uni`. **Keys were pasted in chat on 2026-12-25 and need rotating** |
 | 4 | RBAC | PARTLY | Owner, admin, member and viewer checked on every `/api` route; invitations and the Team section on Profile. Proof: `tests/test_roles.py`, `tests/e2e/connect_team.spec.ts`. Missing: the migration tried on PostgreSQL |
 | 5 | SQL injection | PARTLY | ORM everywhere; the only built SQL is fixed column names in startup migrations (`backend/db.py`). Missing: a minimum-permission database user (`.env` uses Neon's owner) |
