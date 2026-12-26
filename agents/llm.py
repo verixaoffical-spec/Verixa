@@ -50,6 +50,31 @@ def _has_key(model: str) -> bool:
     return True
 
 
+# Hardening 24: a model whose provider failed BREAK_AFTER times in a row is skipped for COOL_DOWN seconds, so a provider
+# that is down does not make every request wait for its timeout first. After the pause one try decides again.
+# shortcut: per process; with several servers each learns on its own (fine until item 25 shares state).
+BREAK_AFTER, COOL_DOWN = int(os.getenv("MODEL_BREAK_AFTER", "3")), 60.0
+_failures: dict[str, tuple[int, float]] = {}
+
+
+def tripped(model: str) -> bool:
+    count, last = _failures.get(model, (0, 0.0))
+    return count >= BREAK_AFTER and time.monotonic() - last < COOL_DOWN
+
+
+def ready(models: list[str]) -> list[str]:
+    """The models to try now. When every one is tripped, all of them: a guess beats refusing outright."""
+    return [m for m in models if not tripped(m)] or list(models)
+
+
+def failed(model: str) -> None:
+    _failures[model] = (_failures.get(model, (0, 0.0))[0] + 1, time.monotonic())
+
+
+def worked(model: str) -> None:
+    _failures.pop(model, None)
+
+
 def parse_json(text: str) -> dict:
     text = (text or "").strip()
     return json.loads(text[text.find("{"): text.rfind("}") + 1])
@@ -64,7 +89,13 @@ def strip_code(text: str) -> str:
 async def ask(task: str, system: str, user: str, as_json: bool = True, timeout: int = 45, temperature: float = 0):
     """Returns (answer, model_used). Models without a key are skipped instantly."""
     errors = []
-    for model in chain(task):
+    models = chain(task)
+    usable = ready(models)
+    for model in models:
+        if model not in usable:
+            errors.append(f"{model}: skipped, failed {BREAK_AFTER} times in a row")
+            trace("llm.model_skipped", task=task, model=model, reason="circuit open")
+            continue
         if not _has_key(model):
             errors.append(f"{model}: no API key")
             continue
@@ -73,11 +104,16 @@ async def ask(task: str, system: str, user: str, as_json: bool = True, timeout: 
             kwargs["extra_body"] = {"include_reasoning": False}
         started = time.perf_counter()
         try:
-            resp = await litellm.acompletion(
-                model=model, temperature=temperature, timeout=timeout,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                **kwargs,
-            )
+            try:
+                resp = await litellm.acompletion(
+                    model=model, temperature=temperature, timeout=timeout,
+                    messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    **kwargs,
+                )
+            except Exception:
+                failed(model)  # the provider failed; a bad answer below is the model's, not a sign it is down
+                raise
+            worked(model)
             text = resp.choices[0].message.content or ""
             answer = parse_json(text) if as_json else strip_code(text)
             usage = getattr(resp, "usage", None)

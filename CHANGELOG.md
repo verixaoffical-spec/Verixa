@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 Hardening 24 circuit breaker for models: a model whose provider failed 3 times in a row is skipped for 60 seconds, so a provider that is down no longer makes every analysis wait for its timeout; bad answers do not count, and when every model is tripped all are tried (Farheen, via Claude)
 - 2026-12-26 Hardening 29 structured logs: LOG_FORMAT=json writes every log line as one JSON object on stdout (time, level, logger, message; access lines also client, method, path, status; agent trace events with their fields; tracebacks under error). Plain text stays the default (Farheen, via Claude)
 - 2026-12-26 Hardening 23 idempotency: approving and filing a ticket hold its database row, so two servers cannot file the same ticket in Jira twice; Run Now waits for item 25 (Farheen, via Claude)
 - 2026-12-26 Hardening 7d dependency scan: new CI job `dependency-scan` (pip-audit on requirements.txt, npm audit at high for frontend; tests/e2e reported only, Newman has no fixed release). Vite 6.4.5 to 6.4.6 (critical dev-server advisory) and semver patched in the lock file (Farheen, via Claude)
