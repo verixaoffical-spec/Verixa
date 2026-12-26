@@ -96,7 +96,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 7a | SSRF, test isolation | PARTLY | The staging address is set by the server's owner and must look like staging. With `TEST_SANDBOX=docker` (T-058, in `main`) uploaded tests reach only staging and `SANDBOX_ALLOWED_HOSTS`, never the metadata address or the server's own ports; the server warns at start when it is public and the sandbox is off. Missing: switched on where Verixa is hosted |
 | 7b | Prompt injection | PARTLY | PR text is marked as data, secrets are removed, rules decide the label, models have no tools, a person approves each ticket. Eval injection case passes on both Groq models |
 | 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
-| 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. No dependency scan in CI. Only the three approvals are logged |
+| 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. CI job `dependency-scan` fails on a known vulnerability (pip-audit; npm audit at high for frontend; tests/e2e report only, Newman has no fixed release); Vite 6.4.6 fixes the critical dev-server advisory. Audit log: see item 4 |
 | 8 | N+1 queries | PARTLY | Fixed in T-057 (353 to 6 statements on /api/runs). Missing: a test that the count stays flat on every list |
 | 9 | Pagination | PARTLY | Most lists have a limit but no next page. `/api/analysis/repo-pulls` returns every pull request |
 | 10 | Redis caching | PARTLY | Overview and PR feed are cached in memory per project. An analysed commit is not scored again. No Redis |
@@ -126,7 +126,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 
 ## Found during the audit
 1. **Shared Neon database: migration stamp is behind.** It says 0007, the code is at 0010, and the tables already match the code. `alembic upgrade head` would fail with "table already exists". **Fixed 2026-12-25:** stamped, `alembic current` says `0010 (head)`. No table or row changed. An empty table no code uses, `ticket_drafts`, is still there.
-2. **npm vulnerabilities.** Vite: 1 critical, fixed by 6.4.6. Newman's dependencies: 20 (1 critical, 12 high); npm offers only an old Newman as a fix. Newman runs customers' collections, so this matters. Python: none known.
+2. **npm vulnerabilities.** **Fixed 2026-12-26:** Vite 6.4.6 and semver via `npm audit fix`; Newman 6.2.3 still pulls 1 critical and 12 high (no fixed release), so CI reports tests/e2e without failing; run collections with TEST_SANDBOX=docker. Vite: 1 critical, fixed by 6.4.6. Newman's dependencies: 20 (1 critical, 12 high); npm offers only an old Newman as a fix. Newman runs customers' collections, so this matters. Python: none known.
 3. **Landing page reviews** name three people nobody has confirmed. Rule 6 forbids them. **Removed 2026-12-25** on this branch, with their navbar link and styles.
 4. **Astryx needs React 19+**; Verixa is on 18.3.1. **Decided:** stay on 18, no Astryx; Verixa's own components take its place.
 

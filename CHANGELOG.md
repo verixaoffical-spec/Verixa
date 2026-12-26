@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 Hardening 7d dependency scan: new CI job `dependency-scan` (pip-audit on requirements.txt, npm audit at high for frontend; tests/e2e reported only, Newman has no fixed release). Vite 6.4.5 to 6.4.6 (critical dev-server advisory) and semver patched in the lock file (Farheen, via Claude)
 - 2026-12-26 Hardening 15 Brotli: text answers go out as Brotli (quality 5) to browsers that accept it, gzip to the rest, with the same size floor, media exclusions and no compression of range answers (backend/compress.py) (Farheen, via Claude)
 - 2026-12-26 T-068 Jira Board (replaces "Jira Sync, coming soon"): Kanban or Scrum; every task of the Jira project in its statuses with what the last test run said; optional automatic bug filing (first status, active sprint, screenshot attached, repeat failures commented on the open bug) and moving tasks to Done when all their related tests passed; moves and comments through Jira MCP when connected. A project without the board keeps gate 3 as before. Ported from the Codegeist build without Team and roles (Farheen, via Claude)
 - 2026-12-26 T-067 GitHub features: Comment on pull requests (Connect page, off by default). After each analysis Verixa writes the risk, the reasoning and what to test under the pull request on GitHub, as the account that connected the repository; the next analysis edits that comment instead of adding another. Secrets are hidden first, and a comment that fails never fails the analysis (Farheen, via Claude)
