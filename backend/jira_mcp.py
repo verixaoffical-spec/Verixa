@@ -41,14 +41,24 @@ DONE = "/verixa_prototype.html#connect"
 FAILED = "/verixa_prototype.html?mcp=failed#connect"
 
 
+class NoAnswer(HTTPException):
+    """The request was sent and nothing usable came back."""
+
+
+class Unsure(HTTPException):
+    """A tool was called and its result is unknown: Jira may have done it, so nobody may simply do it again."""
+
+
 def _http(method: str, url: str, **kwargs) -> httpx.Response:
     host = up.urlparse(url).hostname or ""
     if not url.startswith("https://") or not host.endswith(".atlassian.com"):  # addresses come from Atlassian's answers
         raise HTTPException(502, "Atlassian's MCP server named an address that is not Atlassian's")
     try:
         return httpx.request(method, url, timeout=30, **kwargs)
-    except httpx.HTTPError:
+    except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):  # never sent
         raise HTTPException(502, "Could not reach Atlassian's MCP server")
+    except httpx.HTTPError:
+        raise NoAnswer(502, "Atlassian's MCP server did not answer")
 
 
 def _callback() -> str:
@@ -147,6 +157,8 @@ def _answer(response: httpx.Response) -> Any:
     else:
         events = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
         body = next((e for e in events if "result" in e or "error" in e), {})
+    if "result" not in body and not body.get("error"):
+        raise NoAnswer(502, "Jira MCP gave no answer")
     if "result" not in body:
         raise HTTPException(502, f"Jira MCP refused: {str((body.get('error') or {}).get('message') or 'no answer')[:200]}")
     return body["result"]
@@ -160,8 +172,14 @@ def call_tool(token: str, name: str, arguments: dict) -> dict:
     if session := hello.headers.get("mcp-session-id"):
         headers["Mcp-Session-Id"] = session
     _http("POST", SERVER, headers=headers, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
-    result = _answer(_http("POST", SERVER, headers=headers, json={
-        "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": name, "arguments": arguments}}))
+    try:
+        sent = _http("POST", SERVER, headers=headers, json={
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
+        if sent.status_code in (502, 504):  # a gateway gave up waiting, the tool may have finished
+            raise NoAnswer(502, f"Atlassian's MCP server answered {sent.status_code}")
+        result = _answer(sent)
+    except (NoAnswer, ValueError) as exc:
+        raise Unsure(502, getattr(exc, "detail", "Jira MCP's answer could not be read"))
     if result.get("isError"):
         said = " ".join(c.get("text", "") for c in result.get("content") or [])
         raise HTTPException(502, f"Jira MCP refused: {said[:200] or 'no reason given'}")
@@ -169,13 +187,16 @@ def call_tool(token: str, name: str, arguments: dict) -> dict:
 
 
 def _try(user_id: int, name: str, arguments: dict) -> dict | None:
-    """One tool call. None when MCP is not connected or the call did not work, so the caller uses the REST API."""
+    """One tool call. None when MCP is not connected or the call did not work, so the caller uses the REST API.
+    A new issue whose result is unknown raises Unsure instead: the REST API would file the same bug twice."""
     try:
         token = _token(user_id)
         return call_tool(token, name, arguments) if token else None
     except (HTTPException, InvalidToken, KeyError, TypeError, ValueError, AttributeError) as exc:
         log.warning("%s on %s did not work through Jira MCP: %s", name, arguments.get("issueIdOrKey") or arguments.get("projectKey"),
                     getattr(exc, "detail", type(exc).__name__))
+        if isinstance(exc, Unsure) and name == "createJiraIssue":
+            raise
         return None
 
 
@@ -205,5 +226,5 @@ def create(user_id: int, cloud_id: str, project_key: str, summary: str, issue_ty
         found = found.get("data", found.get("issue"))
     key = found.get("key") if isinstance(found, dict) else None
     if not key:
-        log.warning("Jira MCP created an issue in %s but its key was not in the answer", project_key)
+        raise Unsure(502, "Jira MCP created an issue but did not say which")
     return key
