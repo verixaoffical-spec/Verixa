@@ -8,7 +8,8 @@ no made-up numbers, ask before framework changes, paid services, destructive mig
 whole unit suite and `tests/e2e/connect_team.spec.ts` in a browser. The Jira Board (T-068, #22) is merged in too: it uses the
 workspace's Jira link, admins change its settings, members set a task's words, and its automation stops when the person who
 approved it leaves, loses the admin role, or the project moves to another Jira project. Not yet run: migration `0014` on
-PostgreSQL (CI does it once there is a pull request), a real invitation email, and a browser test of the Jira Board page.
+PostgreSQL (CI does it once there is a pull request) and a real invitation email. Automatic bug filing is off until an admin
+switches it on (user, 2026-12-26).
 
 ## Merging item 4 with main
 **Steps 1 to 4 done 2026-12-26** (merge commit fa0d2e0). After #22 the migration is `0014`.

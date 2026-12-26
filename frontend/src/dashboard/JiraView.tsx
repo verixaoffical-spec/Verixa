@@ -25,7 +25,7 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
   const toast = useToast();
   const now = board.configured ? board : null;
   const [form, setForm] = useState<JiraSettings>({
-    methodology: now?.methodology ?? 'kanban', auto_file: now?.auto_file ?? true, auto_done: now?.auto_done ?? true,
+    methodology: now?.methodology ?? 'kanban', auto_file: now?.auto_file ?? false, auto_done: now?.auto_done ?? true,
     initial_status: now?.initial_status, done_status: now?.done_status,
   });
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
       <div className="jira-auto">
         <label><input type="checkbox" checked={form.auto_file} onChange={e => set({ auto_file: e.target.checked })} />
           <span><b>File bugs in Jira automatically</b>
-            <small>Each real bug a test run finds is added to the board for the project manager to assign. Switch it off to approve every bug first.</small></span></label>
+            <small>Each real bug a test run finds is added to the board for the project manager to assign, without asking you first. Off: you approve every bug under Tickets.</small></span></label>
         <label><input type="checkbox" checked={form.auto_done} onChange={e => set({ auto_done: e.target.checked })} />
           <span><b>Move tasks to Done when their tests pass</b>
             <small>Only when every related test ran and passed. A task with a failing test is never moved.</small></span></label>

@@ -65,7 +65,7 @@
   .sec{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;padding:22px 28px;border-top:1px solid var(--hair);transition:opacity .2s;}
   .sec.is-locked{opacity:.55;}
   .lab{display:flex;gap:11px;}
-  .lic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--hair);color:hsl(var(--muted-foreground));}
+  .lic{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--hair);color:hsl(var(--muted-foreground));}
   .is-active .lic{color:#B7AEF5;background:hsl(var(--accent)/.16);border-color:hsl(var(--accent)/.4);}
   .is-done .lic{color:#5FD199;background:hsl(var(--success)/.14);border-color:hsl(var(--success)/.35);}
   .lab b{display:block;font-size:13.5px;}

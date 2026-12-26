@@ -5,9 +5,9 @@ import { icons } from './icons';
 import { useToast } from './Toast';
 
 const CAN: Record<GivenRole, string> = {
-  viewer: 'Viewer: looks at everything, changes nothing',
-  member: 'Member: runs tests, edits the Test Library, decides drafts and tickets',
-  admin: 'Admin: also connects GitHub and Jira, and manages people',
+  viewer: 'Looks at everything, changes nothing.',
+  member: 'Runs tests, edits the Test Library, decides drafts and tickets.',
+  admin: 'Does what a member does, connects GitHub and Jira, and manages people.',
 };
 const ROLE_NAME: Record<Role, string> = { viewer: 'Viewer', member: 'Member', admin: 'Admin', owner: 'Owner' };
 
@@ -170,10 +170,11 @@ export default function TeamSection({ hidden }: { hidden: boolean }) {
               {error && <p className="form-err" id="inviteErr" role="alert">{error}</p>}
             </label>
             <label className="field">Role
-              <select value={role} onChange={e => setRole(e.target.value as GivenRole)}>
-                {givable.map(r => <option key={r} value={r}>{CAN[r]}</option>)}
+              <select value={role} aria-describedby="roleCan" onChange={e => setRole(e.target.value as GivenRole)}>
+                {givable.map(r => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}
               </select>
             </label>
+            <p className="hintline" id="roleCan">{CAN[role]}</p>
             <div className="sec-actions"><button className="btn" disabled={busy}>Send invitation</button></div>
           </form>
         )}

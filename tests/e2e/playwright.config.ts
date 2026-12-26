@@ -27,6 +27,7 @@ export default defineConfig({
     { name: 'signup', testMatch: 'signup.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'profile', testMatch: 'profile.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'connect', testMatch: 'connect_team.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
+    { name: 'jira', testMatch: 'jira_board.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'risk', testMatch: 'risk_charts.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'views', testMatch: 'risk_views.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
     { name: 'layout', testMatch: 'risk_layout.spec.ts', use: { baseURL: base, browserName: 'chromium', screenshot: 'only-on-failure' } },
