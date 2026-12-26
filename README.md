@@ -10,7 +10,7 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 
 ## Status at a glance (2026-12-26)
 
-**78 of 83 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+**78 of 84 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
 `scripts/verify/run.py`. What is left waits for one real Jira filing (see "What is left").
 
 ### What is done
@@ -30,6 +30,7 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 | Report Agent | Root cause with log citations; one ticket draft per real bug with expected and actual values | T-071, T-072, T-075 |
 | Gate 3: ticket + Jira filing | A ticket is filed to Jira only after approval. If Jira fails, the approval is kept and "Try filing again" works, with no double filing | T-074 |
 | GitHub: comment on pull requests (optional) | Under **GitHub features** on the Connect page. After each analysis Verixa writes the risk, the reasoning and what to test under the pull request, and edits that one comment on the next push instead of adding another. Off by default; secrets are hidden first | T-067 |
+| Jira Board | **Jira Board** in the menu: choose Kanban or Scrum, see every task of the Jira project in its real statuses with what the last test run said about it. Options: **file bugs in Jira automatically** (in the first status, and the active sprint in Scrum, with the failing screenshot; a repeat failure is a comment on the open bug), **move tasks to Done when their tests pass** (never with a failing related test), and **use Jira MCP**. Off, every bug waits for approval as before | T-068 (in review) |
 | Jira MCP (optional) | **Connect Jira MCP** on the Connect page signs in to Atlassian's MCP server, which then files approved bugs (tool `createJiraIssue`). Without it, or when it refuses, Verixa files with Jira's API. A project without a Bug type gets a Task labelled bug | T-065 (in review) |
 | Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
 | Guide for new users | The Verixa logo as an AI agent walks a first visit through every page, step by step. Shown once per page and account, also after logging out; click the character in the corner to see it again | T-077 |
@@ -51,6 +52,7 @@ linked Atlassian account. `docs/REVIEW_PACK.md` has the Jira steps.
 |---|---|---|
 | T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
 | T-065 | Jira MCP: built and tested with Atlassian's answers faked; one real filing through MCP (IN REVIEW) | Farheen |
+| T-068 | Jira Board: built and tested against a small fake Jira; one run against the real Jira site (IN REVIEW) | Farheen |
 | T-080 | End-to-end test of the full loop, once T-073 is DONE | Both |
 | T-081 | Product documentation: written ([user guide](docs/USER_GUIDE.md), [deployment](docs/DEPLOYMENT.md)); closes after T-080 | Both |
 | T-082 | Product demo script and rehearsal (after T-080) | Both |
