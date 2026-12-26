@@ -28,6 +28,24 @@ class WebDeliveryTests(unittest.TestCase):
         self.assertNotIn("content-encoding", video.headers)  # a range must be the bytes asked for
         self.assertEqual(len(video.content), 100)
 
+    def test_brotli_when_the_browser_accepts_it(self):
+        plain = self.client.get("/", headers={"Accept-Encoding": "identity"})
+        res = self.client.get("/", headers={"Accept-Encoding": "gzip, deflate, br"})
+        self.assertEqual(res.headers.get("content-encoding"), "br")
+        self.assertIn("Accept-Encoding", res.headers.get("vary", ""))
+        self.assertEqual(res.text, plain.text)  # httpx decodes br, so the page arrives whole
+        self.assertLess(int(res.headers["content-length"]), len(plain.content))
+        refused = self.client.get("/", headers={"Accept-Encoding": "gzip, br;q=0"})
+        self.assertEqual(refused.headers.get("content-encoding"), "gzip")
+        video = self.client.get("/assets/video/verixa-intro.mp4", headers={"Accept-Encoding": "br", "Range": "bytes=0-99"})
+        self.assertNotIn("content-encoding", video.headers)
+
+    def test_accepts_br_reads_the_header(self):
+        from backend.compress import accepts_br
+        for header, want in (("br", True), ("gzip, br;q=0.5", True), ("BR", True), ("br;q=0", False),
+                             ("gzip", False), ("", False), ("brotli", False)):
+            self.assertEqual(accepts_br(header), want, header)
+
     def test_built_files_are_cached_for_a_year_and_pages_are_checked_again(self):
         html = self.client.get("/").text
         built = re.findall(r'(?:src|href)="(/assets/[^"]+-[A-Za-z0-9_-]{8}\.(?:js|css))"', html)
