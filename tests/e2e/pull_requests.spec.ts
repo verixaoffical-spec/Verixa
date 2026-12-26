@@ -60,6 +60,31 @@ test('every pull request is listed first with its author from GitHub, saved, sea
   expect(problems).toEqual([]);
 });
 
+test('a long list shows its newest rows, loads more on request, and the search covers the rows not loaded', async ({ browser, baseURL }) => {
+  const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
+  // the server's first page is 3 rows here instead of 100; everything it answers is real
+  await page.route(url => url.pathname.startsWith('/api/analysis/repo-pulls') && url.searchParams.get('limit') === '100',
+    route => { const url = new URL(route.request().url()); url.searchParams.set('limit', '3'); return route.continue({ url: url.href }); });
+  await openRisk(page, 'Pull Requests');
+  const rows = section(page).locator('tr.risk-row');
+  await expect(rows).toHaveCount(3);
+  await expect(section(page).getByText('Showing the newest 3 of 9')).toBeVisible();
+
+  const search = section(page).getByRole('searchbox', { name: 'Search pull requests' });
+  await expect(prRow(page, 4)).toHaveCount(0);
+  await search.fill('carol');  // the author of #4, which is not loaded
+  await expect(prRow(page, 4)).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await search.fill('nothing like this');
+  await expect(section(page).getByText('No match')).toBeVisible();
+  await search.fill('');
+  await expect(rows).toHaveCount(3);
+
+  await section(page).getByRole('button', { name: 'Show more' }).click();
+  await expect(rows).toHaveCount(9);
+  await expect(section(page).getByRole('button', { name: 'Show more' })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
 test('switching views and reloading never reads the graph or the log again', async ({ browser, baseURL }) => {
   const { page, problems } = await signIn(browser, 'demo@verixa.dev', baseURL!);
   await page.route('**/api/analysis/pull-requests/*/files', route => route.fulfill({ json: {

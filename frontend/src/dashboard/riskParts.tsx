@@ -1,5 +1,6 @@
 /* Pieces of the Risk screens shared by the Overview table and the Pull Requests section (T-096 moved them here
  * from RiskView.tsx unchanged, so both lists show a pull request the same way). */
+import { useState } from 'react';
 import type { Assessment, RiskLabel } from './api';
 import { Chip } from './connection';
 import { History } from './RiskCharts';
@@ -126,3 +127,15 @@ export function Detail({ row, history, onGo }: { row: Assessment; history: Asses
   );
 }
 
+/** Under a list that holds only its newest rows: how many there are, and a button for more, up to `most`. */
+export function ShowMore({ shown, total, most, onMore }: { shown: number; total: number; most: number; onMore: () => Promise<unknown> }) {
+  const [busy, setBusy] = useState(false);
+  if (total <= shown) return null;
+  return (
+    <div className="show-more">
+      <span className="muted" role="status">Showing the newest {shown} of {total}</span>
+      {shown < most && <button type="button" className="btn ghost sm" disabled={busy}
+        onClick={() => { setBusy(true); onMore().finally(() => setBusy(false)); }}>{busy ? 'Loading…' : 'Show more'}</button>}
+    </div>
+  );
+}

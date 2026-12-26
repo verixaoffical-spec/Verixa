@@ -2,9 +2,9 @@
  * line it cites, and the tester's decision. Nothing is filed in Jira until it is approved here; a filing Jira refused
  * keeps its approval and can be tried again. Every value comes from /api/tickets.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, evidenceUrl, type TicketItem } from './api';
-import { ago } from './riskParts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, PAGE, api, evidenceUrl, type TicketItem } from './api';
+import { ShowMore, ago } from './riskParts';
 import { useToast } from './Toast';
 
 const SEVERITY = { high: 'high', medium: 'med', low: 'low' } as const;
@@ -112,7 +112,9 @@ export default function TicketsPanel({ hidden }: { hidden: boolean }) {
   const toast = useToast();
   const [items, setItems] = useState<TicketItem[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const load = useCallback(() => api.tickets().then(r => setItems(r.items))
+  const [total, setTotal] = useState(0);
+  const limit = useRef(PAGE);
+  const load = useCallback(() => api.tickets(limit.current).then(r => { setItems(r.items); setTotal(r.total); })
     .catch(e => { toast((e instanceof ApiError ? e.message : 'Could not read the tickets').slice(0, 200)); setItems([]); }), [toast]);
   useEffect(() => { if (!hidden) load(); }, [hidden, load]);
   const changed = (t: TicketItem) => setItems(cur => (cur ?? []).map(x => x.id === t.id ? t : x));
@@ -150,6 +152,7 @@ export default function TicketsPanel({ hidden }: { hidden: boolean }) {
             })}
           </table>
         </div>
+        <ShowMore shown={items.length} total={total} most={1000} onMore={() => { limit.current += PAGE; return load(); }} />
       </>}
     </>
   );

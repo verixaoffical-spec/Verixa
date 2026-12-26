@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import path from 'node:path';
 
-const python = path.resolve(__dirname, '../../.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+// E2E_PYTHON: another Python that has the project's packages, when .venv cannot be used
+const python = process.env.E2E_PYTHON || path.resolve(__dirname, '../../.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const live = process.argv.includes('--project=live');
 // T-085: the scripted pull requests of agents.spec.ts are on the Pull Requests board (Re-Analyze) only for that project,
 // so the other specs keep their nine

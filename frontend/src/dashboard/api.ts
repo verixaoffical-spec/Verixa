@@ -150,11 +150,15 @@ export interface RepoPull {
   created_at: string | null;
   updated_at: string | null;
   analysis_id: number | null;
+  risk_label: Assessment['risk_label'];  // of that analysis, also when it is older than the feed the screen holds
 }
 export interface RepoPulls {
   listed_at: string | null; stale: boolean; items: RepoPull[];
+  total: number;  // how many match, of which items holds the newest
   branch: string | null; branches: { name: string; pulls: number }[];  // T-099: every branch, whatever is selected
 }
+
+export const PAGE = 100;  // rows a list asks for at first; "Show more" asks for the same again
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public detail: any) {
@@ -274,22 +278,23 @@ export const api = {
   prFiles: (id: number) => request<PrFiles>(`/api/analysis/pull-requests/${id}/files`),
   prLog: (id: number) => request<{ runs: PastRun[] }>(`/api/analysis/pull-requests/${id}/log`),
   // T-099: with a branch, only the pull requests coming from or going into it
-  repoPulls: (branch = '') => request<RepoPulls>(`/api/analysis/repo-pulls${branch ? `?branch=${encodeURIComponent(branch)}` : ''}`),
+  repoPulls: (branch = '', limit = PAGE, q = '') => request<RepoPulls>(`/api/analysis/repo-pulls?${new URLSearchParams({
+    ...(branch ? { branch } : {}), limit: String(limit), ...(q ? { q } : {}) })}`),
   // Reads GitHub's list again when the saved one is stale, or always with force
-  syncPulls: (force = false, branch = '') => request<RepoPulls>(`/api/analysis/repo-pulls/sync?${new URLSearchParams({
-    ...(force ? { force: 'true' } : {}), ...(branch ? { branch } : {}) })}`, {}),
+  syncPulls: (force = false, branch = '', limit = PAGE) => request<RepoPulls>(`/api/analysis/repo-pulls/sync?${new URLSearchParams({
+    ...(force ? { force: 'true' } : {}), ...(branch ? { branch } : {}), limit: String(limit) })}`, {}),
 
   // T-046 Run Now (gate 1): starts the Test Library on staging for one pull request; results are read with testRuns
   runNow: (prNumber: number) => request<{ approval_id: number; state: string }>('/api/runs', { pr_number: prNumber }),
   testRuns: (prNumber: number) => request<{ items: TestRunSummary[] }>(`/api/runs?pr_number=${prNumber}`),
-  allRuns: () => request<{ items: TestRunSummary[] }>('/api/runs?limit=50'),
+  allRuns: (limit = 50) => request<{ items: TestRunSummary[]; total: number }>(`/api/runs?limit=${limit}`),
   gaps: (prNumber: number) => request<GapReport & { pr_number: number; head_sha: string | null }>(`/api/runs/gaps?pr_number=${prNumber}`),
   drafts: (prNumber: number) => request<{ items: TestDraftItem[] }>(`/api/drafts?pr_number=${prNumber}`),
   draftTests: (prNumber: number) => request<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber }),
   approveDraft: (id: number, content?: string) =>
     request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
   rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),
-  tickets: () => request<{ items: TicketItem[] }>('/api/tickets'),
+  tickets: (limit = PAGE) => request<{ items: TicketItem[]; total: number }>(`/api/tickets?limit=${limit}`),
   workflow: (prNumber: number) => request<Workflow>(`/api/workflow?pr_number=${prNumber}`),
   approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
   fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),

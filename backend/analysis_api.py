@@ -281,19 +281,21 @@ class AnalyseIn(BaseModel):
 
 
 @router.get("/repo-pulls")
-def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User = allow("read"),
+def repo_pull_list(branch: str | None = Query(None, max_length=255), limit: int = Query(repo_pulls.PAGE, ge=1, le=repo_pulls.MOST),
+                   q: str = Query("", max_length=200), user: User = allow("read"),
                    db: Session = Depends(get_db)):
     """T-096: every saved pull request of the connected repository with its author, newest activity first. Reads the
     database only; `stale` tells the screen to ask for a refresh (POST /repo-pulls/sync) in the background.
     T-099: `branch` keeps only the pull requests coming from or going into that branch."""
     project = project_of(db, user)
     if not project:
-        return {"listed_at": None, "stale": False, "branch": branch or None, "branches": [], "items": []}
-    return JSONResponse(repo_pulls.rows_json(db, project, branch))
+        return {"listed_at": None, "stale": False, "branch": branch or None, "branches": [], "total": 0, "items": []}
+    return JSONResponse(repo_pulls.rows_json(db, project, branch, limit, q))
 
 
 @router.post("/repo-pulls/sync")
 async def repo_pull_sync(request: Request, force: bool = Query(False), branch: str | None = Query(None, max_length=255),
+                         limit: int = Query(repo_pulls.PAGE, ge=1, le=repo_pulls.MOST),
                          user: User = allow("read"),
                          db: Session = Depends(get_db)):
     """Reads GitHub's pull request list and saves it, unless the saved one is still fresh and no refresh was forced."""
@@ -302,7 +304,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     if not project:
         raise HTTPException(409, "Connect a repository first")
     if not force and not repo_pulls.is_stale(db, project):
-        return JSONResponse(repo_pulls.rows_json(db, project, branch))
+        return JSONResponse(repo_pulls.rows_json(db, project, branch, limit))
     if force:
         if wait := forced_lists.retry_after(str(user.id)):
             raise HTTPException(429, f"Refreshed too often. Try again in {wait} seconds")
@@ -321,7 +323,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     except httpx.HTTPError:
         db.rollback()
         raise HTTPException(502, "Could not reach GitHub")
-    return JSONResponse(repo_pulls.rows_json(db, project, branch))
+    return JSONResponse(repo_pulls.rows_json(db, project, branch, limit))
 
 
 # T-085: Re-Analyze is one request at a time per pull request (another tab or a double click gets a 409). A webhook

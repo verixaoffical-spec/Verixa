@@ -2,7 +2,7 @@
  * page head, stat tiles, cards, table rows and detail panel. Nothing is invented: every value is a Run Now press read
  * from /api/runs, its saved results and their evidence files.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, evidenceUrl, traceViewerUrl, type TestResultItem, type TestRunSummary } from './api';
 import { icons } from './icons';
 import { keep, peek } from './cache';
@@ -10,7 +10,7 @@ import { Chip, type Link } from './connection';
 import DraftsPanel from './DraftsPanel';
 import TicketsPanel from './TicketsPanel';
 import { ViewTabs } from './RiskView';
-import { ago } from './riskParts';
+import { ShowMore, ago } from './riskParts';
 import { useToast } from './Toast';
 import './test-runs.css';
 
@@ -136,7 +136,9 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => api.allRuns().then(r => { setRuns(keep('runs', r.items)); setFailed(false); })
+  const [total, setTotal] = useState(0);
+  const limit = useRef(50);
+  const load = useCallback(() => api.allRuns(limit.current).then(r => { setRuns(keep('runs', r.items)); setTotal(r.total); setFailed(false); })
     .catch(e => { if (!(e instanceof ApiError) || e.status !== 401) setFailed(true); }), []);
   // read again each time the page is shown: a run may have been started from Risk Analysis meanwhile
   useEffect(() => { if (!hidden && link) load(); }, [hidden, link, load]);
@@ -184,7 +186,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
 
   const sum = (key: keyof TestRunSummary['counts']) => (runs ?? []).reduce((n, r) => n + r.counts[key], 0);
   const tiles = [
-    { label: 'Test runs', value: runs?.length ?? 0, cls: '', icon: icons.testRuns, sub: 'Run Now presses' },
+    { label: 'Test runs', value: Math.max(total, runs?.length ?? 0), cls: '', icon: icons.testRuns, sub: runs && total > runs.length ? `results of the newest ${runs.length} are counted` : 'Run Now presses' },
     { label: 'Real bugs', value: sum('real_bug'), cls: 'high', icon: icons.alert, sub: 'go to the Report Agent' },
     { label: 'Deployment pending', value: sum('deployment_pending'), cls: 'med', icon: icons.bolt, sub: 'not on staging yet, not failures' },
     { label: 'Passed', value: sum('passed'), cls: 'low', icon: icons.library, sub: 'tests and requests' },
@@ -259,6 +261,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
                   ))}
                 </tbody>
               </table>
+              <ShowMore shown={runs.length} total={total} most={200} onMore={() => { limit.current += 50; return load(); }} />
             </div>
           )}
         </section>

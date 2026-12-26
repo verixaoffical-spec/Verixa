@@ -98,10 +98,10 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
 | 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. No dependency scan in CI. Only the three approvals are logged |
 | 8 | N+1 queries | DONE | T-057 took /api/runs from 353 to 6 statements. Saving GitHub's pull request list and the received invitations no longer ask once per row. `tests/test_flat_queries.py` opens 13 lists with 2 and with 12 rows and expects the same number of statements |
-| 9 | Pagination | PARTLY | Most lists have a limit but no next page. `/api/analysis/repo-pulls` returns every pull request |
+| 9 | Pagination | PARTLY | Pull Requests, Tickets and Test Runs answer their newest rows with a `total`, and "Show more" asks for the rest (up to 1000, 1000 and 200). The activity log has "Show older". Proof: `tests/test_paging.py`, `tests/e2e/pull_requests.spec.ts`. Missing: the analysis feed (200) and the drafts of one pull request (50) have a limit but do not say when there is more |
 | 10 | Redis caching | PARTLY | Overview and PR feed are cached in memory per project. An analysed commit is not scored again. No Redis |
 | 11 | API timeouts | PARTLY | Outside calls stop after 15 to 20 s; PR #15 adds a limit per GitHub read. `/api/analysis/analyse` holds the request until the models finish |
-| 12 | Debounced search | N/A? | Searches filter lists already in the browser, so there is no request to debounce. Applies once item 9 moves search to the server |
+| 12 | Debounced search | DONE | The Pull Requests search filters the loaded rows at once and, when there are more, asks the server 300 ms after the last key; answers for earlier words are dropped. The other searches filter lists already in the browser |
 | 13 | WebP | DONE | Logo and video poster are WebP. Remaining PNG/JPG: favicon, touch icon, social card, poster fallback |
 | 14 | Lazy images | DONE | Evidence screenshots load lazily; the rest are small logos in view |
 | 15 | Brotli | MISSING | gzip only: a request that accepts `br` gets `gzip` |
