@@ -121,7 +121,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 28 | Backups | MISSING | Nothing in the repository. Neon's own restore window is not checked |
 | 29 | Structured logs | DONE | `LOG_FORMAT=json`: every line (app, uvicorn, access with method/path/status, agent trace events) is one JSON object on stdout (`backend/logs.py`); plain text otherwise. Proof: `tests/test_json_logs.py` and a real uvicorn start |
 | 30 | OpenTelemetry | MISSING | |
-| 31 | P95 latency | MISSING | Benchmark scripts only. Model calls are recorded in `model_calls` |
+| 31 | P95 latency | PARTLY | Every answer has `Server-Timing: app;dur=` (time to first byte); with `LOG_FORMAT=json` one `verixa.http` line per request (route template, status, ms), and `scripts/p95.py` prints p50/p95 per route (`backend/latency.py`). Local SQLite baseline, 100 requests each: `/` p95 4.4 ms, `/api/session` 2.7 ms, `/health` 4.5 ms. Model calls in `model_calls`. Missing: a target and an alert, once hosted |
 | 32 | Auto rollback | MISSING | Needs hosting |
 
 ## Found during the audit
