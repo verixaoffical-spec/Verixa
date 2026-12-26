@@ -6,13 +6,14 @@ import logging
 import os
 import sys
 from datetime import datetime, timezone
+from typing import Any
 
 ACCESS = ("client", "method", "path", "http", "status")  # uvicorn.access passes these as the record's args
 
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        line = {"at": datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="milliseconds"),
+        line: dict[str, Any] = {"at": datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="milliseconds"),
                 "level": record.levelname.lower(), "logger": record.name, "msg": record.getMessage()}
         if record.name == "uvicorn.access" and isinstance(record.args, tuple) and len(record.args) == len(ACCESS):
             line.update(zip(ACCESS, record.args))
