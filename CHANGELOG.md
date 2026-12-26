@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 Hardening 31 latency: every answer has a Server-Timing header; with LOG_FORMAT=json each request is one log line with its route template, status and ms, and scripts/p95.py prints p50 and p95 per route (Farheen, via Claude)
 - 2026-12-26 Hardening 24 circuit breaker for models: a model whose provider failed 3 times in a row is skipped for 60 seconds, so a provider that is down no longer makes every analysis wait for its timeout; bad answers do not count, and when every model is tripped all are tried (Farheen, via Claude)
 - 2026-12-26 Hardening 29 structured logs: LOG_FORMAT=json writes every log line as one JSON object on stdout (time, level, logger, message; access lines also client, method, path, status; agent trace events with their fields; tracebacks under error). Plain text stays the default (Farheen, via Claude)
 - 2026-12-26 Hardening 23 idempotency: approving and filing a ticket hold its database row, so two servers cannot file the same ticket in Jira twice; Run Now waits for item 25 (Farheen, via Claude)

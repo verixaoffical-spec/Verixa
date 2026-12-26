@@ -25,6 +25,7 @@ from . import (access, analysis_api, analysis_service, api, auth, drafts_api, em
                password_reset, pr_comment, profile, runs_api, sandbox, team_api, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
 from .compress import CompressionMiddleware
+from .latency import Timing
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
 from .playwright_runner import NODE_MODULES
@@ -156,6 +157,7 @@ def add_headers(path: str, status: int, headers: MutableHeaders) -> None:
 
 
 app.add_middleware(Guard)
+app.add_middleware(Timing)  # hardening 31, outermost: the time covers every other layer
 
 app.include_router(auth.router)
 app.include_router(twofactor.router)
