@@ -4,11 +4,13 @@ Read this first at the start of every session. 32 items in 7 phases, one phase a
 Rules in short: work on `production-hardening`, one commit per item, never push to main or deploy without a yes, DONE only with proof,
 no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
 
-**Now (2026-12-26):** item 4 (roles, workspaces, invitations, audit log) is built, backend and frontend, but **not tested**:
-`tests/test_roles.py` has never run, because Python and Git on Arisha's laptop are infected and Defender blocks them. The
-frontend type-checks and builds; nobody has looked at the Team section in a browser yet. See "Merging item 4" below.
+**Now (2026-12-26):** item 4 (roles, workspaces, invitations, audit log) is built, merged with `main` and tested on SQLite: the
+whole unit suite and `tests/e2e/connect_team.spec.ts` in a browser. Not yet run: migration `0013` on PostgreSQL, and a real
+invitation email. If PR #22 merges first, its `0013` stays and this one becomes `0014`; its new routes need `allow(...)`.
 
 ## Merging item 4 with main
+**Steps 1 to 4 done 2026-12-26** (merge commit fa0d2e0); the migration is `0013`.
+
 1. **Migration number.** `main` has its own `0011` (Jira MCP, T-065) and PR #21 adds `0012`. Rename `0011_workspaces_audit_log.py` to
    the next free number and set `revision` and `down_revision` to match (`0013` after `0012` once #21 is merged).
 2. **New routes need a permission**, or `check_routes()` stops the server: `/api/jira/mcp/connect`, `/callback`, `/disconnect`
@@ -34,8 +36,8 @@ frontend type-checks and builds; nobody has looked at the Team section in a brow
 | Hosting | **None yet.** Runs on a laptop behind ngrok. No Dockerfile; docker-compose has only a database |
 | CI | GitHub Actions on every PR: ruff, mypy, unit tests, frontend build |
 
-A real backend and database exist, so nothing has to be proposed there. **There are no companies or teams:** a user owns at most one
-project (`projects.user_id` is unique). RBAC, per-company limits and company cache keys (items 4, 10, 22) need that first.
+A real backend and database exist, so nothing has to be proposed there. A company is a workspace: its owner's account and the
+people they invited (item 4, `backend/access.py`), with one project. Per-company limits and cache keys (items 10, 22) build on that.
 
 ## Base branch
 `verixa-fyp2` is not in this repository. It is in `verixaoffical-spec/verixa-uni`, last commit 2026-11-23, 232 files. `main` here is
@@ -84,7 +86,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 1 | Integration tests | PARTLY | 785 unit and integration tests, run in CI on every PR, plus Playwright browser tests that CI does not run. PostgreSQL in CI waits in PR #13. No billing. Missing: a proof that breaking each flow fails CI |
 | 2 | Argon2id | MISSING | scrypt n=2^14, r=8, p=1. Needs Argon2id and an upgrade at login |
 | 3 | Hide API keys | PARTLY | Built bundle: no key. History of all branches here: no live key (two fake private keys in redaction tests). OAuth tokens are encrypted, with a key derived from SECRET_KEY. Not scanned: `verixa-uni`. **Keys were pasted in chat on 2026-12-25 and need rotating** |
-| 4 | RBAC | PARTLY, UNTESTED | Owner, admin, member and viewer checked on every `/api` route; invitations and the Team section on Profile. Tests are written and have never run |
+| 4 | RBAC | PARTLY | Owner, admin, member and viewer checked on every `/api` route; invitations and the Team section on Profile. Proof: `tests/test_roles.py`, `tests/e2e/connect_team.spec.ts`. Missing: the migration tried on PostgreSQL |
 | 5 | SQL injection | PARTLY | ORM everywhere; the only built SQL is fixed column names in startup migrations (`backend/db.py`). Missing: a minimum-permission database user (`.env` uses Neon's owner) |
 | 6 | Rate limiting | PARTLY | Login, sign-up, reset, two-step and library saves, with `Retry-After`. In memory, so per server and lost on restart. Missing: AI analysis, Run Now, Redis |
 | 7 | Secure cookies | PARTLY | HttpOnly, SameSite=Lax, Secure on HTTPS, new session at login, logout ends every session, Origin check on state changes, no tokens in browser storage. To review: 14-day expiry |

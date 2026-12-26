@@ -73,8 +73,9 @@ def api_routes(app: FastAPI) -> Iterator[tuple[str, str, str | None]]:
     for found in iter_route_contexts(app.routes):
         route, path = found.original_route, found.path or ""
         if isinstance(route, APIRoute) and path.startswith("/api/") and path not in OPEN:
-            permission = next((d.call.permission for d in route.dependant.dependencies if hasattr(d.call, "permission")), None)
-            for method in sorted(route.methods):
+            calls = [d.call for d in route.dependant.dependencies]
+            permission = next((getattr(c, "permission") for c in calls if hasattr(c, "permission")), None)
+            for method in sorted(route.methods or ()):
                 yield method, path, permission
 
 
