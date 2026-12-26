@@ -240,20 +240,34 @@ export function whenSessionLost(handler: () => void) {
   onSessionLost = handler;
 }
 
+const PATIENCE = 90_000;  // the server ends its own outside calls sooner, so past this the connection itself is stuck
+
 async function request<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
+  const signal = AbortSignal.timeout(PATIENCE);
+  const late = (e: unknown): never => {
+    throw signal.aborted ? new ApiError('Verixa did not answer in time. Check your connection and try again', 0, null) : e;
+  };
   const res = await fetch(path, {
-    method,
+    method, signal,
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
-  });
+  }).catch(late);
   if (res.status === 204) return null as T;
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(e => (signal.aborted ? late(e) : {}));
   if (!res.ok) {
     if (res.status === 401) { clearCache(); onSessionLost(); }
     throw new ApiError(typeof data.detail === 'string' ? data.detail : 'Something went wrong', res.status, data.detail);
   }
   return data;
+}
+
+/** Work that can take minutes (the models). The server answers "running" while it goes on, and each new question waits
+ * there for up to 25 seconds, so this never asks in a tight loop. */
+async function longRequest<T>(path: string, body: object, answerAt: string): Promise<T> {
+  let answer = await request<T | { running: true }>(path, body);
+  while (typeof answer === 'object' && answer && 'running' in answer) answer = await request<T | { running: true }>(answerAt);
+  return answer as T;
 }
 
 export const api = {
@@ -272,9 +286,9 @@ export const api = {
   // Risk Analysis. The feed is polled while anything is still being scored.
   riskFeed: () => request<RiskFeed>('/api/analysis/pull-requests?limit=200'),  // the charts read up to 200 rows
   overview: (days: number) => request<Overview>(`/api/analysis/overview?days=${days}`),
-  // Scores a pull request now instead of waiting for GitHub. Runs the agent and answers when done,
-  // so it can take as long as the model chain takes.
-  analysePr: (prNumber: number) => request<Assessment>('/api/analysis/analyse', { pr_number: prNumber }),
+  // Scores a pull request now instead of waiting for GitHub. Takes as long as the model chain takes.
+  analysePr: (prNumber: number) => longRequest<Assessment>('/api/analysis/analyse', { pr_number: prNumber },
+    `/api/analysis/analyse?pr_number=${prNumber}`),
   prFiles: (id: number) => request<PrFiles>(`/api/analysis/pull-requests/${id}/files`),
   prLog: (id: number) => request<{ runs: PastRun[] }>(`/api/analysis/pull-requests/${id}/log`),
   // T-099: with a branch, only the pull requests coming from or going into it
@@ -290,7 +304,8 @@ export const api = {
   allRuns: (limit = 50) => request<{ items: TestRunSummary[]; total: number }>(`/api/runs?limit=${limit}`),
   gaps: (prNumber: number) => request<GapReport & { pr_number: number; head_sha: string | null }>(`/api/runs/gaps?pr_number=${prNumber}`),
   drafts: (prNumber: number) => request<{ items: TestDraftItem[] }>(`/api/drafts?pr_number=${prNumber}`),
-  draftTests: (prNumber: number) => request<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber }),
+  draftTests: (prNumber: number) => longRequest<{ gaps: GapReport; items: TestDraftItem[] }>('/api/drafts', { pr_number: prNumber },
+    `/api/drafts/answer?pr_number=${prNumber}`),
   approveDraft: (id: number, content?: string) =>
     request<{ draft: TestDraftItem }>(`/api/drafts/${id}/approve`, content === undefined ? {} : { content }),
   rejectDraft: (id: number, note: string) => request<{ draft: TestDraftItem }>(`/api/drafts/${id}/reject`, { note }),

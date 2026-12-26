@@ -24,9 +24,9 @@ from .access import ai_work, allow, audit, project_of, spend
 from .api import ApplyIn, CollectionIn, SpecIn, _apply
 from .auth import _check_origin
 from .coverage_gaps import Kind
-from .db import Collection, User, get_db
+from .db import Collection, User, get_db, step_aside
 from .test_drafts import check
-from . import draft_service
+from . import draft_service, long_jobs
 
 DRAFTS_FOLDER = "Verixa drafts"
 
@@ -53,7 +53,8 @@ def drafts(pr_number: int = Query(ge=1, le=10_000_000), user: User = allow("read
 
 @router.post("")
 async def draft_now(body: DraftIn, request: Request, user: User = allow("test"), db: Session = Depends(get_db)):
-    """Drafts a test for every coverage gap of the newest analysis. Replaces this pull request's pending drafts."""
+    """Drafts a test for every coverage gap of the newest analysis. Replaces this pull request's pending drafts.
+    Answers 202 when the models need longer than a request should (backend/long_jobs.py): GET /answer then has the rest."""
     _check_origin(request)
     project = project_of(db, user)
     if not project:
@@ -68,10 +69,29 @@ async def draft_now(body: DraftIn, request: Request, user: User = allow("test"),
         raise HTTPException(409, "Tests are already being drafted for this pull request")
     spend(ai_work, project, "AI jobs")
     DRAFTING.add(key)
+    db.commit()  # the models take minutes, so this keeps neither a connection nor a slot
+    step_aside(db)
+    job = ("draft", *key)
+    long_jobs.start(job, _draft(project.id, project.repo, body.pr_number))
+    return await long_jobs.result(job)
+
+
+@router.get("/answer")
+async def draft_answer(pr_number: int = Query(ge=1, le=10_000_000), user: User = allow("read"), db: Session = Depends(get_db)):
+    """The answer of a drafting started with POST /api/drafts that was still running then."""
+    project = project_of(db, user)
+    if not project:
+        raise HTTPException(409, "Connect a repository first")
+    db.commit()
+    step_aside(db)
+    return await long_jobs.result(("draft", project.id, pr_number))
+
+
+async def _draft(project_id: int, repo: str, pr_number: int) -> dict:
     try:
-        report, rows = await draft_service.draft_pr(project.id, project.repo, body.pr_number)
+        report, rows = await draft_service.draft_pr(project_id, repo, pr_number)
     finally:
-        DRAFTING.discard(key)
+        DRAFTING.discard((project_id, pr_number))
     return {"gaps": report.model_dump(mode="json"), "items": [draft_service.to_json(r) for r in rows]}
 
 

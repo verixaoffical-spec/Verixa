@@ -129,7 +129,8 @@ See the top of this page.
 - Run evidence (traces, console text, request URLs, verixa-log.json) is kept raw in data/evidence. Since T-070 a model or ticket gets only redacted text (bundles, <file>.redacted copies of real bugs' logs); traces and screenshots cannot be redacted and must not be attached as they are.
 - Done (2026-11-15): the T-010 full re-run after T-036 and T-038 passed.
 - Open (T-031, 2026-11-14): reading a public PR with a stored GitHub token returned 401, anonymous reads work. Likely an expired GITHUB_TOKEN in .env or gh login; the app falls back to GITHUB_TOKEN when an account has no linked token. Farheen to check (Claude may not inspect credentials).
-- Open: Re-Analyze (`/api/analysis/analyse`) answers only when the analysis is done, so it holds the request open for as long as the models take.
+- Fixed 2026-12-27 (hardening 11): Re-Analyze and drafting tests answer "running" after 25 s and the page asks again for the
+  result, so no request stays open for as long as the models take. Unit tested; the page's waiting is not yet tried in a browser.
 - Open (T-031 review): the Manager validates agent output with dict checks, not pydantic models (CLAUDE.md convention), carried over from mid.
 - Fixed 2026-12-25 (T-055): GitHub reads are retried on 5xx, dropped connections and short rate limits, with a 120 s limit
   per read; a diff over GitHub's 3000 files was already flagged as incomplete. An analysis cut off by a restart is marked failed.
