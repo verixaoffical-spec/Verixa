@@ -51,7 +51,7 @@ export const GUIDE: Record<View, GuideStep[]> = {
     { at: '.workspace.security .sec', title: 'Protect your account', text: 'Turn on two-step verification with any authenticator app, and keep the recovery codes somewhere safe.' },
   ],
   profile: [
-    { title: 'Your profile', text: 'Change your name here. You can also delete your account and everything in it.' },
+    { title: 'Your profile', text: 'Change your name here, invite your team to your workspace, or delete your account.' },
   ],
 };
 

@@ -4,7 +4,20 @@ Read this first at the start of every session. 32 items in 7 phases, one phase a
 Rules in short: work on `production-hardening`, one commit per item, never push to main or deploy without a yes, DONE only with proof,
 no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
 
-**Now:** Phase 0 finished 2026-12-25, except the 21st.dev sign-in, which only the user can do. Next: Phase 1 (item 1), on the user's "next".
+**Now (2026-12-26):** item 4 (roles, workspaces, invitations, audit log) is built, backend and frontend, but **not tested**:
+`tests/test_roles.py` has never run, because Python and Git on Arisha's laptop are infected and Defender blocks them. The
+frontend type-checks and builds; nobody has looked at the Team section in a browser yet. See "Merging item 4" below.
+
+## Merging item 4 with main
+1. **Migration number.** `main` has its own `0011` (Jira MCP, T-065) and PR #21 adds `0012`. Rename `0011_workspaces_audit_log.py` to
+   the next free number and set `revision` and `down_revision` to match (`0013` after `0012` once #21 is merged).
+2. **New routes need a permission**, or `check_routes()` stops the server: `/api/jira/mcp/connect`, `/callback`, `/disconnect`
+   (`backend/jira_mcp.py`) and `/api/github/pr-comments` (`backend/pr_comment.py`, PR #21). Proposed: `allow("connect")`.
+   Both files import `current_user` from `.api`; it is now in `.access`.
+3. **Whose links.** `post_risk` in PR #21 uses the workspace owner's GitHub token; it should use `access.connector()`, like the rest.
+   Check the same for the Jira MCP link when a member approves a ticket.
+4. **Connect page.** Disable the Jira MCP button and the pull request comment switch when `canConnect` is false.
+5. Then run `tests/test_roles.py`, the whole test suite, and the browser tests (`tests/e2e/profile.spec.ts` covers the Profile page).
 
 **Scope (user, 2026-12-25):** this is for the Verixa startup product, not the FYP. So the base is this repository, not `verixa-uni`
 (the university repository with `verixa-fyp2`), and nothing is copied from there unless the user asks.
@@ -71,7 +84,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 1 | Integration tests | PARTLY | 785 unit and integration tests, run in CI on every PR, plus Playwright browser tests that CI does not run. PostgreSQL in CI waits in PR #13. No billing. Missing: a proof that breaking each flow fails CI |
 | 2 | Argon2id | MISSING | scrypt n=2^14, r=8, p=1. Needs Argon2id and an upgrade at login |
 | 3 | Hide API keys | PARTLY | Built bundle: no key. History of all branches here: no live key (two fake private keys in redaction tests). OAuth tokens are encrypted, with a key derived from SECRET_KEY. Not scanned: `verixa-uni`. **Keys were pasted in chat on 2026-12-25 and need rotating** |
-| 4 | RBAC | MISSING | No roles, no companies. Data is separated per account, with tests |
+| 4 | RBAC | PARTLY, UNTESTED | Owner, admin, member and viewer checked on every `/api` route; invitations and the Team section on Profile. Tests are written and have never run |
 | 5 | SQL injection | PARTLY | ORM everywhere; the only built SQL is fixed column names in startup migrations (`backend/db.py`). Missing: a minimum-permission database user (`.env` uses Neon's owner) |
 | 6 | Rate limiting | PARTLY | Login, sign-up, reset, two-step and library saves, with `Retry-After`. In memory, so per server and lost on restart. Missing: AI analysis, Run Now, Redis |
 | 7 | Secure cookies | PARTLY | HttpOnly, SameSite=Lax, Secure on HTTPS, new session at login, logout ends every session, Origin check on state changes, no tokens in browser storage. To review: 14-day expiry |

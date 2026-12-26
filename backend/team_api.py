@@ -3,11 +3,11 @@
 An invitation is for an email address. Only an account that confirmed that address can accept it, so the email itself
 carries no secret: it asks the person to log in or sign up, and the dashboard shows the invitation there."""
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,7 @@ from .access import ROLES, allow, audit, membership, project_of, role_of, worksp
 from .accounts import Throttle, email_problem, normalize_email
 from .agent_db import _iso
 from .auth import _check_origin, _field_error, account_json
-from .db import AuditEntry, Invitation, Membership, User, get_db, now
+from .db import AuditEntry, Invitation, Membership, Project, User, get_db, now
 from .mailer import send_email
 from .settings import settings
 
@@ -24,7 +24,7 @@ INVITE_DAYS = 7
 PEOPLE_MAX = 100
 invites_by_user = Throttle(limit=20, window=60 * 60)  # nobody can use Verixa to fill inboxes
 Role = Literal["viewer", "member", "admin"]           # the owner is whose workspace it is, never an assigned role
-ID = Path(ge=1, le=2**31 - 1)
+ID = Annotated[int, Path(ge=1, le=2**31 - 1)]  # not a shared default: FastAPI would give every route the first one's name
 
 
 def _aware(at: datetime) -> datetime:
@@ -111,7 +111,7 @@ def invite(body: InviteIn, request: Request, background: BackgroundTasks, user: 
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204)
-def withdraw(request: Request, invitation_id: int = ID, user: User = allow("team"), db: Session = Depends(get_db)):
+def withdraw(request: Request, invitation_id: ID, user: User = allow("team"), db: Session = Depends(get_db)):
     _check_origin(request)
     row = db.get(Invitation, invitation_id)
     if not row or row.workspace_id != workspace_id(db, user):
@@ -124,7 +124,7 @@ def withdraw(request: Request, invitation_id: int = ID, user: User = allow("team
 
 
 @router.post("/invitations/{invitation_id}/{answer}")
-def respond(request: Request, answer: Literal["accept", "decline"], invitation_id: int = ID,
+def respond(request: Request, answer: Literal["accept", "decline"], invitation_id: ID,
             user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     row = next((i for i in _mine(db, user) if i.id == invitation_id), None)
@@ -139,6 +139,7 @@ def respond(request: Request, answer: Literal["accept", "decline"], invitation_i
         if db.scalar(select(func.count()).select_from(Membership).where(Membership.workspace_id == workspace)):
             raise HTTPException(409, "Other people are in your own workspace. Remove them first")
         db.add(Membership(user_id=user.id, workspace_id=row.workspace_id, role=row.role))
+        db.execute(delete(Invitation).where(Invitation.workspace_id == workspace))  # nobody joins a workspace its owner has left
     db.delete(row)
     audit(db, request, "team.joined" if answer == "accept" else "team.declined", user, f"as {row.role}", row.workspace_id)
     try:
@@ -157,12 +158,17 @@ def _member(db: Session, user: User, user_id: int) -> Membership:
     return row
 
 
+def _stop_using_links(db: Session, user_id: int, workspace: int) -> None:
+    """Someone who is out takes their GitHub and Jira links with them: the project falls back to the owner's."""
+    db.execute(update(Project).where(Project.user_id == workspace, Project.connected_by == user_id).values(connected_by=None))
+
+
 class RoleIn(BaseModel):
     role: Role
 
 
 @router.post("/members/{user_id}/role")
-def change_role(body: RoleIn, request: Request, user_id: int = ID, user: User = allow("team"), db: Session = Depends(get_db)):
+def change_role(body: RoleIn, request: Request, user_id: ID, user: User = allow("team"), db: Session = Depends(get_db)):
     _check_origin(request)
     row = _member(db, user, user_id)
     _may_give(db, user, row.role)
@@ -174,10 +180,11 @@ def change_role(body: RoleIn, request: Request, user_id: int = ID, user: User = 
 
 
 @router.delete("/members/{user_id}", status_code=204)
-def remove(request: Request, user_id: int = ID, user: User = allow("team"), db: Session = Depends(get_db)):
+def remove(request: Request, user_id: ID, user: User = allow("team"), db: Session = Depends(get_db)):
     _check_origin(request)
     row = _member(db, user, user_id)
     _may_give(db, user, row.role)
+    _stop_using_links(db, user_id, row.workspace_id)
     db.delete(row)
     audit(db, request, "team.removed", user, f"user {user_id}")
     db.commit()
@@ -190,6 +197,7 @@ def leave(request: Request, user: User = allow("self"), db: Session = Depends(ge
     if role_of(db, user) == "owner":
         raise HTTPException(409, "This is your own workspace")
     audit(db, request, "team.left", user)
+    _stop_using_links(db, user.id, workspace_id(db, user))
     db.execute(delete(Membership).where(Membership.user_id == user.id))
     db.commit()
     return Response(status_code=204)

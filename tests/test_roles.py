@@ -2,8 +2,7 @@
 reaching another's data, even with the right ID. Item 7d: the audit log."""
 from unittest import mock
 
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
+from fastapi import APIRouter, FastAPI
 from sqlalchemy import select
 
 from backend import access, team_api
@@ -14,9 +13,7 @@ from backend.main import app
 from .test_crud import PASSWORD, SPEC, count, row
 from .test_gate_three import GateThreeCase
 
-ROUTES = [(m, r.path, next(d.call.permission for d in r.dependant.dependencies if hasattr(d.call, "permission")))
-          for r in app.routes if isinstance(r, APIRoute) and r.path.startswith("/api/") and r.path not in access.OPEN
-          for m in sorted(r.methods)]
+ROUTES = list(access.api_routes(app))
 
 
 class RoleCase(GateThreeCase):
@@ -69,6 +66,11 @@ class PermissionTests(RoleCase):
         bad.get("/api/forgotten")(lambda: {})
         with self.assertRaisesRegex(RuntimeError, "/api/forgotten"):
             access.check_routes(bad)
+        included, router = FastAPI(), APIRouter(prefix="/api/hidden")
+        router.get("/forgotten")(lambda: {})
+        included.include_router(router)  # the way every real route is added
+        with self.assertRaisesRegex(RuntimeError, "/api/hidden/forgotten"):
+            access.check_routes(included)
         access.check_routes(app)
 
     def test_an_unknown_role_in_the_database_may_do_nothing(self):
@@ -174,6 +176,27 @@ class TeamTests(RoleCase):
         invitation, = bob.get("/api/team").json()["received"]
         self.assertEqual(bob.post(f"/api/team/invitations/{invitation['id']}/accept").status_code, 409)
         self.assertEqual(count(Membership), 0)
+
+    def test_joining_withdraws_the_invitations_to_the_workspace_left_behind(self):
+        bob = self.new_client()
+        self.signup("bob@example.com", client=bob)
+        self.assertEqual(bob.post("/api/team/invitations", json={"email": "eve@example.com", "role": "viewer"}).status_code, 201)
+        self.client.post("/api/team/invitations", json={"email": "bob@example.com", "role": "member"})
+        invitation, = bob.get("/api/team").json()["received"]
+        self.assertEqual(bob.post(f"/api/team/invitations/{invitation['id']}/accept").status_code, 200)
+        self.assertEqual(count(Invitation), 0)
+
+    def test_the_project_stops_using_the_links_of_someone_who_is_out(self):
+        admin, member = self.join("admin"), self.join("member")
+        ways_out = {"admin": lambda: self.client.delete(f"/api/team/members/{self.member_id('admin')}"),
+                    "member": lambda: member.post("/api/team/leave")}
+        for who, go in ways_out.items():
+            with SessionLocal() as db:
+                db.get(Project, self.project_id).connected_by = self.member_id(who)
+                db.commit()
+            self.assertEqual(go().status_code, 204, who)
+            self.assertIsNone(row(Project).connected_by, who)
+        self.assertEqual(admin.get("/api/team").json()["role"], "owner")  # of their own workspace again
 
     def test_a_member_who_deletes_their_account_leaves_the_project_alone(self):
         member = self.join("member")

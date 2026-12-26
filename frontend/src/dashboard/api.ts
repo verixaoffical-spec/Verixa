@@ -16,8 +16,21 @@ export interface TwoFactorStatus {
   recovery_codes_left: number;
 }
 
+// Roles and people (backend/access.py, backend/team_api.py). The owner is whose workspace it is, never a role to give.
+export type GivenRole = 'viewer' | 'member' | 'admin';
+export type Role = GivenRole | 'owner';
+export interface Team {
+  role: Role;
+  workspace: { id: number; name: string };
+  members: { id: number; name: string; email: string | null; role: Role; you: boolean }[];
+  invitations: { id: number; email: string; role: GivenRole; expired: boolean }[];  // empty for members and viewers
+  received: { id: number; workspace: string; role: GivenRole }[];
+}
+export interface AuditItem { id: number; at: string | null; action: string; who: string | null; target: string | null; ip: string | null }
+
 export interface Session {
   account: Account | null;
+  workspace: { id: number; role: Role } | null;
   github: { login: string; name: string } | null;
   atlassian: { site: string } | null;
   guides_seen: string[];          // pages whose guide this account has already seen
@@ -213,9 +226,9 @@ export function whenSessionLost(handler: () => void) {
   onSessionLost = handler;
 }
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
   const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
+    method,
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -270,6 +283,15 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
     return res.text();
   },
+
+  team: () => request<Team>('/api/team'),
+  invite: (email: string, role: GivenRole) => request<unknown>('/api/team/invitations', { email, role }),
+  withdrawInvitation: (id: number) => request<null>(`/api/team/invitations/${id}`, undefined, 'DELETE'),
+  answerInvitation: (id: number, answer: 'accept' | 'decline') => request<Team>(`/api/team/invitations/${id}/${answer}`, {}),
+  changeRole: (id: number, role: GivenRole) => request<unknown>(`/api/team/members/${id}/role`, { role }),
+  removeMember: (id: number) => request<null>(`/api/team/members/${id}`, undefined, 'DELETE'),
+  leaveTeam: () => request<null>('/api/team/leave', {}),
+  auditLog: (before?: number) => request<{ items: AuditItem[]; next: number | null }>(`/api/team/audit${before ? `?before=${before}` : ''}`),
 
   // Two-step verification. Changing it asks for the password again, and turning it off also asks for a code.
   twoFactor: () => request<TwoFactorStatus>('/auth/2fa'),

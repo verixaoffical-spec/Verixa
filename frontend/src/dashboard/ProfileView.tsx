@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { NAME_MAX, normName, problem } from '../auth/rules';
 import { ApiError, api, type Account, type TwoFactorStatus } from './api';
-import { Chip } from './connection';
+import { Chip, Section } from './connection';
 import { icons } from './icons';
+import TeamSection from './TeamSection';
 import { useToast } from './Toast';
 
 interface Props {
@@ -17,16 +18,7 @@ interface FormError { field: string; message: string }
 
 const CONFIRM_WORD = 'DELETE';
 
-function Section({ icon, title, hint, children }: { icon: ReactNode; title: string; hint: string; children: ReactNode }) {
-  return (
-    <div className="sec is-active">
-      <div className="lab"><span className="lic">{icon}</span><div><b>{title}</b><small>{hint}</small></div></div>
-      <div>{children}</div>
-    </div>
-  );
-}
-
-// The account's own page: change the name, or delete the account and everything in it
+// The account's own page: change the name, share the workspace, or delete the account and everything in it
 export default function ProfileView({ hidden, account, onAccount, onDeleted, onSignInAgain }: Props) {
   const toast = useToast();
   const [status, setStatus] = useState<TwoFactorStatus | null>(null);  // has a password? two-step on?
@@ -117,7 +109,7 @@ export default function ProfileView({ hidden, account, onAccount, onDeleted, onS
       <article className="card">
         <div className="head">
           <h1>Your <em>profile</em></h1>
-          <p className="lead">Change the name Verixa shows, or delete your account and everything in it.</p>
+          <p className="lead">Change the name Verixa shows, share your workspace with your team, or delete your account.</p>
           {account && (
             <div className="chips">
               {account.email && <Chip on>{account.email}</Chip>}
@@ -146,6 +138,8 @@ export default function ProfileView({ hidden, account, onAccount, onDeleted, onS
             </div>
           </form>
         </Section>
+
+        <TeamSection hidden={hidden} />
 
         <Section icon={icons.trash} title="Delete account" hint="This cannot be undone">
           {!deleting ? (

@@ -11,10 +11,11 @@ an ID from another company is a 404.
 
 An account that was never invited anywhere has no row in memberships: it is the owner of its own workspace.
 """
+from collections.abc import Iterator
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -66,12 +67,22 @@ def allow(permission: str) -> Any:
     return Depends(check)
 
 
+def api_routes(app: FastAPI) -> Iterator[tuple[str, str, str | None]]:
+    """(method, path, permission) of every /api route that is not open. FastAPI keeps the routes of an included router
+    inside that router, so app.routes alone does not show them."""
+    for found in iter_route_contexts(app.routes):
+        route, path = found.original_route, found.path or ""
+        if isinstance(route, APIRoute) and path.startswith("/api/") and path not in OPEN:
+            permission = next((d.call.permission for d in route.dependant.dependencies if hasattr(d.call, "permission")), None)
+            for method in sorted(route.methods):
+                yield method, path, permission
+
+
 def check_routes(app: FastAPI) -> None:
     """Deny by default: a new /api route without a permission stops the server instead of being open to everyone."""
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.path.startswith("/api/") and route.path not in OPEN:
-            if not any(hasattr(d.call, "permission") for d in route.dependant.dependencies):
-                raise RuntimeError(f"{sorted(route.methods)} {route.path} does not say who may use it. Add allow(...)")
+    for method, path, permission in api_routes(app):
+        if permission is None:
+            raise RuntimeError(f"{method} {path} does not say who may use it. Add allow(...)")
 
 
 def project_of(db: Session, user: User, lock: bool = False) -> Project | None:
