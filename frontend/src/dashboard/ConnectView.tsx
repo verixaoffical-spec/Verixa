@@ -60,6 +60,13 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
     toast('Jira MCP sign in did not finish. Try again');
     history.replaceState(null, '', location.pathname + location.hash);
   }, [toast]);
+  const [prComments, setPrComments] = useState(!!link?.prComments);
+  useEffect(() => setPrComments(!!link?.prComments), [link]);
+  const switchPrComments = async (on: boolean) => {
+    setPrComments(on);
+    try { setPrComments((await api.setPrComments(on)).pr_comments); toast(on ? 'Verixa will comment on pull requests' : 'Pull request comments are off'); }
+    catch (err) { setPrComments(!on); toast(err instanceof ApiError ? err.message : 'Could not change the setting'); }
+  };
   const disconnectMcp = async () => {
     try { await api.disconnectMcp(); setMcp(false); toast('Jira MCP disconnected'); }
     catch (err) { toast(err instanceof ApiError ? err.message : 'Could not disconnect Jira MCP'); }
@@ -183,6 +190,14 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
             <button className="btn" disabled={connecting} onClick={connect}>Connect and create webhook</button>
           </div>
           {link && <div className="note">{link.repo} is linked to {link.project}</div>}
+          {link && (
+            <div className="gh-features">
+              <b>GitHub features</b>
+              <label><input type="checkbox" checked={prComments} onChange={e => switchPrComments(e.target.checked)} />
+                <span>Comment on pull requests<small>After each analysis Verixa writes the risk, the reasoning and what to test under the
+                  pull request on GitHub, as you. A new push edits that comment instead of adding another.</small></span></label>
+            </div>
+          )}
         </Step>
 
         <Step state={stateOf(3)} icon={icons.bolt} title="Webhook" hint="Created for you, never configured by hand">

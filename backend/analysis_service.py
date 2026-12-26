@@ -274,6 +274,9 @@ async def _score_one(row_id: int, pr_id: str, token: str | None) -> None:
         log.exception("could not save the analysis for %s", pr_id)
         mark_failed(row_id, f"Saving the result failed: {type(exc).__name__}: {exc}")
         return
+    if where:  # T-067: the risk under the pull request on GitHub, when the project has it on (never raises)
+        from .pr_comment import post_risk
+        await asyncio.to_thread(post_risk, row_id)
     if where:  # T-046: the run pauses at gate 1 until a tester presses Run Now
         from .test_service import set_state
         await set_state(*where, "awaiting_run", head_sha=facts.get("head_sha") if facts else None)

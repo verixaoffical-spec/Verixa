@@ -10,7 +10,7 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 
 ## Status at a glance (2026-12-26)
 
-**77 of 82 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+**78 of 83 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
 `scripts/verify/run.py`. What is left waits for one real Jira filing (see "What is left").
 
 ### What is done
@@ -29,6 +29,7 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 | Gate 2: drafted tests | A draft enters the Test Library only after a person approves it | T-049 |
 | Report Agent | Root cause with log citations; one ticket draft per real bug with expected and actual values | T-071, T-072, T-075 |
 | Gate 3: ticket + Jira filing | A ticket is filed to Jira only after approval. If Jira fails, the approval is kept and "Try filing again" works, with no double filing | T-074 |
+| GitHub: comment on pull requests (optional) | Under **GitHub features** on the Connect page. After each analysis Verixa writes the risk, the reasoning and what to test under the pull request, and edits that one comment on the next push instead of adding another. Off by default; secrets are hidden first | T-067 |
 | Jira MCP (optional) | **Connect Jira MCP** on the Connect page signs in to Atlassian's MCP server, which then files approved bugs (tool `createJiraIssue`). Without it, or when it refuses, Verixa files with Jira's API. A project without a Bug type gets a Task labelled bug | T-065 (in review) |
 | Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
 | Guide for new users | The Verixa logo as an AI agent walks a first visit through every page, step by step. Shown once per page and account, also after logging out; click the character in the corner to see it again | T-077 |

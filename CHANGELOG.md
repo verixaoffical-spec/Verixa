@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 T-067 GitHub features: Comment on pull requests (Connect page, off by default). After each analysis Verixa writes the risk, the reasoning and what to test under the pull request on GitHub, as the account that connected the repository; the next analysis edits that comment instead of adding another. Secrets are hidden first, and a comment that fails never fails the analysis (Farheen, via Claude)
 - 2026-12-26 T-065 Jira MCP (optional): Connect Jira MCP on the Connect page signs in to Atlassian's MCP server (OAuth 2.1, PKCE), and approved bugs are then created with its createJiraIssue tool; Jira's REST API files them when MCP is not connected or refuses. A project without a Bug type gets a Task labelled bug. Ported from the Codegeist build (Farheen, via Claude)
 - 2026-12-26 T-056 DONE: scripts/verify/T-056.py PASS (2026-12-23), reviewed on PR #8 by Farheen (via Claude)
 - 2026-12-26 T-090 DONE: final model per task from the evals (D-029, docs/MODELS.md). Analysis, select and classify use GPT OSS 20B then 120B; drafting and the report 120B then 20B; Gemini Flash last; the OpenRouter models are gone (two were removed by OpenRouter, none was scored). scripts/verify/T-090.py PASS (Farheen, via Claude)
