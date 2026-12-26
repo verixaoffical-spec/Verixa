@@ -113,7 +113,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 21 | Page transitions | PARTLY | Transitions exist and reduced motion is respected. Durations not measured |
 | 21a | WCAG 2.1 AA | PARTLY | Public pages 100. Dashboard 93: contrast of avatar initials, one ARIA attribute, labels that differ from their text |
 | 22 | Background queue | MISSING | Work runs inside the web process with limits. A restart loses it (PR #15 marks lost analyses failed) |
-| 23 | Idempotency | PARTLY | Unique rows per commit and per ticket. Double clicks on Run Now and Jira filing are stopped in memory only. No payments |
+| 23 | Idempotency | PARTLY | Unique rows per commit and per ticket. Approving and filing a ticket lock its row (`tickets_api._locked`), so two servers never file it twice; proof in `tests/test_gate_three.py`. Missing: Run Now is still stopped in memory only, because a run cut off by a restart stays `running` in the database; needs item 25 (shared run state). No payments |
 | 24 | Circuit breakers | MISSING | The model chain falls back and a failed Jira filing keeps its approval, but no breaker |
 | 25 | Stateless servers | MISSING | Run state, limits, locks and caches in memory; evidence on local disk |
 | 26 | Horizontal scaling | MISSING | `/health` and connection pooling exist. No container, no separate worker |

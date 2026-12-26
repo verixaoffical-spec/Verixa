@@ -71,6 +71,22 @@ class GateThreeTests(GateThreeCase):
         self.assertIsNone(again.json()["note"])
         self.assertEqual(count(Approval), 1)    # filing again is not a second approval
 
+    def test_a_ticket_another_server_filed_meanwhile_is_not_filed_again(self):
+        from backend import tickets_api
+        real, calls = tickets_api._locked, []
+
+        def other_server_filed_it(db, ticket):
+            real(db, ticket)
+            calls.append(1)
+            if len(calls) == 2:  # after the approval is committed, before this server files
+                ticket.state, ticket.jira_key = "filed", "VX-7"
+            return ticket
+        with mock.patch.object(tickets_api, "_locked", other_server_filed_it):
+            res = self.approve()
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(self.jira.got, [])
+        self.assertEqual(len(calls), 2)
+
     def test_jira_not_connected_is_a_clear_note_not_a_crash(self):
         with mock.patch.object(settings, "jira_base_url", ""):
             res = self.approve()
