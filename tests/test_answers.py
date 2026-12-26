@@ -1,6 +1,7 @@
 """T-056: kept answers. The same screen twice costs a few small queries, and nobody ever sees old or someone else's data."""
 import base64
 import json
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
@@ -44,7 +45,7 @@ class KeptAnswers(unittest.TestCase):
                               risk_label="Low", score=1, author="ada", created_at=datetime.now(timezone.utc) - timedelta(hours=1), **extra)
 
     def get(self, uid: int, path: str) -> dict:
-        cookie = TimestampSigner(str(settings.secret_key)).sign(base64.b64encode(json.dumps({"uid": uid, "ver": 0}).encode())).decode()
+        cookie = TimestampSigner(str(settings.secret_key)).sign(base64.b64encode(json.dumps({"uid": uid, "ver": 0, "auth_at": int(time.time())}).encode())).decode()
         res = TestClient(app, cookies={"session": cookie}).get(path)
         self.assertEqual((res.status_code, res.headers["cache-control"]), (200, "no-store"))  # browsers still keep nothing
         return res.json()

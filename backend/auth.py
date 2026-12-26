@@ -6,6 +6,7 @@ workspace happens after that, from the dashboard, and always attaches to the acc
 import secrets
 import time
 import urllib.parse as up
+from collections.abc import Mapping
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -32,14 +33,20 @@ PENDING_SECONDS = 5 * 60  # time allowed to enter the two-step code after the pa
 login_by_email = Throttle(limit=5, window=15 * 60)
 login_by_ip = Throttle(limit=30, window=15 * 60)
 signup_by_ip = Throttle(limit=10, window=60 * 60)
+SESSION_SECONDS = 14 * 24 * 60 * 60  # from signing in, however much the account is used
+
+
+def session_over(session: Mapping, user: User) -> bool:
+    """Signed out elsewhere (session_version changed), or signed in too long ago. The browser's cookie is renewed on every
+    answer, so without the second check a copied cookie that stays in use would never end."""
+    return session.get("ver", 0) != user.session_version or time.time() - session.get("auth_at", 0) > SESSION_SECONDS
 
 
 def signed_in_user(request: Request, db: Session) -> User | None:
     """The account behind the session cookie. A cookie for an account that no longer exists is dropped."""
     uid = request.session.get("uid")
     user = db.get(User, uid) if uid else None
-    # session_version changes when two-step verification is turned on or off, which signs out every other session
-    if uid and (not user or request.session.get("ver", 0) != user.session_version):
+    if uid and (not user or session_over(request.session, user)):
         request.session.clear()
         return None
     return user

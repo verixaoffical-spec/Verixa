@@ -17,6 +17,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from .access import project_of
+from .auth import session_over
 from .db import SessionLocal, User
 from .settings import settings
 
@@ -182,7 +183,7 @@ def _watched_repo(session: dict) -> str | None:
         return None
     with SessionLocal() as db:
         user = db.get(User, uid)
-        if not user or session.get("ver", 0) != user.session_version:
+        if not user or session_over(session, user):
             return None
         project = project_of(db, user)
         return project.repo if project else ""

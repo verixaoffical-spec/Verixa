@@ -61,7 +61,7 @@ app.add_middleware(
     secret_key=settings.secret_key,
     same_site="lax",
     https_only=HTTPS,
-    max_age=60 * 60 * 24 * 14,
+    max_age=auth.SESSION_SECONDS,
 )
 # Text answers (pages, scripts, styles, JSON) travel compressed; media and archives are compressed already, and a range
 # request for the intro video must get the bytes it asked for.

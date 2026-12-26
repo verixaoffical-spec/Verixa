@@ -109,7 +109,7 @@ def seed() -> int:
 
 
 def cookie(uid: int) -> str:
-    data = base64.b64encode(json.dumps({"uid": uid, "ver": 0}).encode())
+    data = base64.b64encode(json.dumps({"uid": uid, "ver": 0, "auth_at": int(time.time())}).encode())
     return TimestampSigner(str(settings.secret_key)).sign(data).decode()
 
 
