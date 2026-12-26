@@ -41,7 +41,7 @@ def rename(body: NameIn, request: Request, user: User = Depends(current_user), d
 
 
 class GuideIn(BaseModel):
-    page: Literal["connect", "library", "risk", "tests", "agents", "security", "profile"]  # the dashboard's views
+    page: Literal["connect", "library", "risk", "tests", "agents", "jira", "security", "profile"]  # the dashboard's views
 
 
 @router.post("/guides", status_code=204)

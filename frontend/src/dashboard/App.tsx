@@ -27,10 +27,12 @@ const later = {
   risk: () => import('./RiskView'),
   tests: () => import('./TestsView'),
   agents: () => import('./AgentsView'),
+  jira: () => import('./JiraView'),
 };
 const RiskView = lazy(later.risk);
 const TestsView = lazy(later.tests);
 const AgentsView = lazy(later.agents);
+const JiraView = lazy(later.jira);
 const prefetch = () => Object.values(later).forEach(load => load().catch(() => {}));  // a failed fetch retries on open
 
 // A lazy view whose code cannot be downloaded (flaky network, or a new release replaced the files under an open tab)
@@ -48,7 +50,7 @@ class ViewError extends Component<{ children: ReactNode; hidden?: boolean }, { f
 }
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'profile'];
+const VIEWS: View[] = ['connect', 'library', 'security', 'risk', 'tests', 'agents', 'jira', 'profile'];
 const viewFromHash = (): View => {
   const wanted = location.hash.slice(1) as View;
   return VIEWS.includes(wanted) ? wanted : 'connect';
@@ -120,14 +122,14 @@ export default function App() {
     const p = s.project;
     if (!s.github || !s.atlassian) {
       // Asking for the Test Library or Risk Analysis before linking shows their "connect first" screen
-      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'connect');
+      open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'agents' || wanted === 'jira' ? wanted : 'connect');
       return;
     }
     if (!p) return open('connect');
     setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})`, prComments: p.pr_comments });
     setHook(p.webhook_verified ? 'ok' : 'wait');
     library.load(s);
-    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'library');
+    open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'agents' || wanted === 'jira' ? wanted : 'library');
   }
 
   // ---- the session ending while the page is open ----
@@ -209,6 +211,9 @@ export default function App() {
         </Suspense></ViewError>
         <ViewError hidden={view !== 'agents'}><Suspense fallback={waiting('agents')}>
           {view === 'agents' && <AgentsView hidden={false} link={link} onGoConnect={() => show('connect')} />}
+        </Suspense></ViewError>
+        <ViewError hidden={view !== 'jira'}><Suspense fallback={waiting('jira')}>
+          {view === 'jira' && <JiraView link={link} onGoConnect={() => show('connect')} />}
         </Suspense></ViewError>
         <ProfileView hidden={view !== 'profile'} account={account} onAccount={setAccount}
                      onDeleted={() => { loader.show('Signing you out'); leave('/login?deleted'); }}

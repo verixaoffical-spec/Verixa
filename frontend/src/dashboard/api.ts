@@ -26,6 +26,15 @@ export interface Session {
   collection: SavedFile | null;
 }
 
+export interface JiraTask {
+  id: number; key: string; url: string; summary: string; kind: string; is_epic: boolean; module: string | null; status_id: string;
+  assignee: string | null; sprint: string | null; link: string | null; words: string[]; bug_of: string | null;
+  verdict: 'passed' | 'failed' | 'partial' | 'none' | null; note: string | null; checked_at: string | null; moved_at: string | null;
+}
+export interface JiraSettings { methodology: 'kanban' | 'scrum'; auto_file: boolean; auto_done: boolean; initial_status?: string; done_status?: string }
+export type JiraBoard = { jira_key: string; jira_name: string; tasks: JiraTask[] } & ({ configured: false } | (Required<JiraSettings> & {
+  configured: true; statuses: { id: string; name: string; category: 'new' | 'indeterminate' | 'done' }[]; synced_at: string | null; error: string | null; mcp: boolean }));
+
 export interface Targets {
   repos: string[];
   projects: { key: string; name: string }[];
@@ -232,6 +241,10 @@ async function request<T>(path: string, body?: object): Promise<T> {
 export const api = {
   session: () => request<Session>('/api/session'),
   disconnectMcp: () => request<null>('/api/jira/mcp/disconnect', {}),
+  jiraBoard: () => request<JiraBoard>('/api/jira'),
+  syncJira: () => request<JiraBoard>('/api/jira/sync', {}),
+  setUpJira: (settings: JiraSettings) => request<JiraBoard>('/api/jira/settings', settings),
+  linkTask: (id: number, words: string) => request<JiraBoard>(`/api/jira/tasks/${id}/link`, { words }),
   setPrComments: (on: boolean) => request<{ pr_comments: boolean }>('/api/github/pr-comments', { on }),
   targets: () => request<Targets>('/api/targets'),
   connect: (repo: string, projectKey: string) => request<ConnectResult>('/api/connect', { repo, project_key: projectKey }),
