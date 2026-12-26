@@ -18,8 +18,8 @@ from sqlalchemy.orm import Session
 from agents.redact import redact
 from agents.trace import trace
 
+from .access import allow, audit, connector, project_of
 from .agent_db import RiskAssessment
-from .api import current_user, project_of
 from .auth import _check_origin
 from .db import Project, SessionLocal, User, get_db
 from .integrations import _call, github_access_token
@@ -36,12 +36,13 @@ class SwitchIn(BaseModel):
 
 
 @router.post("/pr-comments")
-def switch(body: SwitchIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def switch(body: SwitchIn, request: Request, user: User = allow("connect"), db: Session = Depends(get_db)):
     _check_origin(request)
     project = project_of(db, user)
     if not project:
         raise HTTPException(409, "Connect a repository first")
     project.pr_comments = body.on
+    audit(db, request, "project.pr_comments_on" if body.on else "project.pr_comments_off", user, project.repo)
     db.commit()
     return {"pr_comments": project.pr_comments}
 
@@ -62,6 +63,22 @@ def body_of(row: RiskAssessment) -> str:
     return redact("\n".join(lines))[0][:60000]  # GitHub refuses a comment over 65536 characters
 
 
+def _own_comment(where: str, headers: dict, login: str | None) -> dict | None:
+    """Verixa's comment. GitHub lists the oldest first and has no other order here, so every page is read, up to 1000 comments.
+    Anyone can copy the hidden marker, so the comment must also be written by the account Verixa writes as."""
+    for page in range(1, 11):
+        listed = _call("GET", where, headers=headers, params={"per_page": 100, "page": page})
+        if listed.status_code != 200:  # not knowing is no reason to write a second comment
+            raise HTTPException(502, f"GitHub answered {listed.status_code} to listing the comments")
+        comments = listed.json()
+        for c in comments:
+            if MARK in (c.get("body") or "") and (c.get("user") or {}).get("login") == login:
+                return c
+        if len(comments) < 100:
+            break
+    return None
+
+
 def post_risk(row_id: int) -> str | None:
     """Writes or edits the risk comment of one analysis. Returns "created", "edited" or None (off, or it did not work)."""
     try:
@@ -70,15 +87,13 @@ def post_risk(row_id: int) -> str | None:
             project = db.get(Project, row.project_id) if row else None
             if not row or not project or not project.pr_comments or row.state not in ("scored", "needs_human_review"):
                 return None
-            owner = db.get(User, project.user_id)
+            owner = connector(db, project)
             if not owner or not owner.github_token:
                 return None
             headers = {"Authorization": f"Bearer {github_access_token(db, owner)}", "Accept": "application/vnd.github+json"}
             where = f"{API}/repos/{project.repo}/issues/{row.pr_number}/comments"
-            text = body_of(row)
-        # shortcut: looks at the newest 100 comments only; on a longer thread a second comment is written
-        listed = _call("GET", where, headers=headers, params={"per_page": 100, "sort": "created", "direction": "desc"})
-        mine = next((c for c in (listed.json() if listed.status_code == 200 else []) if MARK in (c.get("body") or "")), None)
+            text, login = body_of(row), owner.github_login
+        mine = _own_comment(where, headers, login)
         if mine:
             r = _call("PATCH", f"{API}/repos/{project.repo}/issues/comments/{mine['id']}", headers=headers, json={"body": text})
         else:

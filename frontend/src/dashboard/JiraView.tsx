@@ -25,7 +25,7 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
   const toast = useToast();
   const now = board.configured ? board : null;
   const [form, setForm] = useState<JiraSettings>({
-    methodology: now?.methodology ?? 'kanban', auto_file: now?.auto_file ?? true, auto_done: now?.auto_done ?? true,
+    methodology: now?.methodology ?? 'kanban', auto_file: now?.auto_file ?? false, auto_done: now?.auto_done ?? true,
     initial_status: now?.initial_status, done_status: now?.done_status,
   });
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
       <div className="jira-auto">
         <label><input type="checkbox" checked={form.auto_file} onChange={e => set({ auto_file: e.target.checked })} />
           <span><b>File bugs in Jira automatically</b>
-            <small>Each real bug a test run finds is added to the board for the project manager to assign. Switch it off to approve every bug first.</small></span></label>
+            <small>Each real bug a test run finds is added to the board for the project manager to assign, without asking you first. Off: you approve every bug under Tickets.</small></span></label>
         <label><input type="checkbox" checked={form.auto_done} onChange={e => set({ auto_done: e.target.checked })} />
           <span><b>Move tasks to Done when their tests pass</b>
             <small>Only when every related test ran and passed. A task with a failing test is never moved.</small></span></label>
@@ -72,7 +72,8 @@ function Settings({ board, onSaved }: { board: JiraBoard; onSaved: (b: JiraBoard
           <span><b>Use Jira MCP</b>
             <small>{now.mcp ? "Connected. Atlassian's MCP server files the bugs, moves the cards and writes the comments."
               : "Optional. Sign in to Atlassian's MCP server and it files bugs, moves cards and writes comments. Until then Verixa uses Jira's API."}</small></span>
-          {now.mcp ? <button type="button" className="btn ghost sm" onClick={async () => {
+          {!now.can.mcp ? <small>The person who connected the repository signs in to it.</small>
+            : now.mcp ? <button type="button" className="btn ghost sm" onClick={async () => {
             try { await api.disconnectMcp(); onSaved({ ...now, mcp: false }); toast('Jira MCP disconnected'); } catch (err) { toast(messageOf(err)); } }}>Disconnect</button>
             : <a className="btn ghost sm" href="/api/jira/mcp/connect">Connect Jira MCP</a>}
         </div>
@@ -150,7 +151,7 @@ export default function JiraView({ link, onGoConnect }: { link: Link | null; onG
     );
   }
 
-  const manage = true;  // shortcut: one owner per project; with team roles, ask the server who may change the settings
+  const manage = !!board?.can.settings;
   const saved = (b: JiraBoard) => { setBoard(b); setSettings(false); setError(''); };
   const live = board?.configured ? board : null;
   const category = (t: JiraTask) => live?.statuses.find(s => s.id === t.status_id)?.category;
@@ -186,7 +187,7 @@ export default function JiraView({ link, onGoConnect }: { link: Link | null; onG
       {live?.error && <p className="team-note" role="status">Jira could not be read: {live.error}{live.synced_at ? `. Showing the tasks from ${ago(live.synced_at)}.` : ''}</p>}
       {!board && !error && <p className="lead" role="status">Reading the Jira board</p>}
       {board && !live && (manage ? <Settings board={board} onSaved={saved} />
-        : <p className="team-note" role="status">The board is not connected yet. Somebody who may change the Jira settings can connect it here.</p>)}
+        : <p className="team-note" role="status">The board is not connected yet. The workspace's owner or an admin can connect it here.</p>)}
       {live && settings && <Settings board={live} onSaved={saved} />}
 
       {live && (
@@ -208,7 +209,7 @@ export default function JiraView({ link, onGoConnect }: { link: Link | null; onG
               return (
                 <section key={s.id} className={'jira-col c-' + s.category} aria-label={s.name}>
                   <h2>{s.name}<small>{here.length}</small></h2>
-                  {(all ? here : here.slice(0, PER_COLUMN)).map(t => <Task key={t.id} t={t} manage={manage} onSaved={setBoard} />)}
+                  {(all ? here : here.slice(0, PER_COLUMN)).map(t => <Task key={t.id} t={t} manage={!!board?.can.link} onSaved={setBoard} />)}
                   {!here.length && <p className="jira-none">No tasks</p>}
                   {!all && here.length > PER_COLUMN && <button className="btn ghost sm" onClick={() => setFull([...full, s.id])}>Show all {here.length}</button>}
                 </section>

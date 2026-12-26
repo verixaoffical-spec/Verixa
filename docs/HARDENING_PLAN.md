@@ -4,7 +4,25 @@ Read this first at the start of every session. 32 items in 7 phases, one phase a
 Rules in short: work on `production-hardening`, one commit per item, never push to main or deploy without a yes, DONE only with proof,
 no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
 
-**Now:** Phase 0 finished 2026-12-25, except the 21st.dev sign-in, which only the user can do. Next: Phase 1 (item 1), on the user's "next".
+**Now (2026-12-26):** item 4 (roles, workspaces, invitations, audit log) is built, merged with `main` and tested on SQLite: the
+whole unit suite and `tests/e2e/connect_team.spec.ts` in a browser. The Jira Board (T-068, #22) is merged in too: it uses the
+workspace's Jira link, admins change its settings, members set a task's words, and its automation stops when the person who
+approved it leaves, loses the admin role, or the project moves to another Jira project. Not yet run: migration `0014` on
+PostgreSQL (CI does it once there is a pull request) and a real invitation email. Automatic bug filing is off until an admin
+switches it on (user, 2026-12-26).
+
+## Merging item 4 with main
+**Steps 1 to 4 done 2026-12-26** (merge commit fa0d2e0). After #22 the migration is `0014`.
+
+1. **Migration number.** `main` has its own `0011` (Jira MCP, T-065) and PR #21 adds `0012`. Rename `0011_workspaces_audit_log.py` to
+   the next free number and set `revision` and `down_revision` to match (`0013` after `0012` once #21 is merged).
+2. **New routes need a permission**, or `check_routes()` stops the server: `/api/jira/mcp/connect`, `/callback`, `/disconnect`
+   (`backend/jira_mcp.py`) and `/api/github/pr-comments` (`backend/pr_comment.py`, PR #21). Proposed: `allow("connect")`.
+   Both files import `current_user` from `.api`; it is now in `.access`.
+3. **Whose links.** `post_risk` in PR #21 uses the workspace owner's GitHub token; it should use `access.connector()`, like the rest.
+   Check the same for the Jira MCP link when a member approves a ticket.
+4. **Connect page.** Disable the Jira MCP button and the pull request comment switch when `canConnect` is false.
+5. Then run `tests/test_roles.py`, the whole test suite, and the browser tests (`tests/e2e/profile.spec.ts` covers the Profile page).
 
 **Scope (user, 2026-12-25):** this is for the Verixa startup product, not the FYP. So the base is this repository, not `verixa-uni`
 (the university repository with `verixa-fyp2`), and nothing is copied from there unless the user asks.
@@ -21,8 +39,8 @@ no made-up numbers, ask before framework changes, paid services, destructive mig
 | Hosting | **None yet.** Runs on a laptop behind ngrok. No Dockerfile; docker-compose has only a database |
 | CI | GitHub Actions on every PR: ruff, mypy, unit tests, frontend build |
 
-A real backend and database exist, so nothing has to be proposed there. **There are no companies or teams:** a user owns at most one
-project (`projects.user_id` is unique). RBAC, per-company limits and company cache keys (items 4, 10, 22) need that first.
+A real backend and database exist, so nothing has to be proposed there. A company is a workspace: its owner's account and the
+people they invited (item 4, `backend/access.py`), with one project. Per-company limits and cache keys (items 10, 22) build on that.
 
 ## Base branch
 `verixa-fyp2` is not in this repository. It is in `verixaoffical-spec/verixa-uni`, last commit 2026-11-23, 232 files. `main` here is
@@ -68,14 +86,14 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 
 | # | Item | Status | What is there, what is missing |
 |---|---|---|---|
-| 1 | Integration tests | PARTLY | 785 unit and integration tests, run in CI on every PR, plus Playwright browser tests that CI does not run. PostgreSQL in CI waits in PR #13. No billing. Missing: a proof that breaking each flow fails CI |
-| 2 | Argon2id | MISSING | scrypt n=2^14, r=8, p=1. Needs Argon2id and an upgrade at login |
+| 1 | Integration tests | DONE | 877 unit and integration tests. CI also runs them on PostgreSQL, runs the critical flows from sign up to Jira filing, and proves with `scripts/verify/break_flows.py` that breaking a flow fails. No billing |
+| 2 | Argon2id | DONE | Argon2id with 19 MiB, 2 passes, 1 lane for passwords and recovery codes (`backend/accounts.py`); an old scrypt hash is upgraded at login. In `main` since #16 |
 | 3 | Hide API keys | PARTLY | Built bundle: no key. History of all branches here: no live key (two fake private keys in redaction tests). OAuth tokens are encrypted, with a key derived from SECRET_KEY. Not scanned: `verixa-uni`. **Keys were pasted in chat on 2026-12-25 and need rotating** |
-| 4 | RBAC | MISSING | No roles, no companies. Data is separated per account, with tests |
+| 4 | RBAC | PARTLY | Owner, admin, member and viewer checked on every `/api` route; invitations and the Team section on Profile. Proof: `tests/test_roles.py`, `tests/e2e/connect_team.spec.ts`. Missing: the migration tried on PostgreSQL |
 | 5 | SQL injection | PARTLY | ORM everywhere; the only built SQL is fixed column names in startup migrations (`backend/db.py`). Missing: a minimum-permission database user (`.env` uses Neon's owner) |
-| 6 | Rate limiting | PARTLY | Login, sign-up, reset, two-step and library saves, with `Retry-After`. In memory, so per server and lost on restart. Missing: AI analysis, Run Now, Redis |
-| 7 | Secure cookies | PARTLY | HttpOnly, SameSite=Lax, Secure on HTTPS, new session at login, logout ends every session, Origin check on state changes, no tokens in browser storage. To review: 14-day expiry |
-| 7a | SSRF, test isolation | PARTLY | The staging address is set by the server's owner, not by users, and must look like staging. Private addresses are not blocked. The container sandbox waits in PR #10 |
+| 6 | Rate limiting | PARTLY | Login, sign-up, reset, two-step, library saves, invitations; and per workspace and hour AI jobs (`AI_PER_HOUR`) and test runs (`TEST_RUNS_PER_HOUR`), all with `Retry-After`. Proof: `tests/test_limits.py`. In memory, so per server and lost on restart. Missing: Redis, once there is more than one server |
+| 7 | Secure cookies | DONE | HttpOnly, SameSite=Lax, Secure on HTTPS, new session at login, logout ends every session, Origin check on state changes, no tokens in browser storage. A session ends 14 days after signing in, also when it is used daily (`tests/test_session_end.py`) |
+| 7a | SSRF, test isolation | PARTLY | The staging address is set by the server's owner and must look like staging. With `TEST_SANDBOX=docker` (T-058, in `main`) uploaded tests reach only staging and `SANDBOX_ALLOWED_HOSTS`, never the metadata address or the server's own ports; the server warns at start when it is public and the sandbox is off. Missing: switched on where Verixa is hosted |
 | 7b | Prompt injection | PARTLY | PR text is marked as data, secrets are removed, rules decide the label, models have no tools, a person approves each ticket. Eval injection case passes on both Groq models |
 | 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
 | 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. No dependency scan in CI. Only the three approvals are logged |

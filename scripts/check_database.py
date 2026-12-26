@@ -59,7 +59,7 @@ try:
         r = c.post("/auth/verify-email", json={"token": token}); ok(r.status_code == 200, f"verify email 200 ({r.status_code})")
         u = one(User, email=EMAIL); uid = u.id
         ok(n(PendingSignup, email=EMAIL) == 0, "pending row consumed by verification")
-        ok(u.password_hash.startswith("scrypt$") and PW not in u.password_hash, "password stored hashed")
+        ok(u.password_hash.startswith("$argon2id$") and PW not in u.password_hash, "password stored hashed")
         ok(c.post("/auth/logout").status_code == 204, "logout")
         ok(c.post("/auth/login", json={"email": EMAIL.upper(), "password": PW}).status_code == 200, "login reads the account")
         ok(c.post("/api/account/name", json={"name": "Smoke Renamed"}).status_code == 200 and one(User, id=uid).name == "Smoke Renamed", "rename updates row")

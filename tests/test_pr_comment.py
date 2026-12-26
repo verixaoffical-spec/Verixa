@@ -22,7 +22,7 @@ SECRET = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"  # the shape of a GitHu
 
 class FakeGitHub:
     def __init__(self):
-        self.comments: list[dict] = [{"id": 1, "body": "Looks good to me"}]
+        self.comments: list[dict] = [{"id": 1, "body": "Looks good to me", "user": {"login": "someone"}}]
         self.calls: list[tuple[str, str]] = []
         self.down = False
 
@@ -32,9 +32,10 @@ class FakeGitHub:
             raise HTTPException(502, "Could not reach api.github.com")
         assert headers["Authorization"] == "Bearer gh-token"
         if method == "GET":
-            return httpx.Response(200, json=self.comments)
+            assert "sort" not in params  # GitHub ignores it here
+            return httpx.Response(200, json=self.comments[(params["page"] - 1) * 100:params["page"] * 100])
         if method == "POST":
-            self.comments.append({"id": 100 + len(self.comments), "body": json["body"]})
+            self.comments.append({"id": 100 + len(self.comments), "body": json["body"], "user": {"login": "dev"}})
             return httpx.Response(201, json=self.comments[-1])
         comment_id = int(url.rsplit("/", 1)[1])
         next(c for c in self.comments if c["id"] == comment_id)["body"] = json["body"]
@@ -48,7 +49,7 @@ class PrCommentTests(unittest.TestCase):
         init_db()
         init_agent_db()
         with SessionLocal() as db:
-            user = User(email="dev@verixa.test", name="Dev", password_hash=hash_password(PASSWORD), github_token=seal("gh-token"))
+            user = User(email="dev@verixa.test", name="Dev", github_login="dev", password_hash=hash_password(PASSWORD), github_token=seal("gh-token"))
             db.add(user)
             db.flush()
             project = Project(user_id=user.id, repo="acme/shop", jira_key="VX", jira_name="Verixa")
@@ -89,6 +90,15 @@ class PrCommentTests(unittest.TestCase):
         self.assertEqual(len(self.mine()), 1)
         self.assertIn("Verixa risk: **Low**", self.mine()[0]["body"])
         self.assertEqual(self.github.comments[0]["body"], "Looks good to me")  # someone else's comment is untouched
+
+    def test_its_comment_is_found_on_a_long_thread_and_a_copied_marker_is_left_alone(self):
+        self.switch(True)
+        copied = {"id": 2, "body": pr_comment.MARK + " not Verixa", "user": {"login": "mallory"}}
+        self.github.comments = [copied, *({"id": n, "body": "hello", "user": {"login": "someone"}} for n in range(1000, 1150))]
+        self.assertEqual(pr_comment.post_risk(self.analysis()), "created")
+        self.assertEqual(pr_comment.post_risk(self.analysis(sha="fff9999aaa")), "edited")
+        self.assertEqual(copied["body"], pr_comment.MARK + " not Verixa")
+        self.assertEqual(len(self.mine()), 2)  # the copied one and Verixa's own
 
     def test_secrets_are_hidden(self):
         self.switch(True)

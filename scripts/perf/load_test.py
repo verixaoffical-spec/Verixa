@@ -89,7 +89,7 @@ def seed() -> list[int]:
 
 def cookie(uid: int) -> str:
     from itsdangerous import TimestampSigner
-    return TimestampSigner(SECRET).sign(base64.b64encode(json.dumps({"uid": uid, "ver": 0}).encode())).decode()
+    return TimestampSigner(SECRET).sign(base64.b64encode(json.dumps({"uid": uid, "ver": 0, "auth_at": int(time.time())}).encode())).decode()
 
 
 async def round_of(base: str, ids: list[int], people: int, seconds: float, written: dict) -> dict:

@@ -23,7 +23,7 @@ from urllib.parse import quote
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,9 +31,10 @@ from agents.redact import redact
 from agents.trace import trace
 
 from . import jira_mcp
+from .access import allow, audit, connector, may, project_of
 from .accounts import Throttle
 from .agent_db import Approval, EvidenceRow, PullRequest, TestResultRow, TestRun, Ticket, _iso
-from .api import MAX_INT, current_user, project_of
+from .api import MAX_INT
 from .auth import _check_origin
 from .db import JiraBoard, JiraTask, Project, SessionLocal, User, get_db, now
 from .integrations import _call, _ok, atlassian_access_token
@@ -303,6 +304,7 @@ def _file_bugs(db: Session, jira: Jira, owner: User, project: Project, board: Ji
                             approved_by=board.set_by, state="approved", finished_at=when,
                             note=f"ticket {row.id}: filed automatically, as set on the Jira board"[:1000])
         db.add(approval)
+        audit(db, None, "ticket.filed_automatically", db.get(User, board.set_by) if board.set_by else None, row.title, project.user_id)
         db.flush()
         row.state, row.approval_id, row.decided_by, row.decided_at = "approved", approval.id, board.set_by, when
         db.commit()
@@ -336,7 +338,7 @@ def after_run(project_id: int, approval_id: int, left_out: list[set[str]]) -> li
     """Brings Jira up to date with one Run Now press and returns what happened, in words, for the run's steps."""
     with SessionLocal() as db:
         board, project = db.get(JiraBoard, project_id), db.get(Project, project_id)
-        owner = db.get(User, project.user_id) if project else None
+        owner = connector(db, project) if project else None
         if not board or not project or not owner:
             return []
         if error := sync(db, owner, project):
@@ -400,6 +402,12 @@ def after_run(project_id: int, approval_id: int, left_out: list[set[str]]) -> li
         return lines
 
 
+def withdraw_approval(db: Session, user_id: int) -> None:
+    """The automation runs on one person's standing approval (gate 3), so it stops when they leave or may no longer give it.
+    The caller commits."""
+    db.execute(update(JiraBoard).where(JiraBoard.set_by == user_id).values(auto_file=False, auto_done=False, set_by=None))
+
+
 # ---------- routes ----------
 
 class SettingsIn(BaseModel):
@@ -414,17 +422,20 @@ class LinkIn(BaseModel):
     words: str = Field(max_length=200)
 
 
-def _project(db: Session, user: User) -> Project:
+def _project(db: Session, user: User) -> tuple[Project, User]:
+    """The workspace's project, and the person whose Jira link it works with."""
     project = project_of(db, user)
-    if not project:
+    owner = connector(db, project) if project else None
+    if not project or not owner:
         raise HTTPException(409, "Connect a repository first")
-    return project
+    return project, owner
 
 
-def board_json(db: Session, owner: User, project: Project) -> dict:
+def board_json(db: Session, user: User, owner: User, project: Project) -> dict:
     board = db.get(JiraBoard, project.id)
+    can = {"settings": may(db, user, "connect"), "link": may(db, user, "test"), "mcp": user.id == owner.id}
     if not board:
-        return {"configured": False, "jira_key": project.jira_key, "jira_name": project.jira_name, "tasks": []}
+        return {"configured": False, "jira_key": project.jira_key, "jira_name": project.jira_name, "tasks": [], "can": can}
     site = owner.jira_site or ""
     site = site if site.startswith("http") else f"https://{site}"
     bugs = {t.jira_key: t.test_id for t in db.scalars(select(Ticket).where(Ticket.project_id == project.id, Ticket.jira_key.is_not(None)))}
@@ -432,7 +443,7 @@ def board_json(db: Session, owner: User, project: Project) -> dict:
         "configured": True, "jira_key": project.jira_key, "jira_name": project.jira_name, "methodology": board.methodology,
         "statuses": json.loads(board.statuses), "initial_status": board.initial_status, "done_status": board.done_status,
         "auto_file": board.auto_file, "auto_done": board.auto_done, "synced_at": _iso(board.synced_at), "error": board.error,
-        "mcp": jira_mcp.connected(db, owner.id),
+        "mcp": jira_mcp.connected(db, owner.id), "can": can,
         "tasks": [{"id": t.id, "key": t.key, "url": f"{site}/browse/{t.key}", "summary": t.summary, "kind": t.kind, "is_epic": t.is_epic,
                    "module": t.module, "status_id": t.status_id, "assignee": t.assignee, "sprint": t.sprint, "link": t.link,
                    "words": sorted(task_words(t)), "bug_of": bugs.get(t.key), "verdict": t.verdict, "note": t.note,
@@ -442,33 +453,33 @@ def board_json(db: Session, owner: User, project: Project) -> dict:
 
 
 @router.get("")
-def show(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    project, owner = _project(db, user), user
+def show(user: User = allow("read"), db: Session = Depends(get_db)):
+    project, owner = _project(db, user)
     board = db.get(JiraBoard, project.id)
     tried = board.tried_at if board else None
     if tried and not tried.tzinfo:
         tried = tried.replace(tzinfo=timezone.utc)  # SQLite drops the time zone
     if board and (not tried or now() - tried > SYNC_TTL):
         sync(db, owner, project)
-    return board_json(db, owner, project)
+    return board_json(db, user, owner, project)
 
 
 @router.post("/sync")
-def sync_now(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def sync_now(request: Request, user: User = allow("read"), db: Session = Depends(get_db)):
     _check_origin(request)
-    project, owner = _project(db, user), user
+    project, owner = _project(db, user)
     if wait := syncs.retry_after(str(user.id)):
         raise HTTPException(429, f"Too many refreshes in a row. Try again in {wait} seconds", headers={"Retry-After": str(wait)})
     syncs.fail(str(user.id))
     sync(db, owner, project)
-    return board_json(db, owner, project)
+    return board_json(db, user, owner, project)
 
 
 @router.post("/settings")
-def settings(body: SettingsIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def settings(body: SettingsIn, request: Request, user: User = allow("connect"), db: Session = Depends(get_db)):
     """Connects the board, or changes how it works. The statuses are read now, so a choice is never of one that is gone."""
     _check_origin(request)
-    project, owner = _project(db, user), user
+    project, owner = _project(db, user)
     board = db.get(JiraBoard, project.id) or JiraBoard(project_id=project.id)
     try:
         jira = Jira(db, owner)
@@ -490,21 +501,23 @@ def settings(body: SettingsIn, request: Request, user: User = Depends(current_us
     board.statuses, board.initial_status, board.done_status, board.sprint_field = json.dumps(statuses), first, done, field_id
     board.set_by = user.id
     db.add(board)
+    audit(db, request, "jira.board_settings", user, f"file bugs by itself: {'on' if body.auto_file else 'off'}, "
+                                                    f"move tasks to Done: {'on' if body.auto_done else 'off'}")
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Somebody else connected the board at the same moment. Reload the page")
     sync(db, owner, project)
-    return board_json(db, owner, project)
+    return board_json(db, user, owner, project)
 
 
 @router.post("/tasks/{task_id}/link")
-def link(body: LinkIn, request: Request, task_id: int = Path(ge=1, le=MAX_INT), user: User = Depends(current_user),
+def link(body: LinkIn, request: Request, task_id: int = Path(ge=1, le=MAX_INT), user: User = allow("test"),
          db: Session = Depends(get_db)):
     """The words that decide which tests are about this task; empty goes back to its title."""
     _check_origin(request)
-    project = _project(db, user)
+    project, owner = _project(db, user)
     task = db.get(JiraTask, task_id)
     if not task or task.project_id != project.id:
         raise HTTPException(404, "No such task")
@@ -514,4 +527,4 @@ def link(body: LinkIn, request: Request, task_id: int = Path(ge=1, le=MAX_INT), 
     task.link = words or None
     task.verdict = task.note = task.checked_sha = task.checked_at = None  # said about other tests
     db.commit()
-    return board_json(db, user, project)
+    return board_json(db, user, owner, project)

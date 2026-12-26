@@ -6,6 +6,7 @@ workspace happens after that, from the dashboard, and always attaches to the acc
 import secrets
 import time
 import urllib.parse as up
+from collections.abc import Mapping
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -14,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .accounts import (
-    NAME_MAX, Throttle, email_problem, normalize_email, normalize_name, safe_next, verify_password,
+    NAME_MAX, Throttle, email_problem, hash_password, needs_rehash, normalize_email, normalize_name, safe_next, verify_password,
 )
 from .db import User, get_db
 from .integrations import (
@@ -32,17 +33,28 @@ PENDING_SECONDS = 5 * 60  # time allowed to enter the two-step code after the pa
 login_by_email = Throttle(limit=5, window=15 * 60)
 login_by_ip = Throttle(limit=30, window=15 * 60)
 signup_by_ip = Throttle(limit=10, window=60 * 60)
+SESSION_SECONDS = 14 * 24 * 60 * 60  # from signing in, however much the account is used
+
+
+def session_over(session: Mapping, user: User) -> bool:
+    """Signed out elsewhere (session_version changed), or signed in too long ago. The browser's cookie is renewed on every
+    answer, so without the second check a copied cookie that stays in use would never end."""
+    return session.get("ver", 0) != user.session_version or time.time() - session.get("auth_at", 0) > SESSION_SECONDS
 
 
 def signed_in_user(request: Request, db: Session) -> User | None:
     """The account behind the session cookie. A cookie for an account that no longer exists is dropped."""
     uid = request.session.get("uid")
     user = db.get(User, uid) if uid else None
-    # session_version changes when two-step verification is turned on or off, which signs out every other session
-    if uid and (not user or request.session.get("ver", 0) != user.session_version):
+    if uid and (not user or session_over(request.session, user)):
         request.session.clear()
         return None
     return user
+
+
+def record(db: Session, request: Request, action: str, user: User, target: str = "") -> None:
+    from .access import audit  # access.py builds on this module
+    audit(db, request, action, user, target)
 
 
 def account_json(user: User) -> dict:
@@ -130,10 +142,17 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     if not verify_password(body.password, user.password_hash if user else None) or user is None:  # hash first: same timing
         for t, k in keys:
             t.fail(k)
+        if user:
+            record(db, request, "login.failed", user)
+            db.commit()
         if wait := login_by_email.retry_after(email):
             return _too_many(wait)
         raise _field_error("password", "Email or password is incorrect", 401)
     login_by_email.clear(email)
+    if needs_rehash(user.password_hash or ""):
+        user.password_hash = hash_password(body.password)
+    record(db, request, "login.password", user)
+    db.commit()
     if not _sign_in_or_ask_code(request, user):
         return {"two_factor": True}
     return {"account": account_json(user)}
@@ -145,6 +164,7 @@ def logout(request: Request, db: Session = Depends(get_db)):
     _check_origin(request)
     if user := signed_in_user(request, db):
         user.session_version += 1
+        record(db, request, "logout", user)
         db.commit()
     request.session.clear()
     return Response(status_code=204)
@@ -220,6 +240,8 @@ def github_callback(request: Request, code: str | None = None, state: str | None
     user.github_name = (me.get("name") or "")[:200] or None  # GitHub allows longer names than the column holds
     store_github_tokens(user, tokens)
     db.add(user)
+    db.flush()
+    record(db, request, "github.linked" if current else "login.github", user, f"GitHub account {me['login']}")
     db.commit()
     if not current:
         if not _sign_in_or_ask_code(request, user):
@@ -243,6 +265,7 @@ def atlassian_callback(request: Request, code: str | None = None, state: str | N
     except HTTPException as exc:
         return _fail(request, str(exc.detail))
     store_atlassian_tokens(user, tokens)
+    record(db, request, "atlassian.linked", user, site["name"])
     user.jira_cloud_id = site["id"]
     user.jira_site = up.urlsplit(site.get("url") or "").netloc or site["name"]  # the address: ticket links are built on it
     db.commit()

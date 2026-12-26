@@ -97,6 +97,26 @@ class McpTests(unittest.TestCase):
         self.assertEqual(jf.file_approved(approved(), ISSUE, self.filer()).filed_by, "atlassian")
         self.assertEqual(self.rest.call_count, 2)
 
+    def test_a_bug_mcp_may_have_filed_is_not_filed_again(self):
+        self.sign_in()
+
+        def answer_with(result):
+            def http(method, url, json=None, **kwargs):
+                if (json or {}).get("method") != "tools/call":
+                    return self.atlassian(method, url, json=json, **kwargs)
+                if isinstance(result, Exception):
+                    raise result
+                return result
+            return mock.patch.object(jira_mcp, "_http", side_effect=http)
+        made = httpx.Response(200, json={"id": 2, "result": {"content": [{"type": "text", "text": "Created."}]}})
+        for name, result in {"no answer": jira_mcp.NoAnswer(502, "did not answer"), "gateway": httpx.Response(504),
+                             "cut off": httpx.Response(200, headers={"content-type": "text/event-stream"}, text=""),
+                             "no key": made}.items():
+            with self.subTest(name), answer_with(result), self.assertRaisesRegex(jf.JiraError, "check Jira before filing again"):
+                jf.file_approved(approved(), ISSUE, self.filer())
+        self.assertEqual(self.rest.call_count, 0)
+        with answer_with(HTTPException(502, "Could not reach")):  # never sent, so the REST API may file it
+            self.assertEqual(jf.file_approved(approved(), ISSUE, self.filer()).filed_by, "atlassian")
     def test_nothing_is_filed_without_gate_3(self):
         self.sign_in()
         with self.assertRaises(PermissionError):
@@ -132,6 +152,12 @@ class McpAddressTests(unittest.TestCase):
         for url in ("http://mcp.atlassian.com/x", "https://evil.example/x", "https://atlassian.com.evil.example/x"):
             with self.assertRaises(HTTPException):
                 jira_mcp._http("GET", url)
+
+    def test_a_request_that_was_sent_is_told_apart_from_one_that_was_not(self):
+        for error, sent in ((httpx.ReadTimeout("x"), True), (httpx.RemoteProtocolError("x"), True), (httpx.ConnectError("x"), False)):
+            with mock.patch.object(jira_mcp.httpx, "request", side_effect=error), self.assertRaises(HTTPException) as caught:
+                jira_mcp._http("POST", jira_mcp.SERVER)
+            self.assertEqual(isinstance(caught.exception, jira_mcp.NoAnswer), sent, error)
 
 
 if __name__ == "__main__":

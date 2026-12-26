@@ -30,7 +30,8 @@ from starlette.concurrency import run_in_threadpool
 from agents.trace import mask, trace
 
 from .agent_db import RiskAssessment, dump
-from .db import Project, SessionLocal, User
+from .db import Project, SessionLocal
+from .access import connector
 from .integrations import github_access_token
 from .settings import settings
 from . import capacity, pull_requests
@@ -312,7 +313,7 @@ async def analyse_pull_request(payload: dict, delivery_id: str | None = None) ->
                 if row is None:
                     trace("service.skipped", pr_id, project_id=project.id, head_sha=facts["head_sha"], reason="already handled")
                     continue
-                user = db.get(User, project.user_id)
+                user = connector(db, project)
                 token = None
                 if user and user.github_token:
                     try:
@@ -397,7 +398,7 @@ def _ci_rows(repo: str, sha: str) -> list[tuple[int, str, int, str | None]]:
                                                        RiskAssessment.state.in_(("scored", "needs_human_review")))).all()
         for row in rows:
             project = db.get(Project, row.project_id)
-            user = db.get(User, project.user_id) if project else None
+            user = connector(db, project) if project else None
             token = None
             if user and user.github_token:
                 try:

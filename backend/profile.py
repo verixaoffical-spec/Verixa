@@ -7,14 +7,16 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .accounts import hash_password, name_problem, normalize_name, password_problem
-from .api import current_user, remove_project
+from .access import allow, audit, role_of
+from .api import remove_project
 from .auth import _check_origin, _field_error, account_json
-from .db import GuideSeen, JiraMcpLink, PasswordReset, RecoveryCode, User, get_db
+from .db import GuideSeen, Invitation, JiraMcpLink, Membership, PasswordReset, Project, RecoveryCode, User, get_db
+from .jira_board import withdraw_approval
 from .twofactor import ConfirmIn, _confirm_identity, _counted, _second_factor, _sign_out_other_sessions
 
 router = APIRouter(prefix="/api/account")
@@ -30,7 +32,7 @@ class PasswordChangeIn(BaseModel):
 
 
 @router.post("/name")
-def rename(body: NameIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def rename(body: NameIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     _check_origin(request)
     name = normalize_name(body.name)
     if problem := name_problem(name):
@@ -45,7 +47,7 @@ class GuideIn(BaseModel):
 
 
 @router.post("/guides", status_code=204)
-def guide_seen(body: GuideIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def guide_seen(body: GuideIn, request: Request, user: User = allow("self"), db: Session = Depends(get_db)):
     """Remembers that this account has seen a page's guide. Saying it twice changes nothing."""
     _check_origin(request)
     if not db.get(GuideSeen, (user.id, body.page)):
@@ -58,7 +60,7 @@ def guide_seen(body: GuideIn, request: Request, user: User = Depends(current_use
 
 
 @router.post("/password")
-def change_password(body: PasswordChangeIn, request: Request, user: User = Depends(current_user),
+def change_password(body: PasswordChangeIn, request: Request, user: User = allow("self"),
                     db: Session = Depends(get_db)):
     _check_origin(request)
     if not user.password_hash:
@@ -69,12 +71,13 @@ def change_password(body: PasswordChangeIn, request: Request, user: User = Depen
     if body.new_password == body.password:
         raise _field_error("new_password", "Choose a password different from your current one")
     user.password_hash = hash_password(body.new_password)
+    audit(db, request, "account.password_changed", user)
     _sign_out_other_sessions(request, db, user)  # a stolen session stops working once the password changes
     return {"account": account_json(user)}
 
 
 @router.post("/delete", status_code=204)
-def delete_account(body: ConfirmIn, request: Request, user: User = Depends(current_user),
+def delete_account(body: ConfirmIn, request: Request, user: User = allow("self"),
                    db: Session = Depends(get_db)):
     """Deletes the account with its project, Test Library and recovery codes. With two-step verification on,
     a code is needed too."""
@@ -82,7 +85,14 @@ def delete_account(body: ConfirmIn, request: Request, user: User = Depends(curre
     _confirm_identity(request, user, body.password)
     if user.totp_secret:
         _counted(request, user, lambda: _second_factor(db, user, body.code))
-    remove_project(db, user)
+    audit(db, request, "account.deleted", user, f"user {user.id}")
+    if role_of(db, user) == "owner":  # somebody else's workspace keeps its project when a member leaves Verixa
+        remove_project(db, user)
+    db.execute(update(Project).where(Project.connected_by == user.id).values(connected_by=None))
+    withdraw_approval(db, user.id)
+    db.execute(delete(Membership).where(or_(Membership.user_id == user.id, Membership.workspace_id == user.id)))
+    db.execute(delete(Invitation).where(Invitation.workspace_id == user.id))
+    db.execute(update(Invitation).where(Invitation.invited_by == user.id).values(invited_by=None))
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.execute(delete(GuideSeen).where(GuideSeen.user_id == user.id))

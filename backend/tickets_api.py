@@ -24,7 +24,7 @@ from agents.redact import redact
 from agents.trace import trace
 
 from .agent_db import Approval, Ticket, TestRun
-from .api import current_user, project_of
+from .access import ai_work, allow, audit, connector, project_of, spend
 from .auth import _check_origin
 from .db import User, get_db
 from . import jira_board, jira_filing, ticket_service
@@ -39,7 +39,7 @@ class RedraftIn(BaseModel):
 
 
 @router.get("")
-def tickets(pr_number: int | None = Query(None, ge=1, le=10_000_000), user: User = Depends(current_user),
+def tickets(pr_number: int | None = Query(None, ge=1, le=10_000_000), user: User = allow("read"),
             db: Session = Depends(get_db)):
     """The account's ticket drafts, of one pull request or the whole repository, newest first."""
     project = project_of(db, user)
@@ -54,7 +54,7 @@ def tickets(pr_number: int | None = Query(None, ge=1, le=10_000_000), user: User
 
 
 @router.post("/draft")
-async def redraft(body: RedraftIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+async def redraft(body: RedraftIn, request: Request, user: User = allow("test"), db: Session = Depends(get_db)):
     """Drafts the tickets of one of the account's saved runs again (tickets still in draft are replaced)."""
     _check_origin(request)
     project = project_of(db, user)
@@ -63,6 +63,7 @@ async def redraft(body: RedraftIn, request: Request, user: User = Depends(curren
         raise HTTPException(404, "No such run")
     if body.run_id in DRAFTING:
         raise HTTPException(409, "The tickets of this run are already being drafted")
+    spend(ai_work, project, "AI jobs")
     DRAFTING.add(body.run_id)
     try:
         rows = await ticket_service.draft_run(body.run_id)
@@ -80,7 +81,7 @@ def own_ticket(db: Session, user: User, ticket_id: int) -> Ticket:
 
 
 @router.get("/{ticket_id}")
-def ticket(ticket_id: int = Path(ge=1, le=2**31 - 1), user: User = Depends(current_user), db: Session = Depends(get_db)):
+def ticket(ticket_id: int = Path(ge=1, le=2**31 - 1), user: User = allow("read"), db: Session = Depends(get_db)):
     row = own_ticket(db, user, ticket_id)
     run_id = db.scalar(select(TestRun.run_id).where(TestRun.id == row.run_id))
     return ticket_service.to_json(row, run_id)
@@ -103,7 +104,7 @@ def file_ticket(db: Session, user: User, row: Ticket, approval: Approval) -> Non
     try:
         issue = jira_filing.JiraIssue(project_key=project.jira_key if project else "", summary=t.title,
                                       description=description(t), labels=t.labels)
-        filed = jira_filing.file_approved(approval, issue, jira_filing.filer_for(db, user))
+        filed = jira_filing.file_approved(approval, issue, jira_filing.filer_for(db, connector(db, project) if project else None))
     except (jira_filing.JiraError, ValueError, httpx.HTTPError) as exc:  # ValueError: a key Jira would refuse anyway
         reason = str(exc) if not isinstance(exc, httpx.HTTPError) else f"could not reach Atlassian ({type(exc).__name__})"
         row.note = redact(f"Approved, but not filed: {reason}")[0][:1000]
@@ -113,8 +114,9 @@ def file_ticket(db: Session, user: User, row: Ticket, approval: Approval) -> Non
         row.filed_at, row.note = datetime.now(timezone.utc), None
         trace("gate.ticket_filed", f"{row.repo}#{row.pr_number}", ticket_id=row.id, jira_key=filed.key)
         if project:  # T-068: on the Jira Board where new work starts, with what the failing page looked like
-            jira_board.place(db, user, project, filed.key)
-            jira_board.attach_screenshot(db, user, filed.key, row)
+            if owner := connector(db, project):  # with the link that filed it, not the approver's own
+                jira_board.place(db, owner, project, filed.key)
+                jira_board.attach_screenshot(db, owner, filed.key, row)
 
 
 @contextmanager
@@ -136,13 +138,13 @@ def _response(db: Session, row: Ticket) -> dict:
 
 @router.post("/{ticket_id}/approve")
 def approve(body: ApproveIn, request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1),
-            user: User = Depends(current_user), db: Session = Depends(get_db)):
+            user: User = allow("test"), db: Session = Depends(get_db)):
     _check_origin(request)
     with _one_at_a_time(ticket_id):
-        return _approve(body, user, db, ticket_id)
+        return _approve(body, request, user, db, ticket_id)
 
 
-def _approve(body: ApproveIn, user: User, db: Session, ticket_id: int) -> dict:
+def _approve(body: ApproveIn, request: Request, user: User, db: Session, ticket_id: int) -> dict:
     row = own_ticket(db, user, ticket_id)
     if row.state != "draft":
         raise HTTPException(409, f"This ticket was already {row.state}")
@@ -158,6 +160,7 @@ def _approve(body: ApproveIn, user: User, db: Session, ticket_id: int) -> dict:
                         gate="ticket", approved_by=user.id, state="approved", note=f"ticket {row.id}: {row.title}"[:1000],
                         finished_at=when)
     db.add(approval)
+    audit(db, request, "ticket.approved", user, row.title)
     db.flush()
     row.state, row.approval_id, row.decided_by, row.decided_at = "approved", approval.id, user.id, when
     db.commit()  # the approval is on record before anything leaves Verixa
@@ -168,7 +171,7 @@ def _approve(body: ApproveIn, user: User, db: Session, ticket_id: int) -> dict:
 
 
 @router.post("/{ticket_id}/file")
-def file_again(request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1), user: User = Depends(current_user),
+def file_again(request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1), user: User = allow("test"),
                db: Session = Depends(get_db)):
     _check_origin(request)
     with _one_at_a_time(ticket_id):
@@ -184,7 +187,7 @@ def file_again(request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1), user
 
 @router.post("/{ticket_id}/reject")
 def reject(body: RejectIn, request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1),
-           user: User = Depends(current_user), db: Session = Depends(get_db)):
+           user: User = allow("test"), db: Session = Depends(get_db)):
     _check_origin(request)
     row = own_ticket(db, user, ticket_id)
     if row.state != "draft":

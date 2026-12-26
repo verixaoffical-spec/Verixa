@@ -27,6 +27,7 @@ os.environ.update({
     "WEBHOOK_SECRET": "e2e-only-webhook-secret-0123456789",
     "AGENT_TRACE_FILE": str(TRACE),
     "AGENT_TRACE_CONSOLE": "0",
+    "AI_PER_HOUR": "1000000", "TEST_RUNS_PER_HOUR": "1000000",  # the specs press the same buttons all hour
     "AGENT_CI_CHECK": "0",  # GitHub is scripted here, and the scripts have no CI
 })
 for name in ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ATLASSIAN_CLIENT_ID", "ATLASSIAN_CLIENT_SECRET"):
@@ -45,7 +46,7 @@ import uvicorn  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
 from backend.accounts import hash_password  # noqa: E402
-from backend.db import GuideSeen, Project, SessionLocal, User, engine  # noqa: E402
+from backend.db import GuideSeen, Membership, Project, SessionLocal, User, engine  # noqa: E402
 from backend.security import seal  # noqa: E402
 from scripts import seed_demo  # noqa: E402
 
@@ -55,6 +56,15 @@ def seed() -> None:
     seed_demo.main()
     with SessionLocal() as db:
         db.add(User(email="noproject@verixa.dev", name="No Project", password_hash=hash_password(seed_demo.PASSWORD)))
+        if not LIVE:  # T-068: a workspace whose Jira is script_jira(), and a viewer in it
+            board, viewer = (User(email=f"{n}@verixa.dev", name=name, password_hash=hash_password(seed_demo.PASSWORD)) for n, name in
+                             (("board", "Board Owner"), ("board-viewer", "Board Viewer")))
+            board.github_token, board.atlassian_token, board.github_login = seal("demo"), seal("demo"), "board"
+            board.jira_cloud_id, board.jira_site, board.atlassian_expires_at = "cloud-1", "demo.atlassian.net", 4102444800
+            db.add_all([board, viewer])
+            db.flush()
+            db.add_all([Project(user_id=board.id, repo="board/shop", jira_key="QA", jira_name="QA Board"),
+                        Membership(user_id=viewer.id, workspace_id=board.id, role="viewer")])
         if LIVE:
             user = User(email="live@verixa.dev", name="Live Tester", password_hash=hash_password(seed_demo.PASSWORD),
                         github_token=seal(os.environ["E2E_GITHUB_TOKEN"]), github_login="live", atlassian_token=seal("unused"),
@@ -65,7 +75,7 @@ def seed() -> None:
         db.flush()
         if "--show-guide" not in sys.argv:  # T-077: the other specs are about their own screens, not a first visit
             db.add_all(GuideSeen(user_id=u, page=page) for u in db.scalars(select(User.id)).all()
-                       for page in ("connect", "library", "risk", "tests", "agents", "security", "profile"))
+                       for page in ("connect", "library", "risk", "tests", "agents", "jira", "security", "profile"))
         db.commit()
 
 
@@ -201,9 +211,32 @@ def script_github_and_model() -> None:
         writer.model = ScriptedModel(which=min(index, 1))
 
 
+def script_jira() -> None:
+    """T-068: what the Jira Board reads. Anything else, such as a write, is a 404."""
+    import httpx
+
+    from backend import jira_board
+
+    statuses = [{"id": i, "name": name, "statusCategory": {"key": key}} for i, name, key in
+                (("1", "To Do", "new"), ("2", "In Progress", "indeterminate"), ("3", "Done", "done"))]
+    tasks = [("QA-1", "Discount module", 0), ("QA-2", "Login page", 1), ("QA-3", "Old footer", 2)]
+    answers = {
+        "/project/QA/statuses": [{"name": "Task", "statuses": statuses}],
+        "/field": [{"id": "summary"}],
+        "/search/jql": {"issues": [{"key": key, "fields": {"summary": title, "status": statuses[s], "issuetype": {"name": "Task"}}}
+                                   for key, title, s in tasks]},
+    }
+
+    def call(method, url, **kwargs):
+        answer = answers.get(url.split("/rest/api/3", 1)[1]) if method == "GET" else None
+        return httpx.Response(200, json=answer) if answer is not None else httpx.Response(404, json={})
+
+    jira_board._call = call
+
+
 def capture_email() -> None:
     """No mail server in the tests. Emails go to a file the tests read, the way a person reads an inbox."""
-    from backend import email_verify, password_reset
+    from backend import email_verify, password_reset, team_api
 
     def send_email(to: str, subject: str, text: str) -> None:
         with MAIL.open("a", encoding="utf-8") as inbox:
@@ -211,6 +244,7 @@ def capture_email() -> None:
 
     password_reset.send_email = send_email
     email_verify.send_email = send_email
+    team_api.send_email = send_email
 
 
 if __name__ == "__main__":
@@ -218,5 +252,6 @@ if __name__ == "__main__":
     capture_email()
     if not LIVE:
         script_github_and_model()
+        script_jira()
     print(f"e2e server on {PORT}, database {DB}", flush=True)
     uvicorn.run("backend.main:app", host="localhost", port=PORT, log_level="warning")

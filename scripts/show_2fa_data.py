@@ -33,5 +33,5 @@ with SessionLocal() as db:
     for email, code_hash, used_at in codes:
         print(f"  {email:<34} {short(code_hash, 30):<34} {'used ' + used_at.strftime('%Y-%m-%d %H:%M') if used_at else 'unused'}")
 
-    print("\nWhat good looks like: secrets start with gAAAA (encrypted), hashes start with scrypt$, "
+    print("\nWhat good looks like: secrets start with gAAAA (encrypted), hashes start with $argon2id$, "
           "and a used recovery code shows the time it was used.")

@@ -168,8 +168,12 @@ class AtlassianFiler:
         site = self.site if not self.site or self.site.startswith("http") else f"https://{self.site}"
         if self.mcp_user is not None:
             from . import jira_mcp
-            if key := jira_mcp.create(self.mcp_user, self.cloud_id, issue.project_key, issue.summary, issue.issue_type,
-                                      issue.description, issue.labels):
+            try:
+                key = jira_mcp.create(self.mcp_user, self.cloud_id, issue.project_key, issue.summary, issue.issue_type,
+                                      issue.description, issue.labels)
+            except jira_mcp.Unsure as exc:
+                raise JiraError(f"{exc.detail}; {UNSURE}") from exc
+            if key:
                 return FiledIssue(key=key, url=f"{site}/browse/{key}" if site else "", filed_by="jira_mcp")
         r = _post(f"{self.api}/ex/jira/{self.cloud_id}/rest/api/3/issue",
                   {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}, payload(issue))

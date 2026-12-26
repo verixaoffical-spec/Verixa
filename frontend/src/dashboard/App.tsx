@@ -65,7 +65,8 @@ export default function App() {
   const [atlassian, setAtlassian] = useState<Session['atlassian']>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [hook, setHook] = useState<HookState>('off');
-  const [guidesSeen, setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
+  const [canConnect, setCanConnect] = useState(true);  // members and viewers do not choose the repository
+  const [guidesSeen,setGuidesSeen] = useState<string[] | null>(null);  // null until the session is loaded
   const opened = useRef(new Set<View>());
   opened.current.add(view);
   // Shown only if the open view's code is still on its way (a slow network before the idle prefetch finished)
@@ -120,7 +121,10 @@ export default function App() {
     const wanted = location.hash.slice(1);
     const open = (next: View) => show(location.hash === '#security' ? 'security' : location.hash === '#profile' ? 'profile' : next);
     const p = s.project;
-    if (!s.github || !s.atlassian) {
+    // In somebody else's workspace the project works with that workspace's links, so a person needs none of their own
+    const guest = !!s.workspace && s.workspace.role !== 'owner';
+    setCanConnect(!s.workspace || s.workspace.role === 'owner' || s.workspace.role === 'admin');
+    if (!(guest && p) && (!s.github || !s.atlassian)) {
       // Asking for the Test Library or Risk Analysis before linking shows their "connect first" screen
       open(wanted === 'library' || wanted === 'risk' || wanted === 'tests' || wanted === 'agents' || wanted === 'jira' ? wanted : 'connect');
       return;
@@ -195,7 +199,7 @@ export default function App() {
     <div className="app">
       <Rail view={view} onView={show} account={account} unsavedChanges={library.changes} onSignedOut={onSignedOut} />
       <main>
-        <ConnectView hidden={view !== 'connect'} account={account} github={github} atlassian={atlassian} link={link} hook={hook}
+        <ConnectView hidden={view !== 'connect'} account={account} github={github} atlassian={atlassian} link={link} hook={hook} canConnect={canConnect}
                      onConnected={(newLink, newHook) => { setLink(newLink); setHook(newHook); }}
                      onChangeRepo={() => { setLink(null); setHook('off'); }}
                      onOpenLibrary={() => show('library')} />

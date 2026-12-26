@@ -44,7 +44,8 @@ from backend.db import SessionLocal  # noqa: E402
 
 # 1. config.yaml is the source of the chains, and the code holds no model name
 cfg = yaml.safe_load(pathlib.Path("backend/llm/config.yaml").read_text(encoding="utf-8"))["chains"]
-check("config.yaml has the analysis, select, classify and draft chains", set(cfg) == {"analysis", "select", "classify", "draft"})
+check("config.yaml has the analysis, select, classify, draft and report chains",
+      set(cfg) == {"analysis", "select", "classify", "draft", "report"})  # report: T-071
 check("agents.llm reads its chains from config.yaml", llm.DEFAULT_CHAINS == cfg)
 names = {m for chain in cfg.values() for m in chain} | {m.split("/", 1)[1] for chain in cfg.values() for m in chain}
 code = [p for d in ("agents", "backend") for p in pathlib.Path(d).rglob("*.py") if "migrations" not in p.parts]

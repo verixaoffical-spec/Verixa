@@ -12,6 +12,7 @@ interface Props {
   atlassian: Session['atlassian'];
   link: Link | null;
   hook: HookState;
+  canConnect: boolean;  // false for members and viewers: the workspace's owner or an admin does this
   onConnected: (link: Link, hook: HookState) => void;
   onChangeRepo: () => void;
   onOpenLibrary: () => void;
@@ -47,7 +48,7 @@ function TimelineNode({ state, title, sub }: { state: StepState; title: string; 
   );
 }
 
-export default function ConnectView({ hidden, account, github, atlassian, link, hook, onConnected, onChangeRepo, onOpenLibrary }: Props) {
+export default function ConnectView({ hidden, account, github, atlassian, link, hook, canConnect, onConnected, onChangeRepo, onOpenLibrary }: Props) {
   const toast = useToast();
   const [targets, setTargets] = useState<Targets>({ repos: [], projects: [] });
   const [targetsProblem, setTargetsProblem] = useState<{ message: string; relink: boolean } | null>(null);  // why the lists are empty
@@ -78,7 +79,7 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
 
   // Once both services are linked, load the repositories and Jira projects to choose from
   useEffect(() => {
-    if (!linked) return;
+    if (!linked || !canConnect) return;
     api.targets().then(t => {
       setTargets(t);
       setRepo(link?.repo ?? t.repos[0] ?? '');
@@ -88,7 +89,7 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
     }).catch(err => {
       if (!(err instanceof ApiError && err.status === 401)) setTargetsProblem({ message: err.message, relink: err instanceof ApiError && err.status === 409 });
     });
-  }, [linked]);
+  }, [linked, canConnect]);
 
   // Step 1: link GitHub, step 2: choose a repository, step 3: create the webhook, then done
   const step = connecting ? 3 : link ? 4 : linked ? 2 : 1;
@@ -127,7 +128,9 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
 
   // What the first step says, depending on what is linked so far
   let signInLabel = 'Continue with GitHub and Atlassian', signedAs = '';
-  if (linked) {
+  if (!canConnect) {
+    signedAs = "The workspace's owner or an admin connects GitHub and Jira. You do not need to link your own.";
+  } else if (linked) {
     signInLabel = 'GitHub and Jira linked';
     signedAs = `Linked as @${github!.login} with Jira site ${atlassian!.site}`;
   } else if (github) {
@@ -156,9 +159,9 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
         </div>
 
         <Step state={stateOf(1)} icon={icons.user} title="GitHub and Jira" hint="One approval covers both">
-          <button className="btn act" disabled={linked || leaving} onClick={signIn}>{signInLabel}</button>
+          <button className="btn act" disabled={linked || leaving || !canConnect} onClick={signIn}>{signInLabel}</button>
           {signedAs && <div className="note">{signedAs}</div>}
-          {atlassian && (
+          {atlassian && canConnect && (
             <div className="jira-mcp">
               <span><b>File bugs through Jira MCP</b>
                 <small>{mcp ? "Connected. Approved bugs are filed by Atlassian's MCP server."
@@ -187,15 +190,15 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
                 {targets.projects.map(p => <option key={p.key} value={p.key}>{p.name} ({p.key})</option>)}
               </select>
             </label>
-            <button className="btn" disabled={connecting} onClick={connect}>Connect and create webhook</button>
+            <button className="btn" disabled={connecting || !canConnect} onClick={connect}>Connect and create webhook</button>
           </div>
           {link && <div className="note">{link.repo} is linked to {link.project}</div>}
           {link && (
             <div className="gh-features">
               <b>GitHub features</b>
-              <label><input type="checkbox" checked={prComments} onChange={e => switchPrComments(e.target.checked)} />
+              <label><input type="checkbox" checked={prComments} disabled={!canConnect} onChange={e => switchPrComments(e.target.checked)} />
                 <span>Comment on pull requests<small>After each analysis Verixa writes the risk, the reasoning and what to test under the
-                  pull request on GitHub, as you. A new push edits that comment instead of adding another.</small></span></label>
+                  pull request on GitHub, as the account that connected the repository. A new push edits that comment instead of adding another.</small></span></label>
             </div>
           )}
         </Step>
@@ -218,7 +221,7 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
             <i></i><span>{link ? 'Connected' : linked ? 'Choose a repository' : 'Waiting for GitHub and Jira'}</span>
           </span>
           <div className="bar-actions">
-            {link && <button className="btn ghost" onClick={changeRepo}>Change repository</button>}
+            {link && canConnect && <button className="btn ghost" onClick={changeRepo}>Change repository</button>}
             <button className="btn" disabled={!link} onClick={onOpenLibrary}>Open Test Library</button>
           </div>
         </div>

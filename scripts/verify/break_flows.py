@@ -20,7 +20,8 @@ SIGNUP, CONNECT = "SignUpAndLogInFlow", "ConnectFlow"
 SCORE, RUN = "PullRequestScoringFlow", "RunNowAndJiraFlow.test_run_now_finds_the_bug_and_the_approved_ticket_reaches_jira"
 BREAKS = {
     "log in accepts any password": (SIGNUP, "backend/accounts.py",
-                                    "    return hmac.compare_digest(actual, base64.b64decode(digest))", "    return True"),
+                                    "        return _ARGON2.verify(stored or _NOBODY, password) and bool(stored)",
+                                    "        return True"),  # Argon2: every new password; scrypt is only for old hashes
     "log out keeps the session": (SIGNUP, "backend/auth.py", "    request.session.clear()\n    return Response(status_code=204)",
                                   "    user and request.session.update(ver=user.session_version)\n    return Response(status_code=204)"),
     "the sign in callback skips its state check": (CONNECT, "backend/auth.py",

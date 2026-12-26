@@ -39,7 +39,7 @@ def main() -> None:
     facts = {
         "exists": True,
         "hash_fingerprint": hashlib.sha256(stored.encode()).hexdigest()[:12],  # changes when the hash changes
-        "hash_is_scrypt": stored.startswith("scrypt$"),
+        "hash_is_argon2": stored.startswith("$argon2id$"),
         "password_in_plain_text": bool(password) and (password in stored or password in json.dumps(dict(user))),
         "session_version": user["session_version"],
         "reset_rows": len(rows),

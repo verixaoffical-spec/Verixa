@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .access import allow, audit, connector, membership, project_of
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
@@ -25,26 +26,15 @@ MAX_INT = 2 ** 31 - 1  # the largest number the database columns hold
 saves_by_user = Throttle(limit=20, window=60)  # checking a full library takes seconds, so one account cannot repeat it
 
 
-def current_user(request: Request, db: Session = Depends(get_db)) -> User:
-    """401 always means the session is gone, so the dashboard knows to send the person to log in."""
-    user = signed_in_user(request, db)
-    if not user:
-        raise HTTPException(401, "Sign in first")
-    return user
-
-
-def project_of(db: Session, user: User) -> Project | None:
-    return db.scalar(select(Project).where(Project.user_id == user.id))
-
-
 def remove_project(db: Session, user: User) -> None:
-    """Removes the webhook, the Test Library and the project. GitHub being unreachable never blocks this."""
-    project = db.scalar(select(Project).where(Project.user_id == user.id).with_for_update())
+    """Removes the webhook, the Test Library and the project of the user's workspace. GitHub being unreachable never blocks this."""
+    project = project_of(db, user, lock=True)
     if not project:
         return
-    if project.hook_id and user.github_token:
+    owner = connector(db, project)
+    if project.hook_id and owner and owner.github_token:
         try:
-            delete_webhook(github_access_token(db, user), project.repo, project.hook_id)
+            delete_webhook(github_access_token(db, owner), project.repo, project.hook_id)
         except (HTTPException, InvalidToken):
             pass
     db.execute(delete(SpecFile).where(SpecFile.project_id == project.id))
@@ -63,7 +53,7 @@ def session(request: Request, db: Session = Depends(get_db)):
     """Everything the dashboard needs on load, so a refresh never loses state."""
     user = signed_in_user(request, db)
     empty: dict[str, Any] = {"account": None, "github": None, "atlassian": None, "project": None, "specs": [], "collection": None,
-                             "guides_seen": []}
+                             "guides_seen": [], "workspace": None}
     if not user:
         return empty
     project = project_of(db, user)
@@ -72,6 +62,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         "account": account_json(user),
         "github": {"login": user.github_login, "name": user.github_name or user.github_login} if user.github_token else None,
         "atlassian": {"site": user.jira_site, "mcp": db.get(JiraMcpLink, user.id) is not None} if user.atlassian_token else None,
+        "workspace": {"id": membership(db, user)[0], "role": membership(db, user)[1]},
         "guides_seen": list(db.scalars(select(GuideSeen.page).where(GuideSeen.user_id == user.id).order_by(GuideSeen.page))),
     }
     if project:
@@ -89,7 +80,7 @@ def session(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/targets")
-def targets(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def targets(user: User = allow("connect"), db: Session = Depends(get_db)):
     if not user.github_token or not user.atlassian_token:
         raise HTTPException(403, NOT_LINKED)
     return {"repos": list_repos(github_access_token(db, user)), "projects": list_jira_projects(db, user)}
@@ -119,7 +110,7 @@ def _wait_for_delivery(db: Session, project: Project, tries: int = 8) -> bool:
 
 
 @router.post("/connect")
-def connect(body: ConnectIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def connect(body: ConnectIn, request: Request, user: User = allow("connect"), db: Session = Depends(get_db)):
     _check_origin(request)
     if not user.github_token or not user.atlassian_token:
         raise HTTPException(403, NOT_LINKED)
@@ -128,14 +119,21 @@ def connect(body: ConnectIn, request: Request, user: User = Depends(current_user
     if not jira:
         raise HTTPException(400, "That Jira project was not found")
 
-    project = project_of(db, user) or Project(user_id=user.id)
-    if project.hook_id and project.repo != body.repo:
-        delete_webhook(token, project.repo, project.hook_id)  # switching repository removes the old webhook
+    project = project_of(db, user) or Project(user_id=membership(db, user)[0])
+    before = connector(db, project) if project.id else None
+    if before and (project.jira_key, before.jira_cloud_id) != (jira["key"], user.jira_cloud_id):
+        # T-068: the board's statuses, and the approval to file bugs by itself, were for the Jira project it leaves
+        db.execute(delete(JiraTask).where(JiraTask.project_id == project.id))
+        db.execute(delete(JiraBoard).where(JiraBoard.project_id == project.id))
+    if project.hook_id and project.repo != body.repo and before and before.github_token:
+        delete_webhook(github_access_token(db, before), project.repo, project.hook_id)  # switching repository removes the old webhook
     project.hook_id = ensure_webhook(token, body.repo)
     project.repo = body.repo
     project.jira_key, project.jira_name = jira["key"], jira["name"]
     project.webhook_verified_at = None
+    project.connected_by = user.id
     db.add(project)
+    audit(db, request, "project.connected", user, f"{body.repo}, Jira {jira['key']}")
     db.commit()
 
     ping_webhook(token, body.repo, project.hook_id)
@@ -160,9 +158,11 @@ def connect(body: ConnectIn, request: Request, user: User = Depends(current_user
 
 
 @router.post("/disconnect", status_code=204)
-def disconnect(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def disconnect(request: Request, user: User = allow("connect"), db: Session = Depends(get_db)):
     """Disconnecting a project that is already gone succeeds, so a retry is always safe."""
     _check_origin(request)
+    if project := project_of(db, user):
+        audit(db, request, "project.disconnected", user, project.repo)
     remove_project(db, user)
     db.commit()
     return Response(status_code=204)
@@ -201,7 +201,7 @@ class ApplyIn(BaseModel):
 def _apply(db: Session, user: User, body: ApplyIn) -> dict:
     """Saves, updates and deletes in one transaction: either every change lands or none does."""
     # Locking the project row makes two simultaneous saves run one after the other.
-    project = db.scalar(select(Project).where(Project.user_id == user.id).with_for_update())
+    project = project_of(db, user, lock=True)
     if not project:
         raise HTTPException(409, "Connect a repository first")
 
@@ -244,7 +244,7 @@ def _apply(db: Session, user: User, body: ApplyIn) -> dict:
 
 
 @router.post("/library/apply")
-def apply_library(body: ApplyIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def apply_library(body: ApplyIn, request: Request, user: User = allow("test"), db: Session = Depends(get_db)):
     _check_origin(request)
     if wait := saves_by_user.retry_after(str(user.id)):
         raise HTTPException(429, f"Too many saves in a row. Try again in {wait} seconds", headers={"Retry-After": str(wait)})
@@ -254,7 +254,7 @@ def apply_library(body: ApplyIn, request: Request, user: User = Depends(current_
 
 @router.delete("/library/specs/{name}", status_code=204)
 def delete_spec(request: Request, name: str = Path(max_length=255), revision: int | None = Query(None, ge=1, le=MAX_INT),
-                user: User = Depends(current_user), db: Session = Depends(get_db)):
+                user: User = allow("test"), db: Session = Depends(get_db)):
     """Deleting a file that is already gone succeeds, so a retry is always safe."""
     _check_origin(request)
     _apply(db, user, ApplyIn(delete_specs=[SpecDeleteIn(name=name, revision=revision)]))
@@ -263,7 +263,7 @@ def delete_spec(request: Request, name: str = Path(max_length=255), revision: in
 
 @router.delete("/library/collection", status_code=204)
 def delete_collection(request: Request, revision: int | None = Query(None, ge=1, le=MAX_INT),
-                      user: User = Depends(current_user), db: Session = Depends(get_db)):
+                      user: User = allow("test"), db: Session = Depends(get_db)):
     _check_origin(request)
     _apply(db, user, ApplyIn(delete_collection=RevisionIn(revision=revision)))
     return Response(status_code=204)

@@ -74,7 +74,7 @@ compiles can still check the wrong thing: read it, correct it if needed, then ap
 choose what Verixa may do by itself:
 - **File bugs in Jira automatically.** Each real bug a run finds is filed where new work starts (in Scrum, in the active
   sprint) with the failing page's screenshot, for the project manager to assign. A failure that already has an open bug
-  becomes a comment on it. Switch it off and every bug waits for your approval under Tickets, as before.
+  becomes a comment on it. This is off until you switch it on: every bug waits for your approval under Tickets.
 - **Move tasks to Done when their tests pass.** Only when every related test ran and passed; a task with a failing test
   is never moved, and Verixa says why in Jira. A task matches tests that share a word with its title; open a task to
   type better words if the wrong tests are matched.

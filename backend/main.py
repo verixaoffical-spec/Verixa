@@ -22,8 +22,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from agents.trace import add_listener
 
-from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, jira_mcp, live, pr_comment, model_calls, password_reset,
-               profile, runs_api, tickets_api, twofactor, workflow_api, sandbox)
+from . import (access, analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, jira_mcp, live, model_calls,
+               password_reset, pr_comment, profile, runs_api, sandbox, team_api, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
@@ -61,7 +61,7 @@ app.add_middleware(
     secret_key=settings.secret_key,
     same_site="lax",
     https_only=HTTPS,
-    max_age=60 * 60 * 24 * 14,
+    max_age=auth.SESSION_SECONDS,
 )
 # Text answers (pages, scripts, styles, JSON) travel compressed; media and archives are compressed already, and a range
 # request for the intro video must get the bytes it asked for.
@@ -280,6 +280,8 @@ app.include_router(jira_mcp.router)
 app.include_router(jira_board.router)
 app.include_router(pr_comment.router)
 app.include_router(workflow_api.router)
+app.include_router(team_api.router)
+access.check_routes(app)
 
 
 @app.get("/health", response_model=None)  # the union return type is for mypy; FastAPI must not build a model from it
