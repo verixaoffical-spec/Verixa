@@ -16,7 +16,6 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
-from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -25,6 +24,7 @@ from agents.trace import add_listener
 from . import (access, analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_board, jira_mcp, live, model_calls,
                password_reset, pr_comment, profile, runs_api, sandbox, team_api, tickets_api, twofactor, workflow_api)
 from .agent_db import init_agent_db
+from .compress import CompressionMiddleware
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
 from .db import Project, SessionLocal, get_db, init_db, now
 from .playwright_runner import NODE_MODULES
@@ -63,9 +63,9 @@ app.add_middleware(
     https_only=HTTPS,
     max_age=auth.SESSION_SECONDS,
 )
-# Text answers (pages, scripts, styles, JSON) travel compressed; media and archives are compressed already, and a range
+# Text answers (pages, scripts, styles, JSON) travel compressed, Brotli or gzip; media and archives are compressed already, and a range
 # request for the intro video must get the bytes it asked for.
-app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6,
+app.add_middleware(CompressionMiddleware, minimum_size=1024, compresslevel=6,
                    exclude_content_types=("text/event-stream", "video/", "image/png", "image/jpeg", "image/webp",
                                           "application/zip", "application/octet-stream"))
 MAX_BODY_BYTES = 32 * 1024 * 1024  # 50 specs at 500 KB plus a 5 MB collection, with room to spare
