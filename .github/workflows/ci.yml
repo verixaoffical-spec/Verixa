@@ -172,3 +172,28 @@ jobs:
           FLOW_BROWSER: "1"
       - name: Break each flow and expect the tests to notice
         run: python scripts/verify/break_flows.py
+
+  # Hardening 7d: a known vulnerability in a dependency fails CI. npm audit reads only the lock files; pip-audit checks
+  # what requirements.txt installs.
+  dependency-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt pip-audit
+      - name: Python packages (pip-audit)
+        run: pip-audit --skip-editable --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Frontend packages (npm audit)
+        run: npm audit --audit-level=high
+        working-directory: frontend
+      - name: Test runner packages (npm audit)
+        run: npm audit --audit-level=high
+        working-directory: tests/e2e
