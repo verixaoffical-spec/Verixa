@@ -119,6 +119,13 @@ def file_ticket(db: Session, user: User, row: Ticket, approval: Approval) -> Non
                 jira_board.attach_screenshot(db, owner, filed.key, row)
 
 
+def _locked(db: Session, row: Ticket) -> Ticket:
+    """Reads the ticket again and holds its row until the next commit. FILING stops a double click in this process; this
+    stops a second server from approving or filing the same ticket at once (PostgreSQL; SQLite has one writer anyway)."""
+    db.refresh(row, with_for_update=True)
+    return row
+
+
 @contextmanager
 def _one_at_a_time(ticket_id: int):
     if ticket_id in FILING:
@@ -145,7 +152,7 @@ def approve(body: ApproveIn, request: Request, ticket_id: int = Path(ge=1, le=2*
 
 
 def _approve(body: ApproveIn, request: Request, user: User, db: Session, ticket_id: int) -> dict:
-    row = own_ticket(db, user, ticket_id)
+    row = _locked(db, own_ticket(db, user, ticket_id))
     if row.state != "draft":
         raise HTTPException(409, f"This ticket was already {row.state}")
     if body.title is not None or body.summary is not None:  # the person's correction, cleaned like everything else
@@ -165,7 +172,8 @@ def _approve(body: ApproveIn, request: Request, user: User, db: Session, ticket_
     row.state, row.approval_id, row.decided_by, row.decided_at = "approved", approval.id, user.id, when
     db.commit()  # the approval is on record before anything leaves Verixa
     trace("gate.ticket_approved", f"{row.repo}#{row.pr_number}", ticket_id=row.id, approval_id=approval.id)
-    file_ticket(db, user, row, approval)
+    if _locked(db, row).state == "approved" and not row.jira_key:  # "File again" on another server may have filed it
+        file_ticket(db, user, row, approval)
     db.commit()
     return _response(db, row)
 
@@ -175,7 +183,7 @@ def file_again(request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1), user
                db: Session = Depends(get_db)):
     _check_origin(request)
     with _one_at_a_time(ticket_id):
-        row = own_ticket(db, user, ticket_id)
+        row = _locked(db, own_ticket(db, user, ticket_id))
         approval = db.get(Approval, row.approval_id) if row.approval_id else None
         if row.state != "approved" or approval is None:
             raise HTTPException(409, "Only an approved ticket that is not filed yet can be filed" if row.state != "filed"
