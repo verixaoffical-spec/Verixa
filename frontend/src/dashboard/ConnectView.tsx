@@ -53,6 +53,17 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
   const [targetsProblem, setTargetsProblem] = useState<{ message: string; relink: boolean } | null>(null);  // why the lists are empty
   const [repo, setRepo] = useState('');
   const [projectKey, setProjectKey] = useState('');
+  const [mcp, setMcp] = useState(!!atlassian?.mcp);  // T-065: approved bugs are filed through Atlassian's MCP server
+  useEffect(() => setMcp(!!atlassian?.mcp), [atlassian]);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('mcp') !== 'failed') return;
+    toast('Jira MCP sign in did not finish. Try again');
+    history.replaceState(null, '', location.pathname + location.hash);
+  }, [toast]);
+  const disconnectMcp = async () => {
+    try { await api.disconnectMcp(); setMcp(false); toast('Jira MCP disconnected'); }
+    catch (err) { toast(err instanceof ApiError ? err.message : 'Could not disconnect Jira MCP'); }
+  };
   const [lines, setLines] = useState<Line[]>([]);  // the terminal output of the last connect
   const [connecting, setConnecting] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -140,6 +151,15 @@ export default function ConnectView({ hidden, account, github, atlassian, link, 
         <Step state={stateOf(1)} icon={icons.user} title="GitHub and Jira" hint="One approval covers both">
           <button className="btn act" disabled={linked || leaving} onClick={signIn}>{signInLabel}</button>
           {signedAs && <div className="note">{signedAs}</div>}
+          {atlassian && (
+            <div className="jira-mcp">
+              <span><b>File bugs through Jira MCP</b>
+                <small>{mcp ? "Connected. Approved bugs are filed by Atlassian's MCP server."
+                  : "Optional. Sign in to Atlassian's MCP server and it files approved bugs in Jira. Until then Verixa uses Jira's API."}</small></span>
+              {mcp ? <button type="button" className="btn ghost sm" onClick={disconnectMcp}>Disconnect</button>
+                : <a className="btn ghost sm" href="/api/jira/mcp/connect">Connect Jira MCP</a>}
+            </div>
+          )}
         </Step>
 
         <Step state={stateOf(2)} icon={icons.folder} title="Repository and project" hint="What Verixa watches, and where tickets go">

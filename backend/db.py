@@ -72,6 +72,13 @@ class GuideSeen(Base):
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class JiraMcpLink(Base):
+    """T-065: a person's sign in to Atlassian's MCP server, which files approved bugs in Jira."""
+    __tablename__ = "jira_mcp_links"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[str] = mapped_column(Text)  # encrypted JSON: client id, token address and tokens
+
+
 class PasswordReset(Base):
     """A forgot password link. Only a hash of its token is stored, so a copy of the database cannot reset anyone."""
     __tablename__ = "password_resets"

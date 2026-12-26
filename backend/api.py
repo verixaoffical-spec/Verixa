@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
-from .db import Collection, GuideSeen, Project, SpecFile, User, get_db
+from .db import Collection, GuideSeen, JiraMcpLink, Project, SpecFile, User, get_db
 from .integrations import (
     delete_webhook, ensure_webhook, github_access_token, list_jira_projects, list_repos, ping_webhook, webhook_url,
 )
@@ -69,7 +69,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         **empty,
         "account": account_json(user),
         "github": {"login": user.github_login, "name": user.github_name or user.github_login} if user.github_token else None,
-        "atlassian": {"site": user.jira_site} if user.atlassian_token else None,
+        "atlassian": {"site": user.jira_site, "mcp": db.get(JiraMcpLink, user.id) is not None} if user.atlassian_token else None,
         "guides_seen": list(db.scalars(select(GuideSeen.page).where(GuideSeen.user_id == user.id).order_by(GuideSeen.page))),
     }
     if project:

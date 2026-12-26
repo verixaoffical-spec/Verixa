@@ -8,10 +8,10 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 
 **Using Verixa:** [user guide](docs/USER_GUIDE.md). **Installing it:** [installation and operations](docs/DEPLOYMENT.md).
 
-## Status at a glance (2026-12-14)
+## Status at a glance (2026-12-26)
 
-**71 of 76 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
-`scripts/verify/run.py`. The 5 tasks left wait for Jira and AI provider keys (see "What is left").
+**77 of 82 version 1.0 tasks are done and verified.** Each one has a PASS row in `docs/VERIFICATION.md`, written by
+`scripts/verify/run.py`. What is left waits for one real Jira filing (see "What is left").
 
 ### What is done
 | Area | What works | Tasks |
@@ -29,6 +29,7 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 | Gate 2: drafted tests | A draft enters the Test Library only after a person approves it | T-049 |
 | Report Agent | Root cause with log citations; one ticket draft per real bug with expected and actual values | T-071, T-072, T-075 |
 | Gate 3: ticket + Jira filing | A ticket is filed to Jira only after approval. If Jira fails, the approval is kept and "Try filing again" works, with no double filing | T-074 |
+| Jira MCP (optional) | **Connect Jira MCP** on the Connect page signs in to Atlassian's MCP server, which then files approved bugs (tool `createJiraIssue`). Without it, or when it refuses, Verixa files with Jira's API. A project without a Bug type gets a Task labelled bug | T-065 (in review) |
 | Agent Workflow page | Shows each PR moving through the agents and the three gates, built only from recorded events | T-086 |
 | Guide for new users | The Verixa logo as an AI agent walks a first visit through every page, step by step. Shown once per page and account, also after logging out; click the character in the corner to see it again | T-077 |
 | Test Runs tables | Outcome bar, pass rate, outcome filter and expected-against-received for a failed test | T-078 |
@@ -36,21 +37,22 @@ A startup product by Farheen Imam and Arisha Mumtaz.
 | Staging apps | Demo Shop (port 8030) and Fernway startup app (port 8040) with switchable known bugs, for real test runs | T-018, T-087 |
 | Website | Landing, privacy and terms pages tuned for production: self-hosted fonts, gzip, long caching for hashed files, WebP images, strict security headers, SEO (meta, Open Graph, JSON-LD, sitemap, robots.txt), and GEO for AI assistants (FAQ readable without JavaScript, FAQ structured data, `llms.txt`) | web delivery |
 
-Eval results: drafted tests 96% (25 cases), Report Agent 26/26.
+Eval results: drafted tests 96% (25 cases), Report Agent 26/26. Models per task (T-090, `docs/MODELS.md`): GPT OSS 20B
+for analysis and decisions, GPT OSS 120B for drafted tests and reports, Gemini Flash last.
 Lighthouse on the landing page, one local run on 2026-12-12: performance 95 on mobile and 98 on desktop (earlier runs on
 the same computer were lower, so expect some spread); accessibility, best practices and SEO all 100.
 
 ### What is left
-Everything left waits for two sets of keys in `.env`: Jira (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`) and at least one AI
-provider (`GROQ_API_KEY`, `OPENROUTER_API_KEY`). `docs/REVIEW_PACK.md` has the Jira steps and the label reviews.
+Everything left waits for one real Jira filing: Jira keys in `.env` (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`), or a
+linked Atlassian account. `docs/REVIEW_PACK.md` has the Jira steps.
 
 | Task | What is needed | Who |
 |---|---|---|
 | T-073 | One real Jira filing with a real Jira account, run with `--manual` by a person (IN REVIEW) | Arisha |
+| T-065 | Jira MCP: built and tested with Atlassian's answers faked; one real filing through MCP (IN REVIEW) | Farheen |
 | T-080 | End-to-end test of the full loop, once T-073 is DONE | Both |
 | T-081 | Product documentation: written ([user guide](docs/USER_GUIDE.md), [deployment](docs/DEPLOYMENT.md)); closes after T-080 | Both |
 | T-082 | Product demo script and rehearsal (after T-080) | Both |
-| T-090 | Final model choice per agent from the eval results (needs provider keys) | Farheen |
 
 Version 2.0 features (T-100 QA Memory, T-110 Suggest a Fix, T-120 Regression Comparison, T-130 Risk Trends,
 T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
@@ -58,7 +60,8 @@ T-140 final) are planned and not started. Full list: `docs/BACKLOG.md`.
 ### Before going live
 - Set `PUBLIC_URL` in `.env` to the real https address. The sitemap, canonical links, social previews and HSTS use it.
 - Set a strong `SECRET_KEY` (the app refuses a weak one) and `TOTP_ENCRYPTION_KEY`.
-- Fill `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` to file tickets, and at least one of `GROQ_API_KEY`,
+- Fill `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` to file tickets (or link Jira on the Connect page; Jira MCP there is
+  optional and signs in at Atlassian, returning to `PUBLIC_URL/api/jira/mcp/callback`), and at least one of `GROQ_API_KEY`,
   `OPENROUTER_API_KEY`, `GEMINI_API_KEY` for model-written explanations (the agents work rules-first without them).
 - Build the frontend (`cd frontend && npm ci && npm run build`); the backend serves the build.
 
