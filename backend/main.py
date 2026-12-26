@@ -22,7 +22,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from agents.trace import add_listener
 
-from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, live, model_calls, password_reset,
+from . import (analysis_api, analysis_service, api, auth, drafts_api, email_verify, jira_mcp, live, model_calls, password_reset,
                profile, runs_api, tickets_api, twofactor, workflow_api, sandbox)
 from .agent_db import init_agent_db
 from .analysis_service import HANDLED_ACTIONS, analyse_pull_request, apply_check_suite
@@ -276,6 +276,7 @@ app.include_router(analysis_api.router)
 app.include_router(runs_api.router)
 app.include_router(drafts_api.router)
 app.include_router(tickets_api.router)
+app.include_router(jira_mcp.router)
 app.include_router(workflow_api.router)
 
 

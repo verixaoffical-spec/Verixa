@@ -19,7 +19,7 @@ export interface TwoFactorStatus {
 export interface Session {
   account: Account | null;
   github: { login: string; name: string } | null;
-  atlassian: { site: string } | null;
+  atlassian: { site: string; mcp: boolean } | null;  // mcp: signed in to Atlassian's MCP server (T-065)
   guides_seen: string[];          // pages whose guide this account has already seen
   project: { repo: string; jira_key: string; jira_name: string; webhook_verified: boolean } | null;
   specs: SavedFile[];
@@ -231,6 +231,7 @@ async function request<T>(path: string, body?: object): Promise<T> {
 
 export const api = {
   session: () => request<Session>('/api/session'),
+  disconnectMcp: () => request<null>('/api/jira/mcp/disconnect', {}),
   targets: () => request<Targets>('/api/targets'),
   connect: (repo: string, projectKey: string) => request<ConnectResult>('/api/connect', { repo, project_key: projectKey }),
   // Saves, updates and deletes together. The server applies all of it or none of it.
