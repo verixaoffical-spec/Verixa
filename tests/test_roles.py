@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from backend import access, team_api
 from backend.agent_db import RiskAssessment, TestDraft, TestRun
-from backend.db import AuditEntry, Invitation, Membership, Project, SessionLocal, User
+from backend.db import AuditEntry, Invitation, JiraBoard, JiraTask, Membership, Project, SessionLocal, User, now
 from backend.main import app
 
 from .test_crud import PASSWORD, SPEC, count, row
@@ -23,6 +23,25 @@ class RoleCase(GateThreeCase):
         super().setUp()
         team_api.invites_by_user._fails.clear()
         mock.patch.object(team_api, "send_email", lambda to, subject, text: self.mail.append((to, text))).start()
+
+    def tearDown(self):
+        with SessionLocal() as db:
+            for model in (JiraTask, JiraBoard):
+                db.query(model).delete()
+            db.commit()
+        super().tearDown()
+
+    def add_board(self, set_by: int) -> int:
+        """A Jira board with both switches on, approved by this person, and one task. Read a moment ago, so nobody asks Jira."""
+        with SessionLocal() as db:
+            db.merge(JiraBoard(project_id=self.project_id, methodology="kanban", statuses="[]", initial_status="1", done_status="2",
+                               auto_file=True, auto_done=True, set_by=set_by, tried_at=now()))
+            db.query(JiraTask).delete()
+            task = JiraTask(project_id=self.project_id, key="QA-1", summary="Cart total", kind="Task", status_id="1", status="To Do",
+                            category="new")
+            db.add(task)
+            db.commit()
+            return task.id
 
     def join(self, role: str, by=None):
         """Someone with an account of their own is invited and accepts."""
@@ -40,7 +59,7 @@ class RoleCase(GateThreeCase):
         return row(User, email=f"{role}@example.com").id
 
     def ask(self, client, method, path):
-        for name in ("assessment_id", "draft_id", "ticket_id", "invitation_id", "user_id", "run_id", "name"):
+        for name in ("assessment_id", "draft_id", "ticket_id", "invitation_id", "user_id", "run_id", "task_id", "name"):
             path = path.replace("{%s}" % name, "999999")
         return client.request(method, path.replace("{answer}", "accept"), json={} if method == "POST" else None)
 
@@ -101,12 +120,44 @@ class PermissionTests(RoleCase):
             from backend.security import seal
             user.atlassian_token = seal("atl")
             db.commit()
+        self.add_board(self.uid)
         self.assertEqual(admin.post("/api/connect", json={"repo": "ada/other", "project_key": "WEB"}).status_code, 200)
+        self.assertEqual((count(JiraBoard), count(JiraTask)), (0, 0))  # they were about the Jira project it left
         self.assertEqual(count(Project), 1)
         project = row(Project)
         self.assertEqual((project.user_id, project.connected_by, project.repo), (self.uid, self.member_id("admin"), "ada/other"))
         self.assertEqual(admin.post("/api/disconnect").status_code, 204)
         self.assertEqual(count(Project), 0)
+
+
+class BoardTests(RoleCase):
+    """The Jira board (T-068) in a shared workspace."""
+
+    def test_each_role_is_told_what_it_may_do(self):
+        task = self.add_board(self.uid)
+        for role, settings, link in (("viewer", False, False), ("member", False, True), ("admin", True, True)):
+            client = self.join(role)
+            board = client.get("/api/jira").json()
+            self.assertEqual(board["can"], {"settings": settings, "link": link, "mcp": False}, role)
+            self.assertEqual([t["key"] for t in board["tasks"]], ["QA-1"])
+            res = client.post(f"/api/jira/tasks/{task}/link", json={"words": "discount"})
+            self.assertEqual(res.status_code, 200 if link else 403, role)
+        self.assertEqual(self.client.get("/api/jira").json()["can"], {"settings": True, "link": True, "mcp": True})
+
+    def test_the_automation_stops_when_the_person_who_approved_it_may_no_longer_do_so(self):
+        admin = self.join("admin")
+        who = self.member_id("admin")
+        ways = {"nothing happened": (lambda: None, True),
+                "demoted": (lambda: self.client.post(f"/api/team/members/{who}/role", json={"role": "member"}), False),
+                "left": (lambda: admin.post("/api/team/leave"), False)}
+        for name, (go, still_on) in ways.items():
+            self.add_board(who)
+            go()
+            board = row(JiraBoard)
+            self.assertEqual((board.auto_file, board.auto_done), (still_on, still_on), name)
+        self.add_board(who)
+        self.assertEqual(admin.post("/api/account/delete", json={"password": PASSWORD}).status_code, 204)
+        self.assertEqual((row(JiraBoard).auto_file, row(JiraBoard).set_by), (False, None))
 
 
 class OtherCompanyTests(RoleCase):
@@ -117,12 +168,13 @@ class OtherCompanyTests(RoleCase):
             db.add(draft)
             db.commit()
             ids = {"assessment_id": db.scalar(select(RiskAssessment.id)), "draft_id": draft.id, "ticket_id": self.ticket.id,
-                   "run_id": db.scalar(select(TestRun.run_id)), "user_id": self.uid, "invitation_id": 1}
+                   "run_id": db.scalar(select(TestRun.run_id)), "user_id": self.uid, "invitation_id": 1,
+                   "task_id": self.add_board(self.uid)}
         viewer = self.join("viewer")
         ids["user_id"] = self.member_id("viewer")
         bob = self.new_client()
         self.connected_user("bob@example.com", repo="ada/shop", client=bob)  # even the same repository name
-        bodies = {"approve": {}, "reject": {"note": "no"}, "role": {"role": "admin"}}
+        bodies = {"approve": {}, "reject": {"note": "no"}, "role": {"role": "admin"}, "link": {"words": "cart"}}
         checked = 0
         for method, path, _ in ROUTES:
             if "{" not in path or "{name}" in path or "{answer}" in path:

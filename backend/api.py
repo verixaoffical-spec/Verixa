@@ -13,7 +13,7 @@ from .access import allow, audit, connector, membership, project_of
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
-from .db import Collection, GuideSeen, JiraMcpLink, Project, SpecFile, User, get_db
+from .db import Collection, GuideSeen, JiraBoard, JiraMcpLink, JiraTask, Project, SpecFile, User, get_db
 from .integrations import (
     delete_webhook, ensure_webhook, github_access_token, list_jira_projects, list_repos, ping_webhook, webhook_url,
 )
@@ -39,6 +39,8 @@ def remove_project(db: Session, user: User) -> None:
             pass
     db.execute(delete(SpecFile).where(SpecFile.project_id == project.id))
     db.execute(delete(Collection).where(Collection.project_id == project.id))
+    db.execute(delete(JiraTask).where(JiraTask.project_id == project.id))  # T-068: the board goes with the project
+    db.execute(delete(JiraBoard).where(JiraBoard.project_id == project.id))
     # The agent's risk assessments point at this project, so they go with it. Without this, both
     # disconnecting and deleting an account would hit a foreign key error.
     db.execute(delete(RiskAssessment).where(RiskAssessment.project_id == project.id))
@@ -118,7 +120,11 @@ def connect(body: ConnectIn, request: Request, user: User = allow("connect"), db
         raise HTTPException(400, "That Jira project was not found")
 
     project = project_of(db, user) or Project(user_id=membership(db, user)[0])
-    before = connector(db, project) if project.hook_id else None
+    before = connector(db, project) if project.id else None
+    if before and (project.jira_key, before.jira_cloud_id) != (jira["key"], user.jira_cloud_id):
+        # T-068: the board's statuses, and the approval to file bugs by itself, were for the Jira project it leaves
+        db.execute(delete(JiraTask).where(JiraTask.project_id == project.id))
+        db.execute(delete(JiraBoard).where(JiraBoard.project_id == project.id))
     if project.hook_id and project.repo != body.repo and before and before.github_token:
         delete_webhook(github_access_token(db, before), project.repo, project.hook_id)  # switching repository removes the old webhook
     project.hook_id = ensure_webhook(token, body.repo)

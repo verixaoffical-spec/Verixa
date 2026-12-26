@@ -27,7 +27,7 @@ from .agent_db import Approval, Ticket, TestRun
 from .access import allow, audit, connector, project_of
 from .auth import _check_origin
 from .db import User, get_db
-from . import jira_filing, ticket_service
+from . import jira_board, jira_filing, ticket_service
 
 router = APIRouter(prefix="/api/tickets")
 DRAFTING: set[str] = set()  # run ids being drafted in this process
@@ -95,7 +95,7 @@ class RejectIn(BaseModel):
     note: str = Field(min_length=1, max_length=1000)
 
 
-def _file(db: Session, user: User, row: Ticket, approval: Approval) -> None:
+def file_ticket(db: Session, user: User, row: Ticket, approval: Approval) -> None:
     """Files the approved ticket and stores the key, or keeps Jira's refusal on the ticket. Never raises for Jira."""
     from agents.ticket import TicketDraft, description
     project = project_of(db, user)
@@ -112,6 +112,10 @@ def _file(db: Session, user: User, row: Ticket, approval: Approval) -> None:
         row.state, row.jira_key, row.jira_url, row.filed_by = "filed", filed.key, filed.url, filed.filed_by
         row.filed_at, row.note = datetime.now(timezone.utc), None
         trace("gate.ticket_filed", f"{row.repo}#{row.pr_number}", ticket_id=row.id, jira_key=filed.key)
+        if project:  # T-068: on the Jira Board where new work starts, with what the failing page looked like
+            if owner := connector(db, project):  # with the link that filed it, not the approver's own
+                jira_board.place(db, owner, project, filed.key)
+                jira_board.attach_screenshot(db, owner, filed.key, row)
 
 
 @contextmanager
@@ -160,7 +164,7 @@ def _approve(body: ApproveIn, request: Request, user: User, db: Session, ticket_
     row.state, row.approval_id, row.decided_by, row.decided_at = "approved", approval.id, user.id, when
     db.commit()  # the approval is on record before anything leaves Verixa
     trace("gate.ticket_approved", f"{row.repo}#{row.pr_number}", ticket_id=row.id, approval_id=approval.id)
-    _file(db, user, row, approval)
+    file_ticket(db, user, row, approval)
     db.commit()
     return _response(db, row)
 
@@ -175,7 +179,7 @@ def file_again(request: Request, ticket_id: int = Path(ge=1, le=2**31 - 1), user
         if row.state != "approved" or approval is None:
             raise HTTPException(409, "Only an approved ticket that is not filed yet can be filed" if row.state != "filed"
                                 else f"This ticket is already filed as {row.jira_key}")
-        _file(db, user, row, approval)
+        file_ticket(db, user, row, approval)
         db.commit()
         return _response(db, row)
 

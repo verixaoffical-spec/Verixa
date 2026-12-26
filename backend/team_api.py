@@ -16,6 +16,7 @@ from .accounts import Throttle, email_problem, normalize_email
 from .agent_db import _iso
 from .auth import _check_origin, _field_error, account_json
 from .db import AuditEntry, Invitation, Membership, Project, User, get_db, now
+from .jira_board import withdraw_approval
 from .mailer import send_email
 from .settings import settings
 
@@ -161,6 +162,7 @@ def _member(db: Session, user: User, user_id: int) -> Membership:
 def _stop_using_links(db: Session, user_id: int, workspace: int) -> None:
     """Someone who is out takes their GitHub and Jira links with them: the project falls back to the owner's."""
     db.execute(update(Project).where(Project.user_id == workspace, Project.connected_by == user_id).values(connected_by=None))
+    withdraw_approval(db, user_id)
 
 
 class RoleIn(BaseModel):
@@ -175,6 +177,8 @@ def change_role(body: RoleIn, request: Request, user_id: ID, user: User = allow(
     _may_give(db, user, body.role)
     audit(db, request, "team.role_changed", user, f"user {user_id}: {row.role} to {body.role}")
     row.role = body.role
+    if body.role != "admin":
+        withdraw_approval(db, user_id)
     db.commit()
     return {"id": user_id, "role": body.role}
 

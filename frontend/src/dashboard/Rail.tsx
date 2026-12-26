@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'jira' | 'profile';
 
 interface Props {
   view: View;
@@ -11,11 +11,6 @@ interface Props {
   account: Account | null;
   unsavedChanges: number;
   onSignedOut: () => void;
-}
-
-// A page that is planned but not built yet
-function ComingSoon({ label, icon }: { label: string; icon: ReactNode }) {
-  return <button className="ri" disabled aria-label={label} data-tip={`${label}, coming soon`}>{icon}</button>;
 }
 
 // The narrow navigation bar on the left
@@ -34,7 +29,7 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
       <nav className="rail-nav" aria-label="Main">
         {item('risk', 'Risk Analysis', icons.pullRequests)}
         {item('tests', 'Test Runs', icons.testRuns)}
-        <ComingSoon label="Jira Sync" icon={icons.jiraSync} />
+        {item('jira', 'Jira Board', icons.jiraSync)}
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}
         {item('agents', 'Agent Workflow', icons.agentLogs)}

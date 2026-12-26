@@ -5,11 +5,13 @@ Rules in short: work on `production-hardening`, one commit per item, never push 
 no made-up numbers, ask before framework changes, paid services, destructive migrations or rewriting git history.
 
 **Now (2026-12-26):** item 4 (roles, workspaces, invitations, audit log) is built, merged with `main` and tested on SQLite: the
-whole unit suite and `tests/e2e/connect_team.spec.ts` in a browser. Not yet run: migration `0013` on PostgreSQL, and a real
-invitation email. If PR #22 merges first, its `0013` stays and this one becomes `0014`; its new routes need `allow(...)`.
+whole unit suite and `tests/e2e/connect_team.spec.ts` in a browser. The Jira Board (T-068, #22) is merged in too: it uses the
+workspace's Jira link, admins change its settings, members set a task's words, and its automation stops when the person who
+approved it leaves, loses the admin role, or the project moves to another Jira project. Not yet run: migration `0014` on
+PostgreSQL (CI does it once there is a pull request), a real invitation email, and a browser test of the Jira Board page.
 
 ## Merging item 4 with main
-**Steps 1 to 4 done 2026-12-26** (merge commit fa0d2e0); the migration is `0013`.
+**Steps 1 to 4 done 2026-12-26** (merge commit fa0d2e0). After #22 the migration is `0014`.
 
 1. **Migration number.** `main` has its own `0011` (Jira MCP, T-065) and PR #21 adds `0012`. Rename `0011_workspaces_audit_log.py` to
    the next free number and set `revision` and `down_revision` to match (`0013` after `0012` once #21 is merged).

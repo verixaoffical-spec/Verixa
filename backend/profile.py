@@ -16,6 +16,7 @@ from .access import allow, audit, role_of
 from .api import remove_project
 from .auth import _check_origin, _field_error, account_json
 from .db import GuideSeen, Invitation, JiraMcpLink, Membership, PasswordReset, Project, RecoveryCode, User, get_db
+from .jira_board import withdraw_approval
 from .twofactor import ConfirmIn, _confirm_identity, _counted, _second_factor, _sign_out_other_sessions
 
 router = APIRouter(prefix="/api/account")
@@ -42,7 +43,7 @@ def rename(body: NameIn, request: Request, user: User = allow("self"), db: Sessi
 
 
 class GuideIn(BaseModel):
-    page: Literal["connect", "library", "risk", "tests", "agents", "security", "profile"]  # the dashboard's views
+    page: Literal["connect", "library", "risk", "tests", "agents", "jira", "security", "profile"]  # the dashboard's views
 
 
 @router.post("/guides", status_code=204)
@@ -88,6 +89,7 @@ def delete_account(body: ConfirmIn, request: Request, user: User = allow("self")
     if role_of(db, user) == "owner":  # somebody else's workspace keeps its project when a member leaves Verixa
         remove_project(db, user)
     db.execute(update(Project).where(Project.connected_by == user.id).values(connected_by=None))
+    withdraw_approval(db, user.id)
     db.execute(delete(Membership).where(or_(Membership.user_id == user.id, Membership.workspace_id == user.id)))
     db.execute(delete(Invitation).where(Invitation.workspace_id == user.id))
     db.execute(update(Invitation).where(Invitation.invited_by == user.id).values(invited_by=None))

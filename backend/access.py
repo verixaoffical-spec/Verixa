@@ -54,14 +54,18 @@ def role_of(db: Session, user: User) -> str:
     return membership(db, user)[1]
 
 
+def may(db: Session, user: User, permission: str) -> bool:
+    role = role_of(db, user)
+    return role in ROLES and ROLES.index(role) >= ROLES.index(NEEDS[permission])
+
+
 def allow(permission: str) -> Any:
     """The route's permission, as a dependency that gives the signed in user or answers 403."""
-    needed = ROLES.index(NEEDS[permission])
+    NEEDS[permission]  # a misspelled permission fails when the server starts, not at the first request
 
     def check(user: User = Depends(current_user), db: Session = Depends(get_db)) -> User:
-        role = role_of(db, user)
-        if role not in ROLES or ROLES.index(role) < needed:
-            raise HTTPException(403, f"Your role here is {role}. Ask the workspace's owner or an admin to do this")
+        if not may(db, user, permission):
+            raise HTTPException(403, f"Your role here is {role_of(db, user)}. Ask the workspace's owner or an admin to do this")
         return user
     check.permission = permission  # type: ignore[attr-defined]
     return Depends(check)

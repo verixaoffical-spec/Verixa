@@ -179,6 +179,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
 | T-065 | Jira MCP (optional): approved bugs filed through Atlassian's MCP server, REST API when it is not connected or refuses; a project without a Bug type gets a Task labelled bug (ported from the Codegeist build) | Farheen | | T-073 | IN REVIEW |
 | T-067 | GitHub: comment on pull requests (optional): after each analysis Verixa writes the risk, reasoning and test areas under the pull request, one comment edited on each push | Farheen | | T-036 | DONE |
+| T-068 | Jira Board: Kanban or Scrum, every task tracked with what the last run said, bugs filed automatically, tasks moved to Done when their tests pass, through Jira MCP when connected (ported from the Codegeist build, without Team and roles) | Farheen | | T-065, T-073 | IN REVIEW |
 
 ## Phase 7: Integration + demo (wk 16)
 | ID | Task | Lead | Support | Dep | Status |

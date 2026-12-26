@@ -28,6 +28,8 @@ database in .env (D-009). These are mid's eight tables, unchanged; the planned t
 | users | backend/db.py | email or GitHub sign-in, tokens sealed, TOTP, session_version |
 | recovery_codes | backend/db.py | 10 hashed 2FA recovery codes per user |
 | guides_seen | backend/db.py | which page guides an account has seen (T-077) |
+| jira_boards | backend/db.py | the Jira Board's settings per project: Kanban or Scrum, statuses, the two automatic switches (T-068) |
+| jira_tasks | backend/db.py | each Jira task as last read, the words that match it to tests, what the last run said (T-068) |
 | jira_mcp_links | backend/db.py | an account's sign in to Atlassian's MCP server, encrypted (T-065) |
 | password_resets | backend/db.py | hashed reset tokens |
 | pending_signups | backend/db.py | email verification before an account exists |
