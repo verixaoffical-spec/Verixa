@@ -119,7 +119,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 26 | Horizontal scaling | MISSING | `/health` and connection pooling exist. No container, no separate worker |
 | 27 | Load balancing | MISSING | Needs 22, 25 and 26 first |
 | 28 | Backups | MISSING | Nothing in the repository. Neon's own restore window is not checked |
-| 29 | Structured logs | MISSING | Plain text logs, plus a JSON trace of agent steps |
+| 29 | Structured logs | DONE | `LOG_FORMAT=json`: every line (app, uvicorn, access with method/path/status, agent trace events) is one JSON object on stdout (`backend/logs.py`); plain text otherwise. Proof: `tests/test_json_logs.py` and a real uvicorn start |
 | 30 | OpenTelemetry | MISSING | |
 | 31 | P95 latency | MISSING | Benchmark scripts only. Model calls are recorded in `model_calls` |
 | 32 | Auto rollback | MISSING | Needs hosting |
