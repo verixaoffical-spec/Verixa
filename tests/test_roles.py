@@ -54,8 +54,8 @@ class PermissionTests(RoleCase):
                 if path in ("/api/team/leave", "/api/disconnect", "/api/account/delete") and permission != "connect":
                     continue
                 allowed = access.ROLES.index(role) >= access.ROLES.index(access.NEEDS[permission])
-                if allowed and path in ("/api/disconnect", "/api/targets"):
-                    continue  # admin may: covered below, and it would end the test's own project
+                if allowed and path in ("/api/disconnect", "/api/targets", "/api/jira/mcp/connect"):
+                    continue  # admin may: covered below, and it would end the test's own project or call Atlassian
                 status = self.ask(client, method, path).status_code
                 self.assertEqual(status == 403, not allowed, f"{role} {method} {path} ({permission}): {status}")
         for method, path, _ in ROUTES:

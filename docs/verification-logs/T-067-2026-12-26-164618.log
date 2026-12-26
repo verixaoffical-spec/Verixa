@@ -1,0 +1,11 @@
+$ D:\Verixa\.venv\Scripts\python.exe C:\Users\farheen.imam\AppData\Local\Temp\claude\s\728005523496\scratchpad\prc\scripts\verify\T-067.py
+ok   tests.test_pr_comment: 6 tests pass
+ok   the analysis comments after saving a finished result
+ok   migration 0012 adds projects.pr_comments, off by default
+ok   the Connect page has the switch under GitHub features
+ok   the README and the user guide mention it
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -128,7 +128,7 @@ export default function App() {
       return;
     }
     if (!p) return open('connect');
-    setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})` });
+    setLink({ repo: p.repo, jiraKey: p.jira_key, project: `${p.jira_name} (${p.jira_key})`, prComments: p.pr_comments });
     setHook(p.webhook_verified ? 'ok' : 'wait');
     library.load(s);
     open(wanted === 'connect' ? 'connect' : wanted === 'risk' || wanted === 'tests' || wanted === 'agents' ? wanted : 'library');

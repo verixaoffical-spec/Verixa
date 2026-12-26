@@ -15,7 +15,7 @@ from .accounts import hash_password, name_problem, normalize_name, password_prob
 from .access import allow, audit, role_of
 from .api import remove_project
 from .auth import _check_origin, _field_error, account_json
-from .db import GuideSeen, Invitation, Membership, PasswordReset, Project, RecoveryCode, User, get_db
+from .db import GuideSeen, Invitation, JiraMcpLink, Membership, PasswordReset, Project, RecoveryCode, User, get_db
 from .twofactor import ConfirmIn, _confirm_identity, _counted, _second_factor, _sign_out_other_sessions
 
 router = APIRouter(prefix="/api/account")
@@ -94,6 +94,7 @@ def delete_account(body: ConfirmIn, request: Request, user: User = allow("self")
     db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.execute(delete(GuideSeen).where(GuideSeen.user_id == user.id))
+    db.execute(delete(JiraMcpLink).where(JiraMcpLink.user_id == user.id))
     db.delete(user)
     db.commit()
     request.session.clear()

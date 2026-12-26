@@ -5,6 +5,7 @@ export interface Link {
   repo: string;
   jiraKey: string;
   project: string;  // "Project name (KEY)"
+  prComments?: boolean;  // T-067: Verixa comments its risk under each pull request
 }
 
 // off: no webhook. wait: created, no delivery from GitHub yet. ok: GitHub's test delivery arrived.

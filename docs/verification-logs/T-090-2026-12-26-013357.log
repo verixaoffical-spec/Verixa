@@ -1,0 +1,13 @@
+$ D:\Verixa\.venv\Scripts\python.exe C:\Users\farheen.imam\AppData\Local\Temp\claude\s\728005523496\scratchpad\w\scripts\verify\T-090.py
+ok   each chain starts with its best-scoring model, Gemini last, no unscored OpenRouter model
+ok   analysis also starts with a model scored by the agent eval
+ok   MODELS.md records the final choice
+ok   DECISIONS.md has D-029
+ok   the eval script scores right and wrong answers as expected: OK
+ok   negative: the old draft chain is refused
+ok   negative: 20B first for drafting is refused
+
+PASS: 0 failed
+
+
+exit code: 0

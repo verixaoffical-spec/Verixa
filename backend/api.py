@@ -13,7 +13,7 @@ from .access import allow, audit, connector, membership, project_of
 from .accounts import Throttle
 from .agent_db import PullRequest, RiskAssessment
 from .auth import _check_origin, account_json, signed_in_user
-from .db import Collection, GuideSeen, Project, SpecFile, User, get_db
+from .db import Collection, GuideSeen, JiraMcpLink, Project, SpecFile, User, get_db
 from .integrations import (
     delete_webhook, ensure_webhook, github_access_token, list_jira_projects, list_repos, ping_webhook, webhook_url,
 )
@@ -59,7 +59,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         **empty,
         "account": account_json(user),
         "github": {"login": user.github_login, "name": user.github_name or user.github_login} if user.github_token else None,
-        "atlassian": {"site": user.jira_site} if user.atlassian_token else None,
+        "atlassian": {"site": user.jira_site, "mcp": db.get(JiraMcpLink, user.id) is not None} if user.atlassian_token else None,
         "workspace": {"id": membership(db, user)[0], "role": membership(db, user)[1]},
         "guides_seen": list(db.scalars(select(GuideSeen.page).where(GuideSeen.user_id == user.id).order_by(GuideSeen.page))),
     }
@@ -68,7 +68,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         specs = db.scalars(select(SpecFile).where(SpecFile.project_id == project.id).order_by(SpecFile.name))
         out["project"] = {
             "repo": project.repo, "jira_key": project.jira_key, "jira_name": project.jira_name,
-            "webhook_verified": bool(project.webhook_verified_at),
+            "webhook_verified": bool(project.webhook_verified_at), "pr_comments": project.pr_comments,
         }
         out["specs"] = [{"name": s.name, "size": s.size, "text": s.content, "revision": s.revision} for s in specs]
         out["collection"] = collection and {

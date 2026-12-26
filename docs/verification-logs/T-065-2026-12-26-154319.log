@@ -1,0 +1,14 @@
+$ D:\Verixa\.venv\Scripts\python.exe C:\Users\farheen.imam\AppData\Local\Temp\claude\s\728005523496\scratchpad\mcp\scripts\verify\T-065.py
+ok   tests.test_jira_mcp: 8 tests pass
+ok   tests.test_jira_filing: 16 tests pass
+ok   a project without a Bug type gets a Task labelled bug is tested
+ok   migration 0011 creates jira_mcp_links after 0010
+ok   deleting an account clears its MCP sign in
+ok   the session tells the page whether MCP is connected
+ok   the Connect page offers Connect Jira MCP and Disconnect
+ok   the README and the user guide mention Jira MCP
+
+PASS: 0 failed
+
+
+exit code: 0

@@ -3,7 +3,7 @@
 | Table | Key columns | Notes |
 |---|---|---|
 | users | id, github_id, jira_account_id | one login for both |
-| projects | id, user_id, repo_full_name, jira_project_key, webhook_id | |
+| projects | id, user_id, repo_full_name, jira_project_key, webhook_id, pr_comments (T-067: risk comment under each pull request) |
 | test_files | id, project_id, kind(playwright/postman), path, parsed_ok | uploaded files |
 | test_cases | id, test_file_id, name, module, source(uploaded/drafted), approved | Test Library |
 | pull_requests | id, project_id, number, title, head_sha, files_changed, lines_changed | |
@@ -28,6 +28,7 @@ database in .env (D-009). These are mid's eight tables, unchanged; the planned t
 | users | backend/db.py | email or GitHub sign-in, tokens sealed, TOTP, session_version |
 | recovery_codes | backend/db.py | 10 hashed 2FA recovery codes per user |
 | guides_seen | backend/db.py | which page guides an account has seen (T-077) |
+| jira_mcp_links | backend/db.py | an account's sign in to Atlassian's MCP server, encrypted (T-065) |
 | password_resets | backend/db.py | hashed reset tokens |
 | pending_signups | backend/db.py | email verification before an account exists |
 | projects | backend/db.py | one repo + Jira project per user, webhook id |

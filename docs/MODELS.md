@@ -1,6 +1,6 @@
-# Model Plan (NOT FINAL)
+# Model Plan
 
-Models are undecided. This is Farheen's starting guess, to be tested.
+Final since 2026-12-25 (T-090, D-029). The table under Priority was the starting guess; see Final choice.
 
 ## Rules
 - Names live in backend/llm/config.yaml. Never hardcode.
@@ -26,7 +26,19 @@ Models are undecided. This is Farheen's starting guess, to be tested.
 - Never send real customer code to a model whose free tier trains on inputs.
 
 ## Final choice
-Status: undecided. When decided, record in DECISIONS.md and update this file.
+Status: decided 2026-12-25 (T-090, D-029). Chains in backend/llm/config.yaml. Evals: scripts/model_eval/ (run on
+2026-12-25 with real Groq keys; Gemini's free quota ran out and OpenRouter has no credit, so neither was scored).
+
+| Task | Chain | GPT OSS 20B | GPT OSS 120B | Why |
+|---|---|---|---|---|
+| Analysis (explanation, test areas) | 20B, 120B, Gemini Flash | 15/16 | 15/16 | Tie; 20B is cheaper on the free quota. 120B sent one more case to human review |
+| Select and classify | 20B, 120B, Gemini Flash | 11/11 | 11/11 | Tie, 0.6 s a call each; the smaller first |
+| Test drafting | 120B, 20B, Gemini Flash | 8/14 | 13/14 | 20B's misses were empty or invalid JSON. The template is used when every model fails |
+| Report (root cause, ticket) | 120B, 20B, Gemini Flash | 11/12 | 11/12 | Tie; the larger first, as planned |
+
+Dropped: Qwen3 8B and DeepSeek V4 (removed by OpenRouter), Qwen3 Coder and GLM 5.2 (OpenRouter, no free access, never
+scored). Risk: every chain rests on Groq's free tier (200k tokens a day per model). Gemini Flash is the last resort and
+only for sample repos.
 
 ## Removed by providers
 - 2026-11-14 (found in T-017): OpenRouter removed `qwen/qwen3-8b` and `deepseek/deepseek-v4`. They are still in

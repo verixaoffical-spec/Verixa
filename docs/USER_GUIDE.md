@@ -12,7 +12,10 @@ Verixa does the routine work around a pull request. Three decisions always stay 
 ## First day
 1. **Create an account** and confirm your email. Turn on two-step login on the Security page.
 2. **Integrations**: link GitHub, link Jira, choose the repository and the Jira project. Verixa adds the webhook to the
-   repository itself, so you need admin rights on it.
+   repository itself, so you need admin rights on it. Optional: **Connect Jira MCP** signs you in to Atlassian's MCP
+   server, which then files your approved bugs. Without it Verixa files them with Jira's API. Optional too, under
+   **GitHub features**: **Comment on pull requests** puts each analysis (risk, reasoning, what to test) under the pull
+   request on GitHub, written as you. A new push edits that comment, so there is only ever one.
 3. **Test Library**: add your Playwright specs and your Postman collection (rules below), check the preview, confirm.
 4. Open a pull request. It appears on **Risk Analysis** by itself, usually within a minute.
 
@@ -69,7 +72,8 @@ compiles can still check the wrong thing: read it, correct it if needed, then ap
 ## Tickets
 Each real bug gets a ticket draft: expected and actual, steps, severity, likely cause and the log lines that support it.
 You can correct the title and summary. **Approve and file in Jira** creates the ticket. If Jira is down, your approval is
-kept and **Try filing again** files it once.
+kept and **Try filing again** files it once. With Jira MCP connected the ticket is created through Atlassian's MCP server;
+if that does not work, Verixa files it with Jira's API instead. A project without a Bug type gets a Task labelled bug.
 
 ## When something looks wrong
 | You see | Reason | Do this |

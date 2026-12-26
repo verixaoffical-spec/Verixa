@@ -2,6 +2,13 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2026-12-26 T-067 GitHub features: Comment on pull requests (Connect page, off by default). After each analysis Verixa writes the risk, the reasoning and what to test under the pull request on GitHub, as the account that connected the repository; the next analysis edits that comment instead of adding another. Secrets are hidden first, and a comment that fails never fails the analysis (Farheen, via Claude)
+- 2026-12-26 T-065 Jira MCP (optional): Connect Jira MCP on the Connect page signs in to Atlassian's MCP server (OAuth 2.1, PKCE), and approved bugs are then created with its createJiraIssue tool; Jira's REST API files them when MCP is not connected or refuses. A project without a Bug type gets a Task labelled bug. Ported from the Codegeist build (Farheen, via Claude)
+- 2026-12-26 T-056 DONE: scripts/verify/T-056.py PASS (2026-12-23), reviewed on PR #8 by Farheen (via Claude)
+- 2026-12-26 T-090 DONE: final model per task from the evals (D-029, docs/MODELS.md). Analysis, select and classify use GPT OSS 20B then 120B; drafting and the report 120B then 20B; Gemini Flash last; the OpenRouter models are gone (two were removed by OpenRouter, none was scored). scripts/verify/T-090.py PASS (Farheen, via Claude)
+- 2026-12-25 T-055 DONE: scripts/verify/T-055.py PASS (2026-12-25), reviewed on PR #16 by Farheen (via Claude)
+- 2026-12-25 T-058 DONE: scripts/verify/T-058.py PASS (2026-12-24), reviewed on PRs #10 and #16 by Farheen (via Claude)
+- 2026-12-25 T-059 DONE: scripts/verify/T-059.py PASS (2026-12-24), reviewed on PR #16 by Farheen (via Claude)
 - 2026-12-25 T-055 An analysis cut off by a server restart no longer says "running" for ever: at the next start it is marked failed and can be run again. GitHub reads are tried up to 3 times on a dropped connection, a 5xx or a short rate limit, with a 120 s limit for a whole read (Arisha, via Claude)
 - 2026-12-25 T-090 Model evals run for both Groq models (scripts/model_eval). Fixed: several keys on one line of .env were sent as one key and refused, now the first is used; unit tests never see the .env mail or Jira account (Arisha, via Claude)
 - 2026-12-25 Landing page: the navbar links How it works and Reviews stopped 220 to 680 px past their section (sections not drawn yet were counted as 900 px high); they now land on it. FAQ is in the navbar. Browser test tests/e2e/landing.spec.ts (Arisha, via Claude)

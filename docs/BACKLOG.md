@@ -153,10 +153,10 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-051 | Test Agent eval set: drafting | Farheen | Arisha | T-048 | DONE |
 | T-052 | Risk rules: password hashing and cross-site settings score High, container files Medium, plural keywords match (gaps found in the T-037 label review) | Farheen | Arisha | T-037 | DONE |
 | T-054 | Customer acceptance: a fresh install by the written steps works, and Run Now is measured against known answers on a real app (no bugs, each bug alone, staging down, not deployed yet), as a company that bought Verixa would check it; defects found are fixed | Arisha | Farheen | T-046, T-074 | DONE |
-| T-059 | The migrations and every unit test run on PostgreSQL with pgvector in CI (production's database; until now only SQLite) | Arisha | Farheen | T-012 | IN REVIEW |
-| T-055 | A short GitHub problem (dropped connection, 5xx, short rate limit) is retried instead of failing the analysis, each GitHub read has a time limit, and an analysis cut off by a server restart is marked failed with Re-Analyze offered instead of staying "running" for ever | Arisha | Farheen | T-030, T-054 | IN REVIEW |
+| T-059 | The migrations and every unit test run on PostgreSQL with pgvector in CI (production's database; until now only SQLite) | Arisha | Farheen | T-012 | DONE |
+| T-055 | A short GitHub problem (dropped connection, 5xx, short rate limit) is retried instead of failing the analysis, each GitHub read has a time limit, and an analysis cut off by a server restart is marked failed with Re-Analyze offered instead of staying "running" for ever | Arisha | Farheen | T-030, T-054 | DONE |
 | T-053 | Overview hero shows daily bars whenever every analysis is from the last 7 days: on a Monday or Tuesday a new team's chart switched to almost empty weekly bars (found by the browser tests on Monday 2026-12-14) | Arisha | Farheen | T-089 | DONE |
-| T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | IN REVIEW |
+| T-056 | Many people at once: requests wait for a database slot instead of blocking the server, analyses and test runs go a few at a time, answers for the Overview and the Pull Requests feed are kept until the data changes; load test on the real server (Arisha's prompt, 2026-12-23) | Arisha | Farheen | T-054 | DONE |
 
 ## Phase 5: D4 Evidence, plus redaction (wk 12-13)
 | ID | Task | Lead | Support | Dep | Status |
@@ -177,6 +177,8 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-074 | Ticket approval: backend and UI (gate 3) | Arisha | Farheen | T-072 | DONE |
 | T-075 | Report Agent eval set | Farheen | Arisha | T-071 | DONE |
 | T-076 | Redaction hardening from the attack test: YAML, CLI and mysql -p passwords, Slack and Discord webhook URLs, URL-encoded keys, zero-width and - tricks, '@' inside a URL password, card numbers (Farheen's prompt, 2026-11-22) | Farheen | Arisha | T-070 | DONE |
+| T-065 | Jira MCP (optional): approved bugs filed through Atlassian's MCP server, REST API when it is not connected or refuses; a project without a Bug type gets a Task labelled bug (ported from the Codegeist build) | Farheen | | T-073 | IN REVIEW |
+| T-067 | GitHub: comment on pull requests (optional): after each analysis Verixa writes the risk, reasoning and test areas under the pull request, one comment edited on each push | Farheen | | T-036 | DONE |
 
 ## Phase 7: Integration + demo (wk 16)
 | ID | Task | Lead | Support | Dep | Status |
@@ -188,7 +190,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 ## Cross-cutting
 | ID | Task | Lead | Support | Dep | Status |
 |---|---|---|---|---|---|
-| T-090 | Final model choice per agent from eval results | Farheen | Arisha | T-037, T-050, T-051, T-075 | TODO |
+| T-090 | Final model choice per agent from eval results | Farheen | Arisha | T-037, T-050, T-051, T-075 | DONE |
 | T-094 | Persist analysis artifacts: PR file snapshots and agent run steps in Postgres, feed index, bounded agent cache (D-013) | Farheen | Arisha | T-038 | DONE |
 | T-095 | Risk Analysis dashboard layout: view tabs at the top of the page, card grid (KPIs, charts, live log, PR table) like the reference dashboard, Verixa palette and header unchanged, saved backend data only (Farheen's layout prompt, 2026-11-15) | Farheen | Arisha | T-094 | DONE |
 | T-096 | Pull Requests section first (every repo PR, author from GitHub saved in Neon via pull_requests table, search, expand), central live processing view from real agent events, tab data kept and cached (no refetch on tab switch or reload), multi-line test cells and Tests chips fixed, card transitions (Farheen's prompt, 2026-11-15) | Farheen | Arisha | T-095 | DONE |
@@ -206,7 +208,7 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 | T-078 | Test Runs tables: outcome bar and duration per run, pass rate and outcome filter on the results, expected against received for a failed test, one table look for runs, results, drafts and tickets on desktop, phone and light theme; Pull Requests unchanged (Arisha's prompt, 2026-12-12) | Arisha | Farheen | T-074 | DONE |
 | T-079 | Focus stays where the person is typing: the sign-up and login page's delayed focus moved the cursor from Full name to Work email while typing, and the new-user guide took it from the Profile name (found by the browser tests, 2026-12-13) | Arisha | Farheen | T-077 | DONE |
 | T-057 | Speed: backend caching, query and index fixes, frontend bundle and rendering; measured before and after (Farheen's prompt, 2026-12-23) | Farheen | Arisha | | DONE |
-| T-058 | Executor sandbox: uploaded Playwright specs and Postman collections run in a container that reaches only staging (D-018, PRODUCTION_PLAN P2) | Arisha | Farheen | T-054 | IN REVIEW |
+| T-058 | Executor sandbox: uploaded Playwright specs and Postman collections run in a container that reaches only staging (D-018, PRODUCTION_PLAN P2) | Arisha | Farheen | T-054 | DONE |
 | T-093 | Weekly Friday review of STATUS and RISKS | Both | | | RECURRING |
 
 ## Dropped (D-026, 2026-12-13)
