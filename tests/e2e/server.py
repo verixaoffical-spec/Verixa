@@ -27,6 +27,7 @@ os.environ.update({
     "WEBHOOK_SECRET": "e2e-only-webhook-secret-0123456789",
     "AGENT_TRACE_FILE": str(TRACE),
     "AGENT_TRACE_CONSOLE": "0",
+    "AI_PER_HOUR": "1000000", "TEST_RUNS_PER_HOUR": "1000000",  # the specs press the same buttons all hour
     "AGENT_CI_CHECK": "0",  # GitHub is scripted here, and the scripts have no CI
 })
 for name in ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ATLASSIAN_CLIENT_ID", "ATLASSIAN_CLIENT_SECRET"):

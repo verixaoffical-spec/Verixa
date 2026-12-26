@@ -25,6 +25,8 @@ os.environ["AGENT_TRACE_FILE"] = os.path.join(_FOLDER, "trace.jsonl")
 os.environ["AGENT_TRACE_CONSOLE"] = "0"
 # The agent's CI read calls GitHub, so it is off unless a test turns it on and fakes GitHub.
 os.environ["AGENT_CI_CHECK"] = "0"
+# Hardening item 6: one process runs hundreds of tests in the same hour. test_limits.py sets the limits it needs.
+os.environ["AI_PER_HOUR"] = os.environ["TEST_RUNS_PER_HOUR"] = "1000000"
 for name in ("SECRET_KEY", "WEBHOOK_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
              "ATLASSIAN_CLIENT_ID", "ATLASSIAN_CLIENT_SECRET"):
     os.environ.setdefault(name, "test-value-for-" + name.lower())

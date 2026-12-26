@@ -24,7 +24,7 @@ from agents.redact import redact
 from agents.trace import trace
 
 from .agent_db import Approval, Ticket, TestRun
-from .access import allow, audit, connector, project_of
+from .access import ai_work, allow, audit, connector, project_of, spend
 from .auth import _check_origin
 from .db import User, get_db
 from . import jira_board, jira_filing, ticket_service
@@ -63,6 +63,7 @@ async def redraft(body: RedraftIn, request: Request, user: User = allow("test"),
         raise HTTPException(404, "No such run")
     if body.run_id in DRAFTING:
         raise HTTPException(409, "The tickets of this run are already being drafted")
+    spend(ai_work, project, "AI jobs")
     DRAFTING.add(body.run_id)
     try:
         rows = await ticket_service.draft_run(body.run_id)

@@ -26,7 +26,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, _iso, _load, to_json
 from .analysis_service import AgentUnavailable, analyse_now
-from .access import allow, github_user, project_of
+from .access import ai_work, allow, github_user, project_of, spend
 from .api import MAX_INT
 from .auth import _check_origin
 from .answers import answer
@@ -352,6 +352,7 @@ async def analyse(body: AnalyseIn, request: Request, user: User = allow("test"),
     key = (project.id, body.pr_number)
     if key in _analysing:
         raise HTTPException(409, f"Pull request #{body.pr_number} is already being analysed. Wait for it to finish")
+    spend(ai_work, project, "AI jobs")
     _analysing.add(key)
     db.commit()  # T-056: an analysis takes up to minutes, so it keeps neither a connection nor a slot
     step_aside(db)

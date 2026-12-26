@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     analyses_at_once: int = Field(4, ge=1, le=50)
     test_runs_at_once: int = Field(2, ge=1, le=20)  # each one opens browsers, about 1 GB of memory
 
+    # Hardening item 6: what one workspace may start by hand in an hour, so one company cannot use up everybody's model
+    # quota or browsers. Pull requests that GitHub delivers are not counted
+    ai_per_hour: int = Field(40, ge=1, le=1_000_000)  # analyses, drafted tests and drafted tickets together
+    test_runs_per_hour: int = Field(20, ge=1, le=1_000_000)
+
     # T-073: the Jira fallback (one site, an email and an API token) for when no account has Jira linked. Empty is off
     jira_base_url: str = ""
     jira_email: str = ""

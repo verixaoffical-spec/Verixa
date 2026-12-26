@@ -19,14 +19,30 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .accounts import Throttle
 from .auth import _client_ip, signed_in_user
 from .db import AuditEntry, Membership, Project, User, get_db
+from .settings import settings
 
 ROLES = ("viewer", "member", "admin", "owner")
 NEEDS = {"self": "viewer", "read": "viewer", "test": "member", "connect": "admin", "team": "admin", "own": "owner"}
 # Open on purpose: /api/session says who is signed in, if anybody. Everything outside /api/ is a page, the sign in itself,
 # the health check, or GitHub's webhook, which proves itself with a signature.
 OPEN = {"/api/session"}
+
+
+ai_work = Throttle(limit=settings.ai_per_hour, window=60 * 60)
+test_runs = Throttle(limit=settings.test_runs_per_hour, window=60 * 60)
+
+
+def spend(limit: Throttle, project: Project, what: str) -> None:
+    """Counts one costly start for the whole workspace, or answers 429. Called last, so a refused request costs nothing."""
+    key = str(project.user_id)
+    if wait := limit.retry_after(key):
+        minutes = -(-wait // 60)
+        raise HTTPException(429, f"Your workspace has started {limit.limit} {what} in the last hour. "
+                                 f"Try again in {minutes} minute{'' if minutes == 1 else 's'}", headers={"Retry-After": str(wait)})
+    limit.fail(key)
 
 
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:

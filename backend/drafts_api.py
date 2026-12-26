@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from agents.trace import trace
 
 from .agent_db import Approval, RiskAssessment, TestDraft
-from .access import allow, audit, project_of
+from .access import ai_work, allow, audit, project_of, spend
 from .api import ApplyIn, CollectionIn, SpecIn, _apply
 from .auth import _check_origin
 from .coverage_gaps import Kind
@@ -66,6 +66,7 @@ async def draft_now(body: DraftIn, request: Request, user: User = allow("test"),
     key = (project.id, body.pr_number)
     if key in DRAFTING:
         raise HTTPException(409, "Tests are already being drafted for this pull request")
+    spend(ai_work, project, "AI jobs")
     DRAFTING.add(key)
     try:
         report, rows = await draft_service.draft_pr(project.id, project.repo, body.pr_number)

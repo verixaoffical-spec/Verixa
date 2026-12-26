@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from agents.redact import hide_secrets
 
 from .agent_db import Approval, EvidenceRow, RiskAssessment, TestResultRow, TestRun
-from .access import allow, audit, project_of
+from .access import allow, audit, project_of, spend, test_runs
 from .auth import _check_origin
 from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
@@ -48,6 +48,7 @@ async def run_now(body: RunIn, request: Request, user: User = allow("test"), db:
     key = (project.id, body.pr_number)
     if key in test_service.RUNNING:
         raise HTTPException(409, "Tests are already running for this pull request")
+    spend(test_runs, project, "test runs")
     test_service.RUNNING.add(key)  # no await since the check, so a double click cannot start two runs
     try:
         approval = Approval(project_id=project.id, repo=project.repo, pr_number=body.pr_number,
