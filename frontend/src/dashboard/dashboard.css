@@ -425,3 +425,8 @@
 /* T-065 the optional Jira MCP sign in on the Connect page */
 .jira-mcp{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;margin-top:14px;max-width:640px;}
 .jira-mcp small{display:block;color:hsl(var(--muted-foreground));font-size:13px;max-width:520px;}
+/* T-067 GitHub features on the Connect page */
+.gh-features{margin-top:14px;max-width:640px;display:grid;gap:8px;}
+.gh-features label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;}
+.gh-features input{margin-top:3px;}
+.gh-features small{display:block;color:hsl(var(--muted-foreground));font-size:13px;}

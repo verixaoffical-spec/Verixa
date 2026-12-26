@@ -77,7 +77,7 @@ def session(request: Request, db: Session = Depends(get_db)):
         specs = db.scalars(select(SpecFile).where(SpecFile.project_id == project.id).order_by(SpecFile.name))
         out["project"] = {
             "repo": project.repo, "jira_key": project.jira_key, "jira_name": project.jira_name,
-            "webhook_verified": bool(project.webhook_verified_at),
+            "webhook_verified": bool(project.webhook_verified_at), "pr_comments": project.pr_comments,
         }
         out["specs"] = [{"name": s.name, "size": s.size, "text": s.content, "revision": s.revision} for s in specs]
         out["collection"] = collection and {

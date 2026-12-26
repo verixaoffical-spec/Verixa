@@ -13,7 +13,9 @@ Verixa does the routine work around a pull request. Three decisions always stay 
 1. **Create an account** and confirm your email. Turn on two-step login on the Security page.
 2. **Integrations**: link GitHub, link Jira, choose the repository and the Jira project. Verixa adds the webhook to the
    repository itself, so you need admin rights on it. Optional: **Connect Jira MCP** signs you in to Atlassian's MCP
-   server, which then files your approved bugs. Without it Verixa files them with Jira's API.
+   server, which then files your approved bugs. Without it Verixa files them with Jira's API. Optional too, under
+   **GitHub features**: **Comment on pull requests** puts each analysis (risk, reasoning, what to test) under the pull
+   request on GitHub, written as you. A new push edits that comment, so there is only ever one.
 3. **Test Library**: add your Playwright specs and your Postman collection (rules below), check the preview, confirm.
 4. Open a pull request. It appears on **Risk Analysis** by itself, usually within a minute.
 

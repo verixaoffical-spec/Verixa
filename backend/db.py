@@ -112,6 +112,7 @@ class Project(Base):
     jira_name: Mapped[str] = mapped_column(String(200))
     hook_id: Mapped[int | None] = mapped_column(BigInteger)
     webhook_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pr_comments: Mapped[bool] = mapped_column(default=False, server_default=text("false"))  # T-067: risk comment under each PR
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

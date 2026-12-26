@@ -3,7 +3,7 @@
 | Table | Key columns | Notes |
 |---|---|---|
 | users | id, github_id, jira_account_id | one login for both |
-| projects | id, user_id, repo_full_name, jira_project_key, webhook_id | |
+| projects | id, user_id, repo_full_name, jira_project_key, webhook_id, pr_comments (T-067: risk comment under each pull request) |
 | test_files | id, project_id, kind(playwright/postman), path, parsed_ok | uploaded files |
 | test_cases | id, test_file_id, name, module, source(uploaded/drafted), approved | Test Library |
 | pull_requests | id, project_id, number, title, head_sha, files_changed, lines_changed | |
