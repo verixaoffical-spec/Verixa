@@ -18,7 +18,7 @@ from .events import text_event
 from .github_client import ci_status, count_defects, count_fix_commits, fetch_pr, parse_pr_id
 from .impact_review import apply_review, review
 from .risk_questions import apply_votes, ask_questions
-from .llm import _has_key, chain
+from .llm import _has_key, chain, failed, ready, worked
 from .models import adk_model
 from .redact import HIDDEN, hide_secrets, redact
 from .risk_rules import assess, module_of
@@ -315,7 +315,12 @@ class AnalysisAgent(BaseAgent):
         st["facts"] = facts
 
         errors = []
+        usable = ready(self.model_names)
         for name, writer in zip(self.model_names, self.writers):
+            if name not in usable:
+                errors.append(f"{name}: skipped, its provider failed several times in a row")
+                trace("analysis.model_skipped", model=name, reason="circuit open")
+                continue
             if not _has_key(name):
                 errors.append(f"{name}: no API key")
                 trace("analysis.model_skipped", model=name, reason="no API key")
@@ -330,11 +335,13 @@ class AnalysisAgent(BaseAgent):
                         text = "".join(p.text or "" for p in ev.content.parts)
                     if getattr(ev, "usage_metadata", None) and ev.usage_metadata.total_token_count:
                         tokens = ev.usage_metadata.total_token_count  # for the model_calls log (T-026)
+                worked(name)
                 st.update(raw=text, model=name, error=None)
                 trace("analysis.model_answered", model=name, ms=round((time.perf_counter() - started) * 1000),
                       chars=len(text), answer=text[:PREVIEW], tokens=tokens)
                 return
             except Exception as e:
+                failed(name)
                 reason = f"no answer within {model_timeout():g} seconds" if isinstance(e, TimeoutError) else str(e)
                 errors.append(f"{name}: {type(e).__name__}: {reason[:120]}")
                 trace("analysis.model_failed", model=name, ms=round((time.perf_counter() - started) * 1000),

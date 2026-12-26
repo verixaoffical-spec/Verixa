@@ -114,7 +114,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 21a | WCAG 2.1 AA | PARTLY | Public pages 100. Dashboard 93: contrast of avatar initials, one ARIA attribute, labels that differ from their text |
 | 22 | Background queue | MISSING | Work runs inside the web process with limits. A restart loses it (PR #15 marks lost analyses failed) |
 | 23 | Idempotency | PARTLY | Unique rows per commit and per ticket. Approving and filing a ticket lock its row (`tickets_api._locked`), so two servers never file it twice; proof in `tests/test_gate_three.py`. Missing: Run Now is still stopped in memory only, because a run cut off by a restart stays `running` in the database; needs item 25 (shared run state). No payments |
-| 24 | Circuit breakers | MISSING | The model chain falls back and a failed Jira filing keeps its approval, but no breaker |
+| 24 | Circuit breakers | PARTLY | Models: after 3 provider failures in a row a model is skipped for 60 s, then one try decides again; a bad answer does not count; all tripped means all are tried (`agents/llm.py`, used by `ask` and the analysis writers). Proof: `tests/test_circuit_breaker.py`. Per process until item 25. GitHub and Jira: timeouts and a kept approval, no breaker |
 | 25 | Stateless servers | MISSING | Run state, limits, locks and caches in memory; evidence on local disk |
 | 26 | Horizontal scaling | MISSING | `/health` and connection pooling exist. No container, no separate worker |
 | 27 | Load balancing | MISSING | Needs 22, 25 and 26 first |
