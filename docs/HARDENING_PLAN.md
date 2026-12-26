@@ -104,7 +104,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 12 | Debounced search | N/A? | Searches filter lists already in the browser, so there is no request to debounce. Applies once item 9 moves search to the server |
 | 13 | WebP | DONE | Logo and video poster are WebP. Remaining PNG/JPG: favicon, touch icon, social card, poster fallback |
 | 14 | Lazy images | DONE | Evidence screenshots load lazily; the rest are small logos in view |
-| 15 | Brotli | MISSING | gzip only: a request that accepts `br` gets `gzip` |
+| 15 | Brotli | DONE | Brotli (quality 5) when the browser accepts `br`, gzip otherwise; same exclusions and no range compression (`backend/compress.py`). Proof: `tests/test_web_delivery.py` |
 | 16 | Layout shift | MISSING on dashboard | Public pages 0 to 0.002. Dashboard 0.119 mobile, 0.491 desktop |
 | 17 | Responsive | PARTLY | Phone and desktop covered by browser tests. The six widths and 44 px targets are not checked |
 | 18 | Skeletons | PARTLY | On Risk and Pull Requests. Other views not checked one by one |

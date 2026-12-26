@@ -8,6 +8,7 @@ pydantic-settings>=2.4
 itsdangerous>=2.2
 cryptography>=43
 argon2-cffi>=23.1
+brotli>=1.1
 pyotp>=2.9
 segno>=1.6
 
