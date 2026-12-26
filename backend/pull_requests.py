@@ -60,12 +60,15 @@ def save(db: Session, project: Project, prs: list[dict], listed: bool) -> int:
     (rows from "Analyse now" before T-096). Returns how many were written. The caller commits."""
     written = 0
     stamp = now()
-    for pr in prs:
-        facts = facts_of(pr)
-        if not facts:
-            continue
+    found = [facts for pr in prs if (facts := facts_of(pr))]
+    numbers = [facts["number"] for facts in found]
+    saved = {p.number: p for p in db.scalars(select(PullRequest).where(PullRequest.project_id == project.id,
+                                                                       PullRequest.number.in_(numbers)))}
+    nameless = set(db.scalars(select(RiskAssessment.pr_number).where(
+        RiskAssessment.project_id == project.id, RiskAssessment.pr_number.in_(numbers), RiskAssessment.author.is_(None))))
+    for facts in found:
         mine = select(PullRequest).where(PullRequest.project_id == project.id, PullRequest.number == facts["number"])
-        row = db.scalar(mine)
+        row = saved.get(facts["number"])
         if row is None:
             try:
                 with db.begin_nested():  # a savepoint, so losing the race below undoes only this insert
@@ -75,13 +78,14 @@ def save(db: Session, project: Project, prs: list[dict], listed: bool) -> int:
             row = db.scalar(mine)
         if row is None:
             continue
+        saved[row.number] = row
         for key, value in facts.items():
             if value is None and key in ("head_ref", "base_ref"):
                 continue  # a payload without its branches never erases the saved ones
             setattr(row, key, value)
         if listed:
             row.listed_at = stamp
-        if facts["author"]:
+        if facts["author"] and facts["number"] in nameless:
             db.execute(update(RiskAssessment)
                        .where(RiskAssessment.project_id == project.id, RiskAssessment.pr_number == facts["number"],
                               RiskAssessment.author.is_(None))

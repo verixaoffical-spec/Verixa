@@ -97,7 +97,7 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 7b | Prompt injection | PARTLY | PR text is marked as data, secrets are removed, rules decide the label, models have no tools, a person approves each ticket. Eval injection case passes on both Groq models |
 | 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
 | 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. CI job `dependency-scan` fails on a known vulnerability (pip-audit; npm audit at high for frontend; tests/e2e report only, Newman has no fixed release); Vite 6.4.6 fixes the critical dev-server advisory. Audit log: see item 4 |
-| 8 | N+1 queries | PARTLY | Fixed in T-057 (353 to 6 statements on /api/runs). Missing: a test that the count stays flat on every list |
+| 8 | N+1 queries | DONE | T-057 took /api/runs from 353 to 6 statements. Saving GitHub's pull request list and the received invitations no longer ask once per row. `tests/test_flat_queries.py` opens 13 lists with 2 and with 12 rows and expects the same number of statements |
 | 9 | Pagination | PARTLY | Most lists have a limit but no next page. `/api/analysis/repo-pulls` returns every pull request |
 | 10 | Redis caching | PARTLY | Overview and PR feed are cached in memory per project. An analysed commit is not scored again. No Redis |
 | 11 | API timeouts | PARTLY | Outside calls stop after 15 to 20 s; PR #15 adds a limit per GitHub read. `/api/analysis/analyse` holds the request until the models finish |

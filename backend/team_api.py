@@ -55,12 +55,14 @@ def team(user: User = allow("read"), db: Session = Depends(get_db)):
     people = db.execute(select(User, Membership.role).join(Membership, Membership.user_id == User.id)
                         .where(Membership.workspace_id == workspace).order_by(Membership.created_at)).all()
     owner = db.get(User, workspace)
+    mine = _mine(db, user)
+    hosts = {u.id: u for u in db.scalars(select(User).where(User.id.in_([i.workspace_id for i in mine])))} if mine else {}
     out = {
         "role": role, "workspace": {"id": workspace, "name": _name(owner)},
         "members": [{"id": u.id, "name": _name(u), "email": u.email, "role": r, "you": u.id == user.id}
                     for u, r in [(owner, "owner"), *((u, r) for u, r in people)] if u],
-        "invitations": [], "received": [{"id": i.id, "workspace": _name(db.get(User, i.workspace_id)), "role": i.role}
-                                        for i in _mine(db, user)],
+        "invitations": [], "received": [{"id": i.id, "workspace": _name(hosts.get(i.workspace_id)), "role": i.role}
+                                        for i in mine],
     }
     if role in ("owner", "admin"):
         rows = db.scalars(select(Invitation).where(Invitation.workspace_id == workspace).order_by(Invitation.id))
