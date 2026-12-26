@@ -5,7 +5,7 @@
     POST /api/jira/mcp/disconnect
 
 Gate 3 still decides in code what is filed (backend/jira_filing.py); MCP only carries it out, with the one tool
-createJiraIssue. Without this link, or when the MCP server cannot be reached, the issue is filed with Jira's REST API.
+createJiraIssue, and the Jira Board's moves and comments (T-068). Without this link, or when the MCP server cannot be reached, the issue is filed with Jira's REST API.
 Ported from the Codegeist build (T-105 there), without its Jira Board.
 """
 import base64
@@ -177,6 +177,16 @@ def _try(user_id: int, name: str, arguments: dict) -> dict | None:
         log.warning("%s on %s did not work through Jira MCP: %s", name, arguments.get("issueIdOrKey") or arguments.get("projectKey"),
                     getattr(exc, "detail", type(exc).__name__))
         return None
+
+
+def move(user_id: int, cloud_id: str, key: str, transition_id: str) -> bool:
+    """T-068: a card moved on the Jira Board."""
+    return _try(user_id, "transitionJiraIssue", {"cloudId": cloud_id, "issueIdOrKey": key, "transition": {"id": transition_id}}) is not None
+
+
+def comment(user_id: int, cloud_id: str, key: str, text: str) -> bool:
+    """T-068: a comment from the Jira Board (tests still failing, who fixed it)."""
+    return _try(user_id, "addOrEditJiraIssueComment", {"cloudId": cloud_id, "issueIdOrKey": key, "commentBody": text}) is not None
 
 
 def create(user_id: int, cloud_id: str, project_key: str, summary: str, issue_type: str, description: str, labels: list[str]) -> str | None:

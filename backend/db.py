@@ -72,6 +72,47 @@ class GuideSeen(Base):
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class JiraBoard(Base):
+    """T-068: how a project's team works in Jira, and what Verixa may do there by itself."""
+    __tablename__ = "jira_boards"
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    methodology: Mapped[str] = mapped_column(String(10))            # kanban or scrum
+    statuses: Mapped[str] = mapped_column(Text)                     # JSON list of {id, name, category}, in board order
+    initial_status: Mapped[str] = mapped_column(String(40))         # status id where new bugs start
+    done_status: Mapped[str] = mapped_column(String(40))            # status id of finished work
+    auto_file: Mapped[bool]                                         # file bugs without asking for each one
+    auto_done: Mapped[bool]                                         # move a task to Done when its tests pass
+    sprint_field: Mapped[str | None] = mapped_column(String(60))    # this Jira site's id of the Sprint field
+    set_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))  # who allowed the automation
+    tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(String(500))
+
+
+class JiraTask(Base):
+    """T-068: one Jira work item as last read, with the words that link it to tests and what the last run said of it."""
+    __tablename__ = "jira_tasks"
+    __table_args__ = (UniqueConstraint("project_id", "key", name="uq_jira_task"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(60))
+    summary: Mapped[str] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(60))                   # Jira's issue type
+    is_epic: Mapped[bool] = mapped_column(default=False)            # holds other tasks, so never finished by tests
+    module: Mapped[str | None] = mapped_column(String(200))         # its Jira component, or its parent's title
+    status_id: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(100))
+    category: Mapped[str] = mapped_column(String(20))               # new, indeterminate or done
+    assignee: Mapped[str | None] = mapped_column(String(200))
+    sprint: Mapped[str | None] = mapped_column(String(200))         # its active sprint
+    link: Mapped[str | None] = mapped_column(String(200))           # words a person chose instead of the title's
+    verdict: Mapped[str | None] = mapped_column(String(12))         # passed, failed, partial or none, from the last run
+    note: Mapped[str | None] = mapped_column(String(500))
+    checked_sha: Mapped[str | None] = mapped_column(String(64))
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    moved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when Verixa moved it to Done
+
+
 class JiraMcpLink(Base):
     """T-065: a person's sign in to Atlassian's MCP server, which files approved bugs in Jira."""
     __tablename__ = "jira_mcp_links"

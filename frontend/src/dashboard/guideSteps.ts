@@ -10,7 +10,7 @@ const tab = (key: string) => `.rnav [data-tab="${key}"]`;
 // The order a pull request, and so a new user, goes through the app
 export const FLOW: View[] = ['connect', 'library', 'risk', 'tests', 'agents'];
 export const PAGE_NAME: Record<View, string> = {
-  connect: 'Integrations', library: 'Test Library', risk: 'Risk Analysis', tests: 'Test Runs', agents: 'Agent Workflow',
+  connect: 'Integrations', library: 'Test Library', risk: 'Risk Analysis', tests: 'Test Runs', agents: 'Agent Workflow', jira: 'Jira Board',
   security: 'Security', profile: 'Profile',
 };
 
@@ -24,6 +24,11 @@ export const GUIDE: Record<View, GuideStep[]> = {
     { at: rail('Risk Analysis'), title: 'Then see the risk', text: 'Every pull request gets a risk score here, with the reasons.' },
     { at: rail('Test Runs'), title: 'Run the tests', text: 'Start a run, read the results, and approve drafted tests and bug tickets. Nothing runs or reaches Jira without you.' },
     { at: rail('Agent Workflow'), title: 'Follow the agents', text: 'This page shows how far each pull request has got, and where it is waiting for you.' },
+  ],
+  jira: [
+    { at: '.jira-setup, .jira-tools', title: 'Kanban or Scrum', text: 'Say how your team works. Verixa then reads the statuses and every task of your Jira project.' },
+    { at: '.jira-auto', title: 'You decide what runs by itself', text: 'Verixa can file bugs and move tasks to Done when their tests pass. A task whose tests fail is never moved.' },
+    { at: '.jira-card', title: 'Open a task', text: 'See what the last run said about it. If the wrong tests are matched, type the words that describe it.' },
   ],
   library: [
     { at: '.tabs .tab:nth-child(1)', title: 'Two kinds of tests', text: 'Playwright specs test your screens. The next tab holds the Postman collection that tests your API.' },

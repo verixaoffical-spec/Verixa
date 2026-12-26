@@ -69,6 +69,17 @@ compiles can still check the wrong thing: read it, correct it if needed, then ap
 
 "Not covered" means no test or request has a name that matches the area. Give tests clear names and the gaps get more accurate.
 
+## Jira Board
+**Jira Board** in the menu connects the board of your Jira project. Say whether your team works in Kanban or Scrum, then
+choose what Verixa may do by itself:
+- **File bugs in Jira automatically.** Each real bug a run finds is filed where new work starts (in Scrum, in the active
+  sprint) with the failing page's screenshot, for the project manager to assign. A failure that already has an open bug
+  becomes a comment on it. Switch it off and every bug waits for your approval under Tickets, as before.
+- **Move tasks to Done when their tests pass.** Only when every related test ran and passed; a task with a failing test
+  is never moved, and Verixa says why in Jira. A task matches tests that share a word with its title; open a task to
+  type better words if the wrong tests are matched.
+- **Use Jira MCP.** Optional: Atlassian's MCP server files the bugs, moves the cards and writes the comments.
+
 ## Tickets
 Each real bug gets a ticket draft: expected and actual, steps, severity, likely cause and the log lines that support it.
 You can correct the title and summary. **Approve and file in Jira** creates the ticket. If Jira is down, your approval is
