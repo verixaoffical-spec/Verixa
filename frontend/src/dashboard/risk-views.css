@@ -190,3 +190,4 @@
 @media (max-width:640px){.an-row{grid-template-columns:minmax(0,8rem) 1fr auto;}}
 .an-kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}.an-kv div{display:grid;gap:2px;}
 .an-groups .an-num{display:flex;gap:8px;}.an-groups .an-num span{display:inline-flex;align-items:center;gap:3px;}
+.an-outcomes{width:100%;font-size:13px;margin-bottom:8px;} /* T-130 */

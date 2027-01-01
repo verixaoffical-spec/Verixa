@@ -157,6 +157,24 @@ export default function Analytics({ active, items, onOpen }: { active: boolean; 
               </ol>
             )}
           </section>
+
+          <section className="rchart" aria-label="Risk against what the tests found">
+            <header><div><h2>Did the risk label predict bugs?</h2><span>each pull request's latest label against its test runs</span></div></header>
+            <table className="grid an-outcomes">
+              <thead><tr><th>Label</th><th>Pull requests</th><th>Tested</th><th>With real bugs</th><th>Real bugs</th><th>Tickets filed</th></tr></thead>
+              <tbody>{(['High', 'Medium', 'Low'] as const).map(l => {
+                const o = data.outcomes?.[l];
+                return (
+                  <tr key={l}><td><Glyph label={l} />{l}</td><td>{o?.prs ?? 0}</td><td>{o?.tested ?? 0}</td>
+                    <td>{o?.with_bugs ?? 0}{o?.tested ? <span className="muted"> ({Math.round(o.with_bugs / o.tested * 100)}% of tested)</span> : ''}</td>
+                    <td>{o?.real_bugs ?? 0}</td><td>{o?.tickets ?? 0}</td></tr>
+                );
+              })}</tbody>
+            </table>
+            {!!data.bug_modules?.length && (
+              <p className="muted">Real bugs by module: {data.bug_modules.map(m => `${m.name} ${m.real_bugs}`).join(' · ')}</p>
+            )}
+          </section>
         </>
       )}
     </section>
