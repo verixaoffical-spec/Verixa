@@ -219,7 +219,7 @@ the chosen models) and T-092 (confirm the three gates with the supervisor; the t
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)
 | ID | Task | Lead | Support | Wk | Status |
 |---|---|---|---|---|---|
-| T-100 | QA Memory (embeddings + pgvector recall) | Farheen | Arisha | 17-20 | TODO |
+| T-100 | QA Memory (embeddings + pgvector recall) | Farheen | Arisha | 17-20 | IN REVIEW |
 | T-110 | Suggest a Fix | Farheen | Arisha | 21-24 | TODO |
 | T-120 | Regression Comparison | Arisha | Farheen | 25-27 | TODO |
 | T-130 | Cross-PR Risk Trend Reporting | Arisha | Farheen | 28-30 | TODO |

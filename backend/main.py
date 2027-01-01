@@ -42,6 +42,9 @@ if not FRONTEND.is_dir():
 async def lifespan(app: FastAPI):
     init_db()        # the five tables this app owns
     init_agent_db()  # risk_assessments, owned by the Analysis Agent
+    from agents import analysis
+    from .memory import real_bugs_in_module
+    analysis.MEMORY_DEFECTS = real_bugs_in_module  # T-100: QA Memory feeds the module's bug history
     analysis_service.close_interrupted()
     add_listener(live.hub.publish)  # agent steps are pushed to the dashboard over a WebSocket
     add_listener(model_calls.record)  # T-026: one model_calls row per model attempt

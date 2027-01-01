@@ -19,6 +19,7 @@ from agents.trace import trace
 from . import evidence_bundle
 from .agent_db import RiskAssessment, Ticket, TestRun, _iso
 from .db import SessionLocal
+from .memory import similar
 
 log = logging.getLogger(__name__)
 
@@ -74,7 +75,9 @@ def _save(facts, made) -> list[Ticket]:
             row = row or Ticket(project_id=project_id, repo=repo, pr_number=pr_number, head_sha=head_sha, run_id=run_pk,
                                 test_id=test_id[:300], state="draft")
             row.title, row.severity, row.basis = t.title[:255], t.severity.value, t.basis.value
-            row.draft, row.model = t.model_dump_json(), model
+            seen = [{k: m[k] for k in ("kind", "pr_number", "decision", "similarity")} | {"text": m["text"][:240]}
+                    for m in similar(db, project_id, f"{t.title}\n{t.summary}")]  # T-100: earlier decisions like this bug
+            row.draft, row.model = json.dumps(t.model_dump(mode="json") | {"seen_before": seen}), model
             db.add(row)
             rows.append(row)
         db.commit()
