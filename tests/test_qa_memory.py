@@ -57,3 +57,14 @@ class MemoryFlowTests(GateThreeCase):
             db.commit()
         self.assertEqual(memory.real_bugs_in_module(self.ticket.repo, "checkout"), 2)
         self.assertEqual(memory.real_bugs_in_module(self.ticket.repo, "login"), 0)
+
+
+class MemoryPageTests(GateThreeCase):
+    def test_the_page_lists_searches_and_filters_the_projects_memory(self):
+        self.approve()
+        page = self.client.get("/api/memory").json()
+        self.assertEqual((page["total"], page["items"][0]["kind"]), (1, "real_bug"))
+        found = self.client.get("/api/memory", params={"q": self.ticket.title}).json()["items"]
+        self.assertGreater(found[0]["similarity"], 0.9)
+        self.assertEqual(self.client.get("/api/memory", params={"kind": "not_a_bug"}).json()["items"], [])
+        self.assertEqual(self.client.get("/api/memory", params={"kind": "anything"}).status_code, 422)

@@ -3,7 +3,7 @@ import AccountMenu from './AccountMenu';
 import type { Account } from './api';
 import { icons } from './icons';
 
-export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'jira' | 'profile';
+export type View = 'connect' | 'library' | 'security' | 'risk' | 'tests' | 'agents' | 'jira' | 'memory' | 'profile';
 
 interface Props {
   view: View;
@@ -30,6 +30,7 @@ export default function Rail({ view, onView, account, unsavedChanges, onSignedOu
         {item('risk', 'Risk Analysis', icons.pullRequests)}
         {item('tests', 'Test Runs', icons.testRuns)}
         {item('jira', 'Jira Board', icons.jiraSync)}
+        {item('memory', 'QA Memory', icons.evidence)}
         <span className="sep"></span>
         {item('library', 'Test Library', icons.library)}
         {item('agents', 'Agent Workflow', icons.agentLogs)}

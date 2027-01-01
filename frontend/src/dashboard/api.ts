@@ -272,7 +272,13 @@ async function longRequest<T>(path: string, body: object, answerAt: string): Pro
   return answer as T;
 }
 
+export interface MemoryItem {
+  id: number; kind: 'real_bug' | 'not_a_bug'; module: string | null; pr_number: number | null; text: string;
+  decision: string | null; created_at: string | null; similarity?: number;
+}
+
 export const api = {
+  memory: (q: string, kind: string) => request<{ items: MemoryItem[]; total: number }>(`/api/memory?${new URLSearchParams({ q, ...(kind ? { kind } : {}) })}`),
   session: () => request<Session>('/api/session'),
   disconnectMcp: () => request<null>('/api/jira/mcp/disconnect', {}),
   jiraBoard: () => request<JiraBoard>('/api/jira'),
