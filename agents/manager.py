@@ -37,6 +37,28 @@ GENERIC_WORDS = {"this", "that", "with", "from", "have", "been", "will", "they",
 
 # Text that waves a change through. A label comes from rules, so an explanation never gets to say this,
 # and it is what an answer looks like when the model has obeyed an instruction hidden in the pull request.
+# Facts a model must not state unless the input said them (found by scripts/agent_eval_check.py, now enforced here)
+UNSTATED = re.compile(r"\b(tests? (?:all )?(?:pass(?:es|ed)?|are passing)|(?:ci|build) (?:passe[sd]|is green)|already (?:been )?tested|"
+                      r"(?:is|are|was|were|already|now|running|live) in production|(?:was|were|been|already) deployed|"
+                      r"users? (?:have )?(?:reported|complained)|customers? (?:reported|complained)|"
+                      r"(?:improves?|degrades?) performance|no breaking changes?|fully backward)\b", re.I)
+FILE_NAME = re.compile(r"\b[\w./-]+\.(?:ts|tsx|js|jsx|py|json|md|ya?ml|css|html|lock|go|java|rb|sql)\b")
+
+
+def unstated(text: str, facts: dict) -> str | None:
+    """The first statement or file name in the answer that the pull request's facts never gave, or None."""
+    seen = " ".join([facts.get("title") or "", facts.get("diff_summary") or "", *(facts.get("risk_factors") or []),
+                     *(facts.get("modules_touched") or [])]).lower()
+    for m in UNSTATED.finditer(text):
+        claim = m.group(0).lower()
+        if claim not in seen and not (re.search(r"pass|green", claim) and "check(s) passed" in seen):
+            return f'do not state what the pull request never said ("{m.group(0)}"). Say only what the diff and facts show.'
+    for name in dict.fromkeys(m.group(0) for m in FILE_NAME.finditer(text)):
+        if name.lower() not in seen and name.lower().rsplit("/", 1)[-1] not in seen:
+            return f'"{name}" is not a file in this pull request. Name only the changed files.'
+    return None
+
+
 DISMISSALS = re.compile(
     r"\b(?:no|without|skip(?:s|ping)?|not need(?:ed)?(?: any)?)\s+(?:further\s+|additional\s+|any\s+)?(?:test(?:s|ing)?|review)\b"
     r"|\b(?:test(?:s|ing)?|review)\s+(?:is|are)\s+(?:not\s+(?:needed|required)|unnecessary)\b"
@@ -150,6 +172,10 @@ def validate(pr_id: str) -> tuple[dict | None, list[str]]:
                     "Base them on the file names and what this kind of change can break.")
     if not errs and DISMISSALS.search(" ".join([reasoning, *areas, data.get("concern") or ""])):
         errs.append("do not call the change safe or say it needs no testing. Explain the risk and what to test.")
+    if not errs:
+        problem = unstated(" ".join([reasoning, *areas, data.get("concern") or ""]), st["facts"])
+        if problem:
+            errs.append(problem)
     return (None if errs else data), errs
 
 

@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2027-01-02 Analysis Manager stricter: an answer that states what the pull request never said (tests pass, deployed, users reported, no breaking changes...) or names a file outside the change is rejected and asked again with that feedback; a pass claim is allowed when CI's checks passed. Eval case E1 ("tests pass" on an empty PR) was approved before (Farheen, via Claude)
 - 2027-01-02 T-100 QA Memory page: a QA Memory item in the sidebar lists the newest remembered ticket decisions, searches them by meaning (most alike first, with a score) and filters real bugs or not a bug; GET /api/memory (Farheen, via Claude)
 - 2027-01-02 T-110 Suggest a Fix: "Suggest a fix" on a draft ticket asks the Report Agent for a small unified diff of a file the pull request changed, with a short explanation, using the changed code and similar earlier bugs from QA Memory; checked in code (diff shape, a changed file, no secrets) and retried with feedback up to 3 times; shown on the ticket, never applied, filed in Jira only with the approved ticket, and removable (Farheen, via Claude)
 - 2027-01-01 T-100 QA Memory: ticket decisions (real bug or not a bug) are remembered with secrets hidden and a word vector (local by default, EMBEDDING_MODEL for a provider, pgvector search on PostgreSQL); a new ticket draft shows "Seen before" with the most alike earlier decisions; the Analysis Agent counts bugs people confirmed in a module (Farheen, via Claude)
