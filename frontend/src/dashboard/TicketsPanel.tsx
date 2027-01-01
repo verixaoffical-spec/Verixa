@@ -71,6 +71,17 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
           </ul>
         </section>
       </div>
+      {d.fix ? (
+        <section className="ticket-fix" aria-label="Suggested fix">
+          <h3>Suggested fix <span className="muted">by {d.fix.model ?? 'Verixa'} · never applied · {draft ? 'filed with the ticket if you approve it' : 'on the ticket'}</span></h3>
+          <p>{d.fix.explanation}</p>
+          <pre className="ev-log">{d.fix.diff}</pre>
+          {draft && <button className="btn ghost sm" disabled={busy} onClick={() => act(() => api.discardFix(t.id), () => 'Fix removed from the ticket')}>Remove fix</button>}
+        </section>
+      ) : draft && !!t.pr_number && (
+        <p><button className="btn ghost sm" disabled={busy} onClick={() => act(() => api.suggestFix(t.id), () => 'Fix suggested: read it before approving')}>
+          {busy ? 'Working…' : 'Suggest a fix'}</button> <span className="muted">a code change for this bug from the pull request’s changes; shown to you, never applied</span></p>
+      )}
       {!!d.seen_before?.length && (
         <section className="ticket-seen" aria-label="Seen before in QA Memory">
           <h3>Seen before <span className="muted">QA Memory</span></h3>

@@ -16,15 +16,18 @@ import os
 import re
 from functools import lru_cache
 
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from agents.redact import hide_secrets
 
+from .access import allow, project_of
 from .agent_db import MemoryEntry
-from .db import engine
+from .db import User, engine, get_db
 
 log = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/memory")
 DIM = 256          # fixed: the pgvector column is vector(256)
 MAX_TEXT = 2000
 TOP_K = 5
@@ -134,3 +137,19 @@ def real_bugs_in_module(repo: str, module: str) -> int:
 def entry_json(e: MemoryEntry) -> dict:
     return {"id": e.id, "kind": e.kind, "module": e.module, "pr_number": e.pr_number, "text": e.text,
             "decision": e.decision, "created_at": e.created_at.isoformat() if e.created_at else None}
+
+
+@router.get("")
+def entries(q: str = Query("", max_length=300), kind: str | None = Query(None, pattern="^(real_bug|not_a_bug)$"),
+            user: User = allow("read"), db: Session = Depends(get_db)):
+    """The Memory page: the newest 50 entries, or with q the 20 most like it (scored), of the signed-in project."""
+    project = project_of(db, user)
+    if not project:
+        return {"items": [], "total": 0}
+    kinds = (kind,) if kind else ("real_bug", "not_a_bug")
+    where = (MemoryEntry.project_id == project.id, MemoryEntry.kind.in_(kinds))
+    total = db.scalar(select(func.count()).select_from(MemoryEntry).where(*where)) or 0
+    if q.strip():
+        return {"items": similar(db, project.id, q, kinds, limit=20), "total": total}
+    rows = db.scalars(select(MemoryEntry).where(*where).order_by(MemoryEntry.id.desc()).limit(50)).all()
+    return {"items": [entry_json(e) for e in rows], "total": total}

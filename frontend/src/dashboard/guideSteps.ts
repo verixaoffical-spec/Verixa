@@ -10,7 +10,7 @@ const tab = (key: string) => `.rnav [data-tab="${key}"]`;
 // The order a pull request, and so a new user, goes through the app
 export const FLOW: View[] = ['connect', 'library', 'risk', 'tests', 'agents'];
 export const PAGE_NAME: Record<View, string> = {
-  connect: 'Integrations', library: 'Test Library', risk: 'Risk Analysis', tests: 'Test Runs', agents: 'Agent Workflow', jira: 'Jira Board',
+  connect: 'Integrations', library: 'Test Library', risk: 'Risk Analysis', tests: 'Test Runs', agents: 'Agent Workflow', jira: 'Jira Board', memory: 'QA Memory',
   security: 'Security', profile: 'Profile',
 };
 
@@ -51,6 +51,9 @@ export const GUIDE: Record<View, GuideStep[]> = {
   agents: [
     { at: '[aria-label="Pick a pull request"]', title: 'Pick a pull request', text: 'Choose the one you want to follow.' },
     { at: '.wf-track', title: 'See where it is', text: 'Each card is one stage. A stage that waits for you is marked, so you always know what to do next.' },
+  ],
+  memory: [
+    { at: '[aria-label="Search QA Memory"]', title: 'Search what Verixa remembers', text: 'Type a bug in your own words. The closest earlier decisions come first.' },
   ],
   security: [
     { at: '.workspace.security .sec', title: 'Protect your account', text: 'Turn on two-step verification with any authenticator app, and keep the recovery codes somewhere safe.' },
