@@ -203,3 +203,10 @@
 - Alternatives: keep the OpenRouter models (calls that always fail add time to every fallback); pay OpenRouter for Qwen3 Coder (never scored, so no evidence it is better).
 - Consequences: every task depends on Groq's free tier, 200k tokens a day per model. When both run out, analysis falls back to rules and drafting to templates, and only Gemini (sample repos only) is left. Gemini was not scored because its free quota ran out; score it before relying on it.
 - Owner: Farheen (via Claude), from Arisha's eval run
+
+### D-030 FYP-2 starts before v1.0 is complete (2027-01-01)
+- Context: the rule was no FYP-2 work until every FYP-1 task is verified. The 6 FYP-1 tasks left (T-073, T-065, T-068, then T-080 to T-082) all wait on Jira credentials and people's manual checks, while FYP-2 has four features and little time left.
+- Decision: Farheen allowed T-100 to T-130 to start now. Each keeps its own dependencies. T-140 (final testing, thesis, demo) still waits for all of v1.0. The Kiro gate (.kiro/hooks/common.py, dependency_gate.py) follows this.
+- Alternatives: keep waiting for the Jira credentials (no work possible meanwhile).
+- Consequences: v1.0 behaviour must keep passing its verification scripts while FYP-2 lands (VERSIONS.md rule 6). Split stays as CONTRIBUTIONS.md: T-100 and T-110 Farheen, T-120 and T-130 Arisha.
+- Owner: Farheen

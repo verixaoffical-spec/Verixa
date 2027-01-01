@@ -58,10 +58,8 @@ def deps_of(tid, rows):
     n = num(tid)
     if "all above" in row["dep"]:
         deps |= {t for t in rows if num(t) < n and num(t) < 100}
-    if n >= 100:
-        deps |= required_v1(rows)   # no FYP-II work before ALL of FYP-1 (v1.0) is verified
-    if tid == "T-140":
-        deps |= {t for t in rows if 100 <= num(t) < 140}
+    if tid == "T-140":  # D-030: T-100..T-130 may start before v1.0; the final testing and demo still wait for all of it
+        deps |= required_v1(rows) | {t for t in rows if 100 <= num(t) < 140}
     deps.discard(tid)
     return sorted(deps, key=num)
 

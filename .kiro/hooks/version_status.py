@@ -100,7 +100,7 @@ def selftest():
         expect("banner not repeated on same machine", buf2.getvalue().strip() == "")
         rows["T-080"]["status"] = "TODO"
         expect("one unfinished task keeps FYP-1 incomplete", c.progress(rows, verif)[1] != "v1.0")
-        expect("gate locks FYP-2 with loud message", "FYP-2 IS LOCKED" in __import__("dependency_gate").check("T-100", rows, verif)[1])
+        expect("FYP-2 is not locked behind v1.0 (D-030)", __import__("dependency_gate").check("T-100", rows, verif)[0] == 0)
         c.is_verified = real
     finally:
         shutil.rmtree(tmp)

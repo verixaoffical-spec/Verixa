@@ -32,15 +32,7 @@ def check(tid, rows=None, verif=None, root=None):
     verif = verif if verif is not None else c.load_verification(root)
     if tid not in rows:
         return 2, f"BLOCKED: {tid} is not in docs/BACKLOG.md. Add it to the backlog first."
-    if c.num(tid) >= 100:
-        left = c.v1_remaining(rows, verif, root)
-        if left:
-            owners = sorted({rows[t]["lead"] for t in left})
-            shown = ", ".join(left[:12]) + (" ..." if len(left) > 12 else "")
-            return 2, ("BLOCKED: FYP-2 IS LOCKED. FYP-1 (VERSION 1.0) IS NOT COMPLETE YET.\n"
-                       f"{len(left)} FYP-1 tasks are not DONE and verified: {shown}\n"
-                       f"Owners still holding work: {', '.join(owners)}. First let us complete the previous work.\n"
-                       "Kiro must STOP. Do not start any FYP-2 work early. Use /next-task for an unblocked FYP-1 task.")
+    # D-030 (2027-01-01): FYP-2 no longer waits for v1.0; each task keeps only its own dependencies
     bl = c.blockers(tid, rows, verif, root)
     if bl:
         return 2, c.warning(tid, rows, bl)
@@ -120,7 +112,7 @@ def selftest():
         open(os.path.join(tmp, log), "w").write("ok")
         verif = c.load_verification(tmp)
         expect("T-080 'all above' blocked by unfinished tasks", check("T-080", rows, verif, tmp)[0] == 2)
-        expect("FYP-II T-100 blocked until T-082", "T-082" in check("T-100", rows, verif, tmp)[1])
+        expect("FYP-II T-100 not locked behind v1.0 (D-030)", "FYP-2 IS LOCKED" not in check("T-100", rows, verif, tmp)[1])
         expect("unknown task blocked", check("T-999", rows, verif, tmp)[0] == 2)
         return 1 if fails else 0
     finally:
