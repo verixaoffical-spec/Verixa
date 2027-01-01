@@ -71,6 +71,16 @@ function Ticket({ t, onChange }: { t: TicketItem; onChange: (t: TicketItem) => v
           </ul>
         </section>
       </div>
+      {!!d.seen_before?.length && (
+        <section className="ticket-seen" aria-label="Seen before in QA Memory">
+          <h3>Seen before <span className="muted">QA Memory</span></h3>
+          <ul>{d.seen_before.map(m => (
+            <li key={`${m.pr_number}-${m.text}`}>
+              <b>{m.kind === 'real_bug' ? 'Real bug' : 'Not a bug'}</b> in {m.pr_number ? `PR #${m.pr_number}` : 'an earlier run'}
+              {' '}<span className="muted">({Math.round(m.similarity * 100)}% alike)</span><br />{m.text.split('\n')[0]}
+            </li>))}</ul>
+        </section>
+      )}
       <details className="ev-block">
         <summary>Cited log lines <span className="muted">secrets removed</span></summary>
         <pre className="ev-log">{d.evidence.map(e => `[${e.ref}] ${e.text}`).join('\n')}</pre>

@@ -23,10 +23,11 @@ from sqlalchemy.orm import Session
 from agents.redact import redact
 from agents.trace import trace
 
-from .agent_db import Approval, Ticket, TestRun
+from .agent_db import Approval, RiskAssessment, Ticket, TestRun
 from .access import ai_work, allow, audit, connector, project_of, spend
 from .auth import _check_origin
 from .db import User, get_db
+from .memory import remember
 from . import jira_board, jira_filing, ticket_service
 
 router = APIRouter(prefix="/api/tickets")
@@ -100,7 +101,7 @@ def file_ticket(db: Session, user: User, row: Ticket, approval: Approval) -> Non
     """Files the approved ticket and stores the key, or keeps Jira's refusal on the ticket. Never raises for Jira."""
     from agents.ticket import TicketDraft, description
     project = project_of(db, user)
-    t = TicketDraft.model_validate_json(row.draft)
+    t = TicketDraft.model_validate({k: v for k, v in json.loads(row.draft).items() if k != "seen_before"})  # T-100 extra
     try:
         issue = jira_filing.JiraIssue(project_key=project.jira_key if project else "", summary=t.title,
                                       description=description(t), labels=t.labels)
@@ -170,12 +171,24 @@ def _approve(body: ApproveIn, request: Request, user: User, db: Session, ticket_
     audit(db, request, "ticket.approved", user, row.title)
     db.flush()
     row.state, row.approval_id, row.decided_by, row.decided_at = "approved", approval.id, user.id, when
+    _remember(db, row, "real_bug", "approved", user.id)
     db.commit()  # the approval is on record before anything leaves Verixa
     trace("gate.ticket_approved", f"{row.repo}#{row.pr_number}", ticket_id=row.id, approval_id=approval.id)
     if _locked(db, row).state == "approved" and not row.jira_key:  # "File again" on another server may have filed it
         file_ticket(db, user, row, approval)
     db.commit()
     return _response(db, row)
+
+
+def _remember(db: Session, row: Ticket, kind: str, decision: str, user_id: int) -> None:
+    """T-100: the person's decision goes to QA Memory with the module the pull request's analysis named."""
+    module = db.scalar(select(RiskAssessment.module).where(
+        RiskAssessment.project_id == row.project_id, RiskAssessment.pr_number == row.pr_number)
+        .order_by(RiskAssessment.id.desc()).limit(1))
+    data = json.loads(row.draft)
+    why = f"\nNot a bug: {row.note}" if kind == "not_a_bug" and row.note else ""
+    remember(db, row.project_id, row.repo, kind, f"{row.title}\n{data.get('summary', '')}{why}", module=module,
+             pr_number=row.pr_number, decision=decision, user_id=user_id)
 
 
 @router.post("/{ticket_id}/file")
@@ -208,6 +221,7 @@ def reject(body: RejectIn, request: Request, ticket_id: int = Path(ge=1, le=2**3
     db.add(approval)
     db.flush()
     row.state, row.note, row.approval_id, row.decided_by, row.decided_at = "rejected", note, approval.id, user.id, when
+    _remember(db, row, "not_a_bug", "rejected", user.id)
     db.commit()
     trace("gate.ticket_rejected", f"{row.repo}#{row.pr_number}", ticket_id=row.id)
     return _response(db, row)

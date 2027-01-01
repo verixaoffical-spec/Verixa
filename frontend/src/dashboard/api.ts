@@ -199,6 +199,7 @@ export interface TicketDraftBody {
   hypothesis: string | null; confidence: string | null; claims: { text: string; cites: string[] }[];
   evidence: { ref: string; text: string }[]; attachments: { ref: string; kind: string; path: string; attach: boolean; why: string }[];
   labels: string[]; review_notes: string[];
+  seen_before?: { kind: 'real_bug' | 'not_a_bug'; pr_number: number | null; decision: string | null; similarity: number; text: string }[];
 }
 export interface TicketItem {
   id: number; pr_number: number | null; head_sha: string | null; run_id: string | null; test_id: string; title: string;

@@ -300,6 +300,26 @@ class Ticket(AgentBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class MemoryEntry(AgentBase):
+    """T-100 QA Memory: one decision a person made about a bug (real_bug or not_a_bug), secrets removed, with the vector
+    of its words as JSON. On PostgreSQL with pgvector the same vector is also in embedding_vec (added by migration 0015
+    and init_agent_db, not mapped here), so the search runs in the database."""
+    __tablename__ = "memory_entries"
+    __table_args__ = (Index("ix_memory_project_kind", "project_id", "kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey(PROJECT_ID, ondelete="CASCADE"))
+    repo: Mapped[str] = mapped_column(String(200))
+    module: Mapped[str | None] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))           # real_bug, not_a_bug
+    pr_number: Mapped[int | None]
+    text: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str | None] = mapped_column(String(40))  # the Jira key when filed, else approved or rejected
+    user_id: Mapped[int | None] = mapped_column(ForeignKey(User.__table__.c.id, ondelete="SET NULL"))
+    embedding: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def init_agent_db() -> None:
     """Creates `risk_assessments` if it is not there, and adds columns introduced later. Never drops anything."""
     AgentBase.metadata.create_all(engine)
@@ -307,12 +327,22 @@ def init_agent_db() -> None:
     if "concern" not in columns:  # added 7 November 2026, for the model's doubt about a rule label
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE risk_assessments ADD COLUMN concern TEXT"))
+    add_vector_column()
+
+
+def add_vector_column() -> None:
+    """T-100: on PostgreSQL with pgvector, memory_entries gets embedding_vec so QA Memory searches in the database."""
+    if engine.dialect.name != "postgresql" or "embedding_vec" in {c["name"] for c in inspect(engine).get_columns("memory_entries")}:
+        return
+    with engine.begin() as conn:
+        if conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).first():
+            conn.execute(text("ALTER TABLE memory_entries ADD COLUMN embedding_vec vector(256)"))
 
 
 def agent_tables() -> list[str]:
     """The agent-owned tables that exist right now. scripts/check_database.py uses this."""
     present = set(inspect(engine).get_table_names())
-    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts", "tickets") if t in present]
+    return [t for t in ("risk_assessments", "test_runs", "test_results", "evidence", "test_drafts", "tickets", "memory_entries") if t in present]
 
 
 def _load(raw: str | None, fallback):

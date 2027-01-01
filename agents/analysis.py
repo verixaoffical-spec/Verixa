@@ -6,7 +6,7 @@ import os
 import threading
 import time
 from collections import defaultdict
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Callable
 
 from google.adk.agents import Agent, BaseAgent
 from google.adk.agents.invocation_context import InvocationContext
@@ -23,6 +23,9 @@ from .models import adk_model
 from .redact import HIDDEN, hide_secrets, redact
 from .risk_rules import assess, module_of
 from .trace import PREVIEW, fingerprint, mask, trace
+
+# T-100: set by the backend at start to QA Memory's count of real bugs people confirmed in a module; None in tests
+MEMORY_DEFECTS: Callable[[str, str], int] | None = None
 
 class Bounded(dict):
     """T-094: a dict that forgets its oldest entries past `cap`, so a long-running server does not keep every pull
@@ -155,6 +158,10 @@ def score_pr(pr_id: str, refresh: bool = False, token: str | None = None) -> dic
             except Exception as e:
                 notes.append(f"{label} lookup failed: {mask(str(e))[:60]}")
                 trace("github.defects_failed", pr_id, source=label, searched=arg, error=str(e)[:300])
+        confirmed = MEMORY_DEFECTS(repo, module) if MEMORY_DEFECTS is not None else 0
+        if confirmed:  # only bugs people confirmed count; zero here says nothing about a history GitHub could not read
+            found.append(confirmed)
+            trace("memory.defects_read", pr_id, module=module, found=confirmed)
         defects = max(found, default=0)
     else:  # T-099: say why there is nothing to look up, so the run's history stage reports instead of staying open
         trace("github.defects_none", pr_id, reason="new module" if new_module else "root", module=module)
