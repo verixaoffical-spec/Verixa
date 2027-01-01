@@ -3,7 +3,7 @@
  * from /api/runs, its saved results and their evidence files.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, api, evidenceUrl, traceViewerUrl, type TestResultItem, type TestRunSummary } from './api';
+import { ApiError, api, evidenceUrl, traceViewerUrl, type RunComparison, type TestResultItem, type TestRunSummary } from './api';
 import { icons } from './icons';
 import { keep, peek } from './cache';
 import { Chip, type Link } from './connection';
@@ -120,6 +120,23 @@ function Steps({ run }: { run: TestRunSummary }) {
           {run.steps.map((s, i) => <li key={s.at + i} className={s.level + (run.state === 'running' && i === run.steps.length - 1 ? ' current' : '')}>{s.text}</li>)}
         </ol>
       ) : <p className="muted">{run.state === 'running' ? 'Starting' : 'Steps are kept while the server runs; this run’s saved results are under Results and evidence.'}</p>}
+    </section>
+  );
+}
+
+/** T-120: this run against the previous one of the same pull request (else of the repository); only changes are listed. */
+function VsPrevious({ runId }: { runId: string }) {
+  const [c, setC] = useState<RunComparison | null>(null);
+  useEffect(() => { setC(null); api.compareRun(runId).then(setC).catch(() => setC(null)); }, [runId]);
+  if (!c?.before) return null;
+  const changed = c.rows.filter(r => r.tag !== 'still passing');
+  return (
+    <section className="tr-compare" aria-label="Compared with the previous run">
+      <h3>Compared with the previous run <span className="muted">{c.before.pr_number ? `PR #${c.before.pr_number}` : ''}{c.before.created_at ? ` · ${ago(c.before.created_at)}` : ''}</span></h3>
+      <p>{Object.entries(c.summary).map(([tag, n]) => <span key={tag} className={'tr-tag ' + tag.replace(/ /g, '-')}>{n} {tag}</span>)}</p>
+      {changed.length > 0 && <ul>{changed.slice(0, 20).map(r => (
+        <li key={r.test_id}><span className={'tr-tag ' + r.tag.replace(/ /g, '-')}>{r.tag}</span> {r.title}
+          <span className="muted"> · {r.before ?? 'not run'} → {r.after ?? 'not run'}{r.ticket_id ? ' · ticket drafted' : ''}</span></li>))}</ul>}
     </section>
   );
 }
@@ -286,6 +303,7 @@ export default function TestsView({ hidden, link, onGoConnect }: { hidden: boole
               ))}
             </div>
           </div>
+          {shown.runs.map(r => <VsPrevious key={r.run_id} runId={r.run_id} />)}
           <div className="tablewrap">
             <table className="grid risk-grid">
               <thead><tr><th>Test</th><th>Kind</th><th>Outcome</th><th>Took</th><th className="ract">Evidence</th></tr></thead>
