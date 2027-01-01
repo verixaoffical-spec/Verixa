@@ -4,7 +4,7 @@ Single source of truth for tasks. Status: TODO | IN PROGRESS | IN REVIEW | BLOCK
 DONE = merged, tests pass, docs updated (see CONTRIBUTING.md). Update with /end-session.
 Dep = task that must be DONE **and verified** first. Claude Code blocks work on a task whose Dep is unfinished (see CLAUDE.md, dependency gate).
 Never set DONE by hand: use /finish-task after a PASS in docs/VERIFICATION.md.
-**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks (T-100+) stay locked until v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
+**Version 1.0 = FYP-1 COMPLETE** = every FYP-1 task (T-001 to T-092) DONE and verified. T-093 is RECURRING and does not count. FYP-2 tasks T-100 to T-130 may start before v1.0 (D-030, 2027-01-01); T-140 still waits for all of v1.0. Progress: `python3 .claude/hooks/version_status.py` or /version.
 
 Last updated: 2026-12-14
 Weights used for the fairness check are in CONTRIBUTIONS.md.
@@ -215,6 +215,20 @@ per-task verification scripts (`scripts/verify/T-030.py` and friends) have not b
 ## Dropped (D-026, 2026-12-13)
 Verixa is a startup product, not a university project, so these no longer apply: T-091 (align the proposal's section 5.2 with
 the chosen models) and T-092 (confirm the three gates with the supervisor; the three gates stay, as decided in D-002).
+
+## v1.0: what is still open and why (2027-01-01)
+78 of the 84 FYP-1 tasks are DONE. The 6 left all wait on one real Jira filing.
+
+| Task | Status | Why it is open | What unblocks it |
+|---|---|---|---|
+| T-073 Jira filing | IN REVIEW | Code merged, CI green; nothing has been filed on a real Jira site yet | Farheen puts JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN in .env; Claude files one bug; Farheen records the manual check (`run.py T-073 --manual`) |
+| T-065 Jira MCP | IN REVIEW | Same code path as T-073 through Atlassian's MCP; needs the same real filing | T-073, plus one filing through MCP |
+| T-068 Jira Board | IN REVIEW | Board moves and filings need a real Jira project | T-065, T-073 |
+| T-080 End-to-end test | TODO | Depends on "all above" | T-073, T-065, T-068 |
+| T-081 Product documentation | TODO | Written against the finished loop | T-080 (Arisha) |
+| T-082 Demo script and rehearsal | TODO | Rehearsal is done by people | T-080; script by Claude, rehearsal by Farheen and Arisha |
+
+Also open outside the backlog: T-026 manual run (`run.py T-026`, touches the shared database, people only), the hosting and Redis choice (hardening items 10, 22, 25 to 28, 30, 32), and rotating the API keys pasted in chat on 2026-12-25.
 
 ## FYP-II (LOCKED until FYP-1 IS COMPLETED, version 1.0)
 | ID | Task | Lead | Support | Wk | Status |
