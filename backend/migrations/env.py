@@ -26,6 +26,8 @@ assert not ADK_TABLES & _ours, f"an app table has an ADK table name and would be
 
 
 def include_object(obj, name, type_, reflected, compare_to):
+    if type_ == "column" and name == "embedding_vec":  # T-100: pgvector column, written by raw SQL, not in the model
+        return False
     table = obj if type_ == "table" else getattr(obj, "table", None)
     return getattr(table, "name", name) not in ADK_TABLES
 
