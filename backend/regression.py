@@ -4,6 +4,8 @@ Tags: new failure (passed before, fails now: a regression), fixed, still failing
 pending (deployment_pending: staging was not on the commit), skipped. Reads only; no stored result changes.
 Ported from the verixa-fyp2 branch of verixa-uni.
 """
+from collections import Counter
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -50,9 +52,7 @@ def compare(db: Session, before: TestRun, after: TestRun) -> dict:
         rows.append({"test_id": test_id, "title": (n or o).title, "file": (n or o).file, "tag": tag(o, n),  # type: ignore[union-attr]
                      "before": o.status if o else None, "after": n.status if n else None,
                      "ticket_id": tickets.get(test_id)})
-    summary: dict[str, int] = {}
-    for r in rows:
-        summary[r["tag"]] = summary.get(r["tag"], 0) + 1
+    summary = dict(Counter(str(r["tag"]) for r in rows))
     order = ["new failure", "still failing", "fixed", "new test", "removed test", "pending", "skipped", "still passing"]
-    rows.sort(key=lambda r: order.index(r["tag"]))
+    rows.sort(key=lambda r: order.index(str(r["tag"])))
     return {"before": _brief(before), "after": _brief(after), "rows": rows, "summary": summary}
