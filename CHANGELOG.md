@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2027-01-02 T-120 Regression Comparison: Results in Test Runs show each run against the previous run of the same pull request (else of the repository): new failures first, then still failing, fixed, new and removed tests, pending and skipped; GET /api/runs/{run_id}/compare, read only (Farheen, via Claude; Arisha lead, taken over with notice on #7)
 - 2027-01-02 T-110 Suggest a Fix: "Suggest a fix" on a draft ticket asks the Report Agent for a small unified diff of a file the pull request changed, with a short explanation, using the changed code and similar earlier bugs from QA Memory; checked in code (diff shape, a changed file, no secrets) and retried with feedback up to 3 times; shown on the ticket, never applied, filed in Jira only with the approved ticket, and removable (Farheen, via Claude)
 - 2027-01-01 T-100 QA Memory: ticket decisions (real bug or not a bug) are remembered with secrets hidden and a word vector (local by default, EMBEDDING_MODEL for a provider, pgvector search on PostgreSQL); a new ticket draft shows "Seen before" with the most alike earlier decisions; the Analysis Agent counts bugs people confirmed in a module (Farheen, via Claude)
 - 2026-12-26 Hardening 31 latency: every answer has a Server-Timing header; with LOG_FORMAT=json each request is one log line with its route template, status and ms, and scripts/p95.py prints p50 and p95 per route (Farheen, via Claude)

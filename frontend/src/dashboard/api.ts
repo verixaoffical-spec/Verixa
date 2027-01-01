@@ -272,7 +272,14 @@ async function longRequest<T>(path: string, body: object, answerAt: string): Pro
   return answer as T;
 }
 
+export interface RunComparison {
+  before: { run_id: string; pr_number: number | null; created_at: string | null } | null;
+  rows: { test_id: string; title: string; file: string; tag: string; before: string | null; after: string | null; ticket_id: number | null }[];
+  summary: Record<string, number>;
+}
+
 export const api = {
+  compareRun: (runId: string) => request<RunComparison>(`/api/runs/${encodeURIComponent(runId)}/compare`),
   session: () => request<Session>('/api/session'),
   disconnectMcp: () => request<null>('/api/jira/mcp/disconnect', {}),
   jiraBoard: () => request<JiraBoard>('/api/jira'),
