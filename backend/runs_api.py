@@ -15,7 +15,7 @@ from .db import Collection, SpecFile, User, get_db
 from .playwright_runner import target_problem
 from .settings import settings
 from .run_store import evidence_path
-from . import coverage_gaps, test_service
+from . import coverage_gaps, regression, test_service
 
 router = APIRouter(prefix="/api/runs")
 FINISHED = ("scored", "needs_human_review")  # an analysis that reached gate 1
@@ -95,6 +95,22 @@ def gaps(pr_number: int = Query(ge=1, le=10_000_000), user: User = allow("read")
 TEXT_KINDS = ("console", "network")
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_LOG = 1_000_000  # characters of a log shown; the whole file stays on disk
+
+
+@router.get("/{run_id}/compare")
+def compare(run_id: str = Path(max_length=64), against: str | None = Query(None, max_length=64),
+            user: User = allow("read"), db: Session = Depends(get_db)):
+    """T-120: this run's tests against an earlier run (`against`, or the previous one of the same PR, else of the repo)."""
+    project = project_of(db, user)
+    run = db.scalar(select(TestRun).where(TestRun.run_id == run_id))
+    if not project or not run or run.project_id != project.id:
+        raise HTTPException(404, "No such run")
+    other = db.scalar(select(TestRun).where(TestRun.run_id == against)) if against else regression.previous(db, run)
+    if against and (not other or other.project_id != project.id):
+        raise HTTPException(404, "No such run to compare with")
+    if other is None:
+        return {"before": None, "after": None, "rows": [], "summary": {}}
+    return regression.compare(db, other, run)
 
 
 @router.get("/{run_id}/evidence")
