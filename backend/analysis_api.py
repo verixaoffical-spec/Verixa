@@ -30,10 +30,11 @@ from .access import ai_work, allow, github_user, project_of, spend
 from .api import MAX_INT
 from .auth import _check_origin
 from .answers import answer
-from .db import Project, User, get_db, step_aside
+from .db import Project, SessionLocal, User, get_db, step_aside
 from .integrations import github_access_token
 from .live import describe
 from .pr_files import SNAPSHOT_VERSION, group_runs, pr_files, pr_log
+from . import long_jobs
 from . import pull_requests as repo_pulls
 from .accounts import Throttle
 
@@ -281,19 +282,21 @@ class AnalyseIn(BaseModel):
 
 
 @router.get("/repo-pulls")
-def repo_pull_list(branch: str | None = Query(None, max_length=255), user: User = allow("read"),
+def repo_pull_list(branch: str | None = Query(None, max_length=255), limit: int = Query(repo_pulls.PAGE, ge=1, le=repo_pulls.MOST),
+                   q: str = Query("", max_length=200), user: User = allow("read"),
                    db: Session = Depends(get_db)):
     """T-096: every saved pull request of the connected repository with its author, newest activity first. Reads the
     database only; `stale` tells the screen to ask for a refresh (POST /repo-pulls/sync) in the background.
     T-099: `branch` keeps only the pull requests coming from or going into that branch."""
     project = project_of(db, user)
     if not project:
-        return {"listed_at": None, "stale": False, "branch": branch or None, "branches": [], "items": []}
-    return JSONResponse(repo_pulls.rows_json(db, project, branch))
+        return {"listed_at": None, "stale": False, "branch": branch or None, "branches": [], "total": 0, "items": []}
+    return JSONResponse(repo_pulls.rows_json(db, project, branch, limit, q))
 
 
 @router.post("/repo-pulls/sync")
 async def repo_pull_sync(request: Request, force: bool = Query(False), branch: str | None = Query(None, max_length=255),
+                         limit: int = Query(repo_pulls.PAGE, ge=1, le=repo_pulls.MOST),
                          user: User = allow("read"),
                          db: Session = Depends(get_db)):
     """Reads GitHub's pull request list and saves it, unless the saved one is still fresh and no refresh was forced."""
@@ -302,7 +305,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     if not project:
         raise HTTPException(409, "Connect a repository first")
     if not force and not repo_pulls.is_stale(db, project):
-        return JSONResponse(repo_pulls.rows_json(db, project, branch))
+        return JSONResponse(repo_pulls.rows_json(db, project, branch, limit))
     if force:
         if wait := forced_lists.retry_after(str(user.id)):
             raise HTTPException(429, f"Refreshed too often. Try again in {wait} seconds")
@@ -321,7 +324,7 @@ async def repo_pull_sync(request: Request, force: bool = Query(False), branch: s
     except httpx.HTTPError:
         db.rollback()
         raise HTTPException(502, "Could not reach GitHub")
-    return JSONResponse(repo_pulls.rows_json(db, project, branch))
+    return JSONResponse(repo_pulls.rows_json(db, project, branch, limit))
 
 
 # T-085: Re-Analyze is one request at a time per pull request (another tab or a double click gets a 409). A webhook
@@ -337,8 +340,8 @@ async def analyse(body: AnalyseIn, request: Request, user: User = allow("test"),
     """Scores a pull request now, instead of waiting for GitHub to deliver an event.
 
     This is how a tester re-runs the analysis after a failure, and how the flow is tested without
-    a public tunnel. It runs the agent inline and answers when it is done, which takes as long as
-    the model chain takes: it is a dashboard call, not a webhook, so there is no 10 second limit.
+    a public tunnel. It answers with the analysis, or with 202 when the model chain takes longer
+    than a request should (backend/long_jobs.py): GET /analyse then has the answer.
     """
     _check_origin(request)
     project = project_of(db, user)
@@ -356,20 +359,37 @@ async def analyse(body: AnalyseIn, request: Request, user: User = allow("test"),
     _analysing.add(key)
     db.commit()  # T-056: an analysis takes up to minutes, so it keeps neither a connection nor a slot
     step_aside(db)
+    job = ("analyse", *key)
+    long_jobs.start(job, _analyse(project, body.pr_number, token))
+    return await long_jobs.result(job)
+
+
+@router.get("/analyse")
+async def analyse_answer(pr_number: int = Query(ge=1, le=MAX_INT), user: User = allow("read"), db: Session = Depends(get_db)):
+    """The answer of an analysis started with POST /analyse that was still running then."""
+    project = project_of(db, user)
+    if not project:
+        raise HTTPException(409, "Connect a repository first")
+    db.commit()
+    step_aside(db)
+    return await long_jobs.result(("analyse", project.id, pr_number))
+
+
+async def _analyse(project: Project, pr_number: int, token: str | None) -> dict:
     try:
-        row_id = await analyse_now(project, body.pr_number, token)
+        row_id = await analyse_now(project, pr_number, token)
     except AgentUnavailable as exc:
         raise HTTPException(503, str(exc))
     except ValueError as exc:
         raise HTTPException(502, str(exc))
     except Exception as exc:
-        log.exception("on-demand analysis of %s#%s failed", project.repo, body.pr_number)
+        log.exception("on-demand analysis of %s#%s failed", project.repo, pr_number)
         raise HTTPException(500, f"The analysis failed: {type(exc).__name__}")
     finally:
-        _analysing.discard(key)
+        _analysing.discard((project.id, pr_number))
 
-    row = db.get(RiskAssessment, row_id)
-    if not row:
-        raise HTTPException(500, "The analysis produced no result")
-    db.refresh(row)
-    return to_json(row)
+    with SessionLocal() as db:
+        row = db.get(RiskAssessment, row_id)
+        if not row:
+            raise HTTPException(500, "The analysis produced no result")
+        return to_json(row)

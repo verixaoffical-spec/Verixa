@@ -81,7 +81,7 @@ test('Pull Requests show each source and target branch and are filtered by the s
   await branch.selectOption('develop');  // into develop
   await expect.poll(() => numbers(page)).toEqual(['#9', '#7']);
   await expect(seven.locator('.prs-ref.on')).toHaveText('develop');      // the selected branch is marked
-  expect(asked.some(u => u.endsWith('branch=develop'))).toBe(true);      // filtered by the API, not only on screen
+  expect(asked.some(u => new URL(u).searchParams.get('branch') === 'develop')).toBe(true);      // filtered by the API, not only on screen
 
   await branch.selectOption('feature/checkout');  // from feature/checkout
   await expect.poll(() => numbers(page)).toEqual(['#8', '#1']);

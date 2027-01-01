@@ -98,10 +98,10 @@ Status: DONE (with proof), PARTLY, MISSING, N/A, NEEDS SETUP.
 | 7c | Webhooks | PARTLY | GitHub signature checked on every delivery. There is no Jira webhook |
 | 7d | Headers, scan, audit log | PARTLY | CSP and security headers present. CI job `dependency-scan` fails on a known vulnerability (pip-audit; npm audit at high for frontend; tests/e2e report only, Newman has no fixed release); Vite 6.4.6 fixes the critical dev-server advisory. Audit log: see item 4 |
 | 8 | N+1 queries | DONE | T-057 took /api/runs from 353 to 6 statements. Saving GitHub's pull request list and the received invitations no longer ask once per row. `tests/test_flat_queries.py` opens 13 lists with 2 and with 12 rows and expects the same number of statements |
-| 9 | Pagination | PARTLY | Most lists have a limit but no next page. `/api/analysis/repo-pulls` returns every pull request |
+| 9 | Pagination | PARTLY | Pull Requests, Tickets and Test Runs answer their newest rows with a `total`, and "Show more" asks for the rest (up to 1000, 1000 and 200). The activity log has "Show older". Proof: `tests/test_paging.py`, `tests/e2e/pull_requests.spec.ts`. Missing: the analysis feed (200) and the drafts of one pull request (50) have a limit but do not say when there is more |
 | 10 | Redis caching | PARTLY | Overview and PR feed are cached in memory per project. An analysed commit is not scored again. No Redis |
-| 11 | API timeouts | PARTLY | Outside calls stop after 15 to 20 s; PR #15 adds a limit per GitHub read. `/api/analysis/analyse` holds the request until the models finish |
-| 12 | Debounced search | N/A? | Searches filter lists already in the browser, so there is no request to debounce. Applies once item 9 moves search to the server |
+| 11 | API timeouts | PARTLY | Outside calls stop after 15 to 20 s; PR #15 adds a limit per GitHub read. An analysis or drafting that needs more than 25 s answers 202 and goes on; the page asks again until it has the result (`backend/long_jobs.py`). Proof: `tests/test_long_jobs.py`. Missing: the page's waiting tried in a browser |
+| 12 | Debounced search | DONE | The Pull Requests search filters the loaded rows at once and, when there are more, asks the server 300 ms after the last key; answers for earlier words are dropped. The other searches filter lists already in the browser |
 | 13 | WebP | DONE | Logo and video poster are WebP. Remaining PNG/JPG: favicon, touch icon, social card, poster fallback |
 | 14 | Lazy images | DONE | Evidence screenshots load lazily; the rest are small logos in view |
 | 15 | Brotli | DONE | Brotli (quality 5) when the browser accepts `br`, gzip otherwise; same exclusions and no range compression (`backend/compress.py`). Proof: `tests/test_web_delivery.py` |

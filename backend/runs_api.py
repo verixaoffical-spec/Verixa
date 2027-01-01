@@ -3,7 +3,7 @@ approvals before anything runs."""
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from agents.redact import hide_secrets
@@ -64,17 +64,18 @@ async def run_now(body: RunIn, request: Request, user: User = allow("test"), db:
 
 
 @router.get("")
-def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = Query(5, ge=1, le=50),
+def runs(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = Query(5, ge=1, le=200),
          user: User = allow("read"), db: Session = Depends(get_db)):
     """The newest Run Now presses, of one pull request or (T-062) of the whole repository, newest first, with results."""
     project = project_of(db, user)
     if not project:
-        return {"items": []}
+        return {"items": [], "total": 0}
     where = [Approval.project_id == project.id, Approval.repo == project.repo, Approval.gate == "run"]
     if pr_number is not None:
         where.append(Approval.pr_number == pr_number)
     rows = db.scalars(select(Approval).where(*where).order_by(Approval.created_at.desc(), Approval.id.desc()).limit(limit)).all()
-    return JSONResponse({"items": test_service.summaries(db, list(rows))})  # T-057: plain JSON, no encoder walk
+    total = db.scalar(select(func.count()).select_from(Approval).where(*where))
+    return JSONResponse({"items": test_service.summaries(db, list(rows)), "total": total})  # T-057: plain JSON, no encoder walk
 
 
 @router.get("/gaps")

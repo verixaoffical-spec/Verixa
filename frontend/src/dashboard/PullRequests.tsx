@@ -5,9 +5,9 @@
  * the section shows that run: every line under it is a real step from the live socket, nothing is scripted here.
  */
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { ApiError, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls, type Stage, type TestRunSummary } from './api';
+import { ApiError, PAGE, api, type Assessment, type LiveEvent, type RepoPull, type RepoPulls, type Stage, type TestRunSummary } from './api';
 import { keep, peek } from './cache';
-import { Detail, RiskBadge, ago, hue, initials, type Tab } from './riskParts';
+import { Detail, RiskBadge, ShowMore, ago, hue, initials, type Tab } from './riskParts';
 import { useToast } from './Toast';
 import AgentScene, { AgentStrip, agentOf, type AgentName } from './AgentScene';
 
@@ -261,6 +261,9 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
   const [branch, setBranch] = useState('');
   const branchNow = useRef('');  // the selection an answer must match, so a slow answer for another branch is not shown
   const [branches, setBranches] = useState<RepoPulls['branches']>(() => data?.branches ?? []);
+  const limit = useRef(PAGE);  // "Show more" raises it, and every later read keeps the longer list
+  const [found, setFound] = useState<{ words: string; branch: string; data: RepoPulls } | null>(null);  // the server's search
+  const read = () => api.repoPulls(branchNow.current, limit.current);
   const toast = useToast();
   const [analysing, setAnalysing] = useState<number | null>(null);  // T-089: a missed commit analysed from its notice
   // T-089: score one pull request now (the missed-commit notice); the live card shows the run as it goes. Inside a pull
@@ -286,13 +289,14 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
     branchNow.current = next;
     setBranch(next);
     setOpen(null);
+    limit.current = PAGE;
     setData(peek<RepoPulls>(cacheKey(next)) ?? null);
-    api.repoPulls(next).then(save)
+    read().then(save)
       .catch(e => { if (branchNow.current === next) setError(e instanceof ApiError ? e.message : 'Could not load the pull requests'); });
   }
   async function refresh(force: boolean) {
     setSyncing(true);
-    try { save(await api.syncPulls(force, branchNow.current)); }
+    try { save(await api.syncPulls(force, branchNow.current, limit.current)); }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not read the pull requests from GitHub'); }
     finally { setSyncing(false); }
   }
@@ -302,7 +306,7 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
   useEffect(() => {
     if (!active || started.current) return;
     started.current = true;
-    api.repoPulls(branchNow.current).then(next => { save(next); if (next.stale) refresh(false); })
+    read().then(next => { save(next); if (next.stale) refresh(false); })
       .catch(e => setError(e instanceof ApiError ? e.message : 'Could not load the pull requests'));
   }, [active]);  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -312,16 +316,27 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
   useEffect(() => {
     if (!started.current || runKey === seenRuns.current) return;
     seenRuns.current = runKey;
-    api.repoPulls(branchNow.current).then(save).catch(() => {});
+    read().then(save).catch(() => {});
   }, [runKey]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // the newest analysis per pull request (the feed is newest first, and a Map keeps the last value set)
   const byNumber = useMemo(() => new Map([...items].reverse().map(a => [a.pr_number, a])), [items]);
+  // The loaded rows are searched at once; when the repository has more, the server searches all of them after a pause in typing
+  const words = q.trim().toLowerCase().replace(/^#/, '');
+  const more = !!data && data.total > data.items.length;
+  const answer = more && found?.words === words && found.branch === branch ? found.data : null;
   const rows = useMemo(() => {
-    const words = q.trim().toLowerCase().replace(/^#/, '');
     const all = data?.items ?? [];
-    return words ? all.filter(p => `${p.number} ${p.title ?? ''} ${p.author ?? ''}`.toLowerCase().includes(words)) : all;
-  }, [data, q]);
+    return answer && words ? answer.items : words ? all.filter(p => `${p.number} ${p.title ?? ''} ${p.author ?? ''}`.toLowerCase().includes(words)) : all;
+  }, [data, words, answer]);
+  useEffect(() => {
+    if (!words || !more) return;
+    let stale = false;  // a slow answer for earlier words is dropped
+    const timer = setTimeout(() => api.repoPulls(branch, PAGE, words)
+      .then(res => { if (!stale) setFound({ words, branch, data: res }); })
+      .catch(e => { if (!stale) setError(e instanceof ApiError ? e.message : 'Could not search the pull requests'); }), 300);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [words, branch, more, data]);
   // T-089's card while the agents work; D-025: once finished the run is in the list below (T-083), not held here too
   const shown = useShownRuns(live).filter(s => !s.run.done);
   const running = live.filter(r => !r.done);  // T-085: Re-Analyze is off while the agents are on that pull request
@@ -381,6 +396,8 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
           <div className="empty"><b>No pull requests on {branch}</b>No saved pull request comes from or goes into this branch.</div>
         ) : !data.items.length ? (
           <div className="empty"><b>No pull requests yet</b>{syncing ? 'Reading them from GitHub.' : 'Open one on GitHub and it appears here.'}</div>
+        ) : !rows.length && words && more && !answer && !error ? (
+          <Skeleton rows={3} label="Searching every saved pull request" />
         ) : !rows.length ? (
           <div className="empty"><b>No match</b>No pull request matches “{q.trim()}”.</div>
         ) : (
@@ -411,16 +428,17 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
                         </div>
                       </td>
                       <td><div className="rpr"><Avatar pull={p} /><span className="prs-author">{p.author ?? 'unknown'}</span></div></td>
-                      <td>{a ? <RiskBadge label={a.risk_label} /> : <span className="muted">Not analysed</span>}</td>
+                      <td>{a ? <RiskBadge label={a.risk_label} /> : p.analysis_id ? <RiskBadge label={p.risk_label} /> : <span className="muted">Not analysed</span>}</td>
                       <td><span className={'prs-state ' + p.state}>{STATE[p.state]}</span></td>
                       <td className="ract"><span className="muted">{ago(p.updated_at)}</span></td>
                     </tr>
                     {isOpen && <ReAnalyze pr={p.number} working={running.some(r => r.pr === p.number)} quiet={quiet}
-                                          onDone={async row => { await onAnalysed(row); api.repoPulls(branchNow.current).then(save).catch(() => {}); }} />}
+                                          onDone={async row => { await onAnalysed(row); read().then(save).catch(() => {}); }} />}
                     {isOpen && a && (a.state === 'scored' || a.state === 'needs_human_review') && <RunNow pr={p.number} />}
                     {isOpen && (a ? <Detail row={a} history={items.filter(r => r.pr_number === p.number)} onGo={tab => onGo(tab, a.id)} /> : (
                       <tr><td className="rdetail" colSpan={5}><div className="rdetail-in">
-                        <p className="muted">Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Re-Analyze above.</p>
+                        <p className="muted">{p.analysis_id ? 'This pull request was analysed a while ago. Re-Analyze reads its newest commit and shows the details here.'
+                          : 'Verixa has not analysed this pull request. It is analysed when GitHub delivers a push to it, or with Re-Analyze above.'}</p>
                         <div className="rmeta">
                           {p.created_at && <span className="muted">opened {ago(p.created_at)} by {p.author ?? 'unknown'}</span>}
                           {p.url && <a className="btn ghost sm" href={p.url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}
@@ -431,6 +449,8 @@ export default function PullRequests({ active, items, live, onCloseRun, onGo, on
                 );
               })}
             </table>
+            {words ? answer && answer.total > rows.length && <p className="muted show-more" role="status">The newest {rows.length} of {answer.total} matches. Add a word to narrow it down.</p>
+              : <ShowMore shown={rows.length} total={data.total} most={1000} onMore={() => { limit.current += PAGE; return read().then(save).catch(() => setError('Could not load more pull requests')); }} />}
           </div>
         )}
       </section>

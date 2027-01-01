@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from agents.redact import redact
@@ -39,18 +39,18 @@ class RedraftIn(BaseModel):
 
 
 @router.get("")
-def tickets(pr_number: int | None = Query(None, ge=1, le=10_000_000), user: User = allow("read"),
+def tickets(pr_number: int | None = Query(None, ge=1, le=10_000_000), limit: int = Query(100, ge=1, le=1000), user: User = allow("read"),
             db: Session = Depends(get_db)):
     """The account's ticket drafts, of one pull request or the whole repository, newest first."""
     project = project_of(db, user)
     if not project:
-        return {"items": []}
+        return {"items": [], "total": 0}
     q = (select(Ticket, TestRun.run_id).join(TestRun, Ticket.run_id == TestRun.id)
          .where(Ticket.project_id == project.id, Ticket.repo == project.repo))
     if pr_number is not None:
         q = q.where(Ticket.pr_number == pr_number)
-    rows = db.execute(q.order_by(Ticket.created_at.desc(), Ticket.id.desc()).limit(100)).all()
-    return {"items": [ticket_service.to_json(t, run_id) for t, run_id in rows]}
+    rows = db.execute(q.order_by(Ticket.created_at.desc(), Ticket.id.desc()).limit(limit)).all()
+    return {"items": [ticket_service.to_json(t, run_id) for t, run_id in rows], "total": db.scalar(select(func.count()).select_from(q.subquery()))}
 
 
 @router.post("/draft")

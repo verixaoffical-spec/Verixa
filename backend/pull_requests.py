@@ -6,7 +6,7 @@ screen open. Each webhook delivery also writes its pull request, so a new one sh
 from datetime import datetime, timedelta
 
 import httpx
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import String, cast, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,7 @@ from .db import Project, now
 
 LIST_TTL = timedelta(minutes=5)  # an older list is read again from GitHub
 MAX_PAGES = 3                    # 300 most recently updated pull requests; older ones stay as last saved
+PAGE, MOST = 100, 1000           # pull requests in one answer: usually, and when a person asks for more
 GITHUB_URL = "https://github.com/"
 
 
@@ -139,28 +140,36 @@ def branches(db: Session, project: Project) -> list[dict]:
     return [{"name": n, "pulls": c} for n, c in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
-def rows_json(db: Session, project: Project, branch: str | None = None) -> dict:
-    """The saved pull requests, newest activity first, each with its latest analysis if it has one. With `branch`,
-    only the pull requests coming from or going into that branch (T-099)."""
+def rows_json(db: Session, project: Project, branch: str | None = None, limit: int = PAGE, q: str = "") -> dict:
+    """The newest `limit` saved pull requests by activity, each with its latest analysis if it has one, and how many there
+    are in `total`. With `branch`, only the pull requests coming from or going into that branch (T-099); with `q`, only
+    those with it in their number, title or author."""
     query = select(PullRequest).where(PullRequest.project_id == project.id)
     if branch:
         query = query.where(or_(PullRequest.head_ref == branch, PullRequest.base_ref == branch))
-    prs = db.scalars(query.order_by(PullRequest.gh_updated_at.desc(), PullRequest.number.desc())).all()
-    latest: dict[int, int] = {}  # pull request number -> id of its latest analysis (two columns, not whole rows: T-057)
-    for number, analysis_id in db.execute(select(RiskAssessment.pr_number, RiskAssessment.id)
-                                          .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo)
-                                          .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc())):
-        latest.setdefault(number, analysis_id)
+    if q := q.strip().removeprefix("#"):
+        query = query.where(or_(cast(PullRequest.number, String).contains(q, autoescape=True),
+                                PullRequest.title.icontains(q, autoescape=True), PullRequest.author.icontains(q, autoescape=True)))
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    prs = db.scalars(query.order_by(PullRequest.gh_updated_at.desc().nulls_last(), PullRequest.number.desc()).limit(limit)).all()
+    latest: dict[int, tuple[int, str | None]] = {}  # number -> its latest analysis (a few columns, not whole rows: T-057)
+    for number, analysis_id, label in db.execute(
+            select(RiskAssessment.pr_number, RiskAssessment.id, RiskAssessment.risk_label)
+            .where(RiskAssessment.project_id == project.id, RiskAssessment.repo == project.repo,
+                   RiskAssessment.pr_number.in_([p.number for p in prs]))
+            .order_by(RiskAssessment.created_at.desc(), RiskAssessment.id.desc())):
+        latest.setdefault(number, (analysis_id, label))
     last = listed_at(db, project)
     return {
         "listed_at": _iso(last),
         "stale": last is None or now() - last > LIST_TTL,  # is_stale() without reading listed_at a second time
         "branch": branch or None,
         "branches": branches(db, project),
+        "total": total,
         "items": [{
             "number": p.number, "title": p.title, "author": p.author, "state": p.state,
             "draft": p.draft, "url": p.html_url, "head_sha": p.head_sha, "head_ref": p.head_ref, "base_ref": p.base_ref, "created_at": _iso(p.gh_created_at),
             "updated_at": _iso(p.gh_updated_at),
-            "analysis_id": latest.get(p.number),
+            "analysis_id": latest.get(p.number, (None, None))[0], "risk_label": latest.get(p.number, (None, None))[1],
         } for p in prs],
     }
