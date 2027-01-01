@@ -278,8 +278,14 @@ export interface RunComparison {
   summary: Record<string, number>;
 }
 
+export interface MemoryItem {
+  id: number; kind: 'real_bug' | 'not_a_bug'; module: string | null; pr_number: number | null; text: string;
+  decision: string | null; created_at: string | null; similarity?: number;
+}
+
 export const api = {
   compareRun: (runId: string) => request<RunComparison>(`/api/runs/${encodeURIComponent(runId)}/compare`),
+  memory: (q: string, kind: string) => request<{ items: MemoryItem[]; total: number }>(`/api/memory?${new URLSearchParams({ q, ...(kind ? { kind } : {}) })}`),
   session: () => request<Session>('/api/session'),
   disconnectMcp: () => request<null>('/api/jira/mcp/disconnect', {}),
   jiraBoard: () => request<JiraBoard>('/api/jira'),
