@@ -2,6 +2,7 @@
 Newest first. Format: date, task ID, what changed, who.
 
 ## Unreleased
+- 2027-01-02 T-100 QA Memory page: a QA Memory item in the sidebar lists the newest remembered ticket decisions, searches them by meaning (most alike first, with a score) and filters real bugs or not a bug; GET /api/memory (Farheen, via Claude)
 - 2027-01-01 T-100 QA Memory: ticket decisions (real bug or not a bug) are remembered with secrets hidden and a word vector (local by default, EMBEDDING_MODEL for a provider, pgvector search on PostgreSQL); a new ticket draft shows "Seen before" with the most alike earlier decisions; the Analysis Agent counts bugs people confirmed in a module (Farheen, via Claude)
 - 2026-12-26 Hardening 31 latency: every answer has a Server-Timing header; with LOG_FORMAT=json each request is one log line with its route template, status and ms, and scripts/p95.py prints p50 and p95 per route (Farheen, via Claude)
 - 2026-12-26 Hardening 24 circuit breaker for models: a model whose provider failed 3 times in a row is skipped for 60 seconds, so a provider that is down no longer makes every analysis wait for its timeout; bad answers do not count, and when every model is tripped all are tried (Farheen, via Claude)
