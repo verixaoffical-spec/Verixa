@@ -235,6 +235,6 @@ Also open outside the backlog: T-026 manual run (`run.py T-026`, touches the sha
 |---|---|---|---|---|---|
 | T-100 | QA Memory (embeddings + pgvector recall) | Farheen | Arisha | 17-20 | IN REVIEW |
 | T-110 | Suggest a Fix | Farheen | Arisha | 21-24 | IN REVIEW |
-| T-130 | Cross-PR Risk Trend Reporting | Arisha | Farheen | 28-30 | IN REVIEW |
 | T-120 | Regression Comparison | Arisha | Farheen | 25-27 | IN REVIEW |
+| T-130 | Cross-PR Risk Trend Reporting | Arisha | Farheen | 28-30 | IN REVIEW |
 | T-140 | Final testing, thesis docs, final demo | Both | | 31-32 | TODO |
