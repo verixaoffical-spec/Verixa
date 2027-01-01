@@ -199,6 +199,7 @@ export interface TicketDraftBody {
   hypothesis: string | null; confidence: string | null; claims: { text: string; cites: string[] }[];
   evidence: { ref: string; text: string }[]; attachments: { ref: string; kind: string; path: string; attach: boolean; why: string }[];
   labels: string[]; review_notes: string[];
+  fix?: { diff: string; explanation: string; model: string | null };
   seen_before?: { kind: 'real_bug' | 'not_a_bug'; pr_number: number | null; decision: string | null; similarity: number; text: string }[];
 }
 export interface TicketItem {
@@ -315,6 +316,8 @@ export const api = {
   approveTicket: (id: number, edits: { title?: string; summary?: string }) => request<TicketItem>(`/api/tickets/${id}/approve`, edits),
   fileTicket: (id: number) => request<TicketItem>(`/api/tickets/${id}/file`, {}),
   rejectTicket: (id: number, note: string) => request<TicketItem>(`/api/tickets/${id}/reject`, { note }),
+  suggestFix: (id: number) => longRequest<TicketItem>(`/api/tickets/${id}/fix`, {}, `/api/tickets/${id}/fix`),
+  discardFix: (id: number) => request<TicketItem>(`/api/tickets/${id}/fix/discard`, {}),
   evidenceText: async (runId: string, path: string) => {
     const res = await fetch(evidenceUrl(runId, path), { credentials: 'same-origin' });
     if (!res.ok) throw new ApiError(res.status === 404 ? 'This evidence file is gone' : 'Could not read the evidence', res.status, null);
