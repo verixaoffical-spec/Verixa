@@ -360,7 +360,8 @@ class WhatTheAnalysisAgentReads(AgentCase):
                 ANALYSES.clear()
                 _CACHE.clear()
                 self.fetch.return_value = (PR, files)
-                self.script(reply("Nothing but a rename to new_name.js here, so there is little code to explain at all.", ["the renamed file loads", "new_name imports resolve"]))
+                said = "Nothing but a rename to new_name.js here" if files else "No file changed in this pull request"  # a name outside the change is rejected
+                self.script(reply(f"{said}, so there is little code to explain at all.", ["the renamed file loads", "new_name imports resolve"]))
                 self.assertEqual(self.run_agent()["status"], "approved")
 
     def test_at26_the_same_pull_request_scores_the_same_twice(self):
