@@ -75,6 +75,8 @@ export interface Overview {
   status: Partial<Record<'total' | 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed', number>>
     & { success_rate?: number | null; median_seconds?: number | null };
   leaderboard: { id: number; pr_number: number; title: string | null; author: string | null; score: number | null; module: string | null }[];
+  outcomes?: Partial<Record<'High' | 'Medium' | 'Low', { prs: number; tested: number; with_bugs: number; real_bugs: number; tickets: number }>>;
+  bug_modules?: { name: string; real_bugs: number }[];
 }
 export type RiskState = 'queued' | 'running' | 'scored' | 'needs_human_review' | 'failed';
 

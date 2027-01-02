@@ -24,7 +24,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, _iso, _load, to_json
+from .agent_db import STATES, AgentStep, PrFileSnapshot, RiskAssessment, TestResultRow, TestRun, Ticket, _iso, _load, to_json
 from .analysis_service import AgentUnavailable, analyse_now
 from .access import ai_work, allow, github_user, project_of, spend
 from .api import MAX_INT
@@ -134,8 +134,11 @@ def overview(days: int = Query(30), user: User = allow("read"), db: Session = De
     project = project_of(db, user)
     if not project:
         return {"days": days, "trend": [], "developers": [], "modules": [], "files": [], "scores": [],
-                "status": {}, "leaderboard": []}
-    return answer((project.id, "overview", days), (_version(db, project), project.repo),
+                "status": {}, "leaderboard": [], "outcomes": {}, "bug_modules": []}
+    outcomes = db.execute(select(func.max(TestRun.id), func.max(Ticket.id), func.max(Ticket.filed_at), func.max(Ticket.decided_at))
+                          .select_from(TestRun).outerjoin(Ticket, Ticket.run_id == TestRun.id)
+                          .where(TestRun.project_id == project.id)).one()  # T-130: new runs and ticket decisions count too
+    return answer((project.id, "overview", days), (_version(db, project), project.repo, *outcomes),
                   lambda: _analytics(db, project, days))
 
 
@@ -185,8 +188,34 @@ def _analytics(db: Session, project: Project, days: int) -> dict:
     finished = [r for r in rows if r.state in ("scored", "needs_human_review", "failed")]
     # updated_at is the result's save, the last write of an analysis
     seconds = [(_utc(r.updated_at) - _utc(r.created_at)).total_seconds() for r in finished]
+    # T-130: did the risk label predict what the tests found? Each PR's latest label against all its runs of the period
+    numbers = [r.pr_number for r in labelled]
+    bugs: Counter = Counter()
+    tested: set[int | None] = set()
+    if numbers:
+        for pr, status, cls in db.execute(select(TestRun.pr_number, TestResultRow.status, TestResultRow.classification)
+                                          .outerjoin(TestResultRow, TestResultRow.run_id == TestRun.id)
+                                          .where(TestRun.project_id == project.id, TestRun.pr_number.in_(numbers),
+                                                 TestRun.created_at >= since - timedelta(days=1))):
+            tested.add(pr)
+            bugs[pr] += cls == "real_bug" and status in ("failed", "timedOut", "interrupted")
+    filed = Counter(db.scalars(select(Ticket.pr_number).where(Ticket.project_id == project.id, Ticket.state == "filed",
+                                                             Ticket.pr_number.in_(numbers)))) if numbers else Counter()
+    outcomes = {label: {"prs": 0, "tested": 0, "with_bugs": 0, "real_bugs": 0, "tickets": 0} for label in LABELS}
+    bug_modules: Counter = Counter()
+    for r in labelled:
+        o = outcomes[r.risk_label]
+        o["prs"] += 1
+        o["tested"] += r.pr_number in tested
+        o["with_bugs"] += bugs[r.pr_number] > 0
+        o["real_bugs"] += bugs[r.pr_number]
+        o["tickets"] += filed[r.pr_number]
+        if bugs[r.pr_number]:
+            bug_modules[r.module or "root"] += bugs[r.pr_number]
     return {  # plain JSON values only
         "days": days,
+        "outcomes": outcomes,
+        "bug_modules": [{"name": m, "real_bugs": n} for m, n in bug_modules.most_common(10)],
         "trend": [{"day": d, **c} for d, c in trend.items()],
         "developers": by(lambda r: [r.author or "unknown"]),
         "modules": by(_modules),
